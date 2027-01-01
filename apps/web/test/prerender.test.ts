@@ -1,7 +1,15 @@
 import { expect, test } from 'bun:test'
 
 import { PGP_FINGERPRINT, PGP_KEY } from '@/content/pgp-key'
-import { ARTICLE, JOBS, LINKS, PREVIOUS_JOBS, PROJECTS } from '@/content/site'
+import {
+  ARTICLE,
+  JOBS,
+  LINKS,
+  PREVIOUS_JOBS,
+  PROJECTS,
+  RECOVERY,
+  SCHOOL
+} from '@/content/site'
 import { STACK } from '@/content/stack'
 import { render } from '@/entry-server'
 
@@ -22,11 +30,19 @@ test('the home page is complete without JavaScript', async () => {
   expect(page.querySelectorAll('h1')).toHaveLength(1)
   expect(page.querySelector('h1')?.textContent).toContain('Grant Burry')
   const links = Array.from(page.querySelectorAll('a'))
-  const all = [...JOBS, ...PREVIOUS_JOBS, ...PROJECTS, ...LINKS, ARTICLE]
+  const all = [
+    ...JOBS,
+    ...PREVIOUS_JOBS,
+    ...PROJECTS,
+    ...LINKS,
+    ARTICLE,
+    RECOVERY,
+    SCHOOL
+  ]
   for (const { href } of all.filter((item) => item.href)) {
     expect(links.some((a) => a.getAttribute('href') === href)).toBe(true)
   }
-  for (const { name, href } of [...JOBS, ...PREVIOUS_JOBS]) {
+  for (const { name, href } of [...JOBS, ...PREVIOUS_JOBS, SCHOOL]) {
     const logo = page.querySelector(`a[href="${href}"] svg[role=img]`)
     expect(logo?.getAttribute('aria-label')).toBe(name)
     expect(logo?.querySelector('title')?.textContent).toBe(name)

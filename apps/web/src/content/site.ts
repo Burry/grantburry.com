@@ -94,6 +94,14 @@ export interface Project {
   detail: string
 }
 
+export const SCHOOL = {
+  name: 'University of Colorado Boulder',
+  href: 'https://www.colorado.edu',
+  when: 'Class of 2020',
+  detail:
+    'I earned a B.S. in computer science, and used my graduation slide to pass on everything I had learned.'
+} as const satisfies Job
+
 export const PROJECTS: readonly Project[] = [
   {
     name: 'BRRR.money',

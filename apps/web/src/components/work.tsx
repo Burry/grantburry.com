@@ -4,6 +4,7 @@ import { ARTICLE, JOBS, PREVIOUS_JOBS, RECOVERY, SITE } from '@/content/site'
 
 import { CompanyLogo } from './company-logo'
 import { Arrow, External, INLINE_LINK, PANEL, QUIET, Section } from './parts'
+import { School } from './school'
 import { Shot } from './shot'
 
 function Article() {
@@ -127,6 +128,9 @@ export function Work() {
             {job.name === 'Fireblocks' && <Recovery />}
           </li>
         ))}
+        <li className="bg-black md:col-span-2 xl:col-span-3">
+          <School />
+        </li>
       </ul>
       <p className="scrim text-muted-foreground mt-8 w-fit">
         This site and the rest of my open source work are{' '}

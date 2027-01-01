@@ -1,6 +1,8 @@
+import { SHOTS } from '@/content/shots'
 import { type Project, PROJECTS } from '@/content/site'
 
 import { Arrow, External, PANEL, QUIET, Section } from './parts'
+import { Shot } from './shot'
 
 const row =
   'grid items-baseline gap-x-12 gap-y-4 px-6 py-8 md:px-10 md:py-10 xl:grid-cols-[1.15fr_1fr]'
@@ -23,6 +25,18 @@ function Content({ project }: { project: Project }) {
   )
 }
 
+/** A project with a picture beside it. */
+function Pictured({ project }: { project: Project }) {
+  return (
+    <External href={project.href} className={`${PANEL} grid xl:grid-cols-2`}>
+      <span className="flex flex-col justify-between gap-y-4 px-6 py-8 md:px-10 md:py-10">
+        <Content project={project} />
+      </span>
+      <Shot shot={SHOTS.homebridge} />
+    </External>
+  )
+}
+
 export function Projects() {
   return (
     <Section id="projects" title="Side quests">
@@ -32,7 +46,9 @@ export function Projects() {
             key={project.name}
             className="border-b bg-black/85 first:pt-10 last:border-b-0 md:first:pt-16"
           >
-            {project.href ? (
+            {project.name === 'homebridge-smartrent' ? (
+              <Pictured project={project} />
+            ) : project.href ? (
               <External href={project.href} className={`${PANEL} ${row}`}>
                 <Content project={project} />
               </External>

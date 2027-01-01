@@ -7,7 +7,8 @@ const HEIGHT: Record<LogoName, number> = {
   Fireblocks: 0.86,
   BigSpring: 0.86,
   VMware: 0.66,
-  Pallet: 1.15
+  Pallet: 1.15,
+  'University of Colorado Boulder': 0.72
 }
 
 export function CompanyLogo({

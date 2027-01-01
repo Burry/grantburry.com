@@ -1,6 +1,8 @@
 import evolveNarrow from '@/assets/work/evolve-rfi-narrow.avif'
 import evolveWide from '@/assets/work/evolve-rfi-wide.avif'
 import fireblocks from '@/assets/work/fireblocks-recovery-utility.avif'
+import graduation from '@/assets/work/graduation-slide.avif'
+import homebridge from '@/assets/work/homebridge-smartrent.avif'
 
 interface Source {
   src: string
@@ -28,5 +30,17 @@ export const SHOTS = {
     width: 1200,
     height: 675,
     alt: 'The Recovery Utility’s start screen, with buttons to set up, verify, and recover a kit'
+  },
+  homebridge: {
+    src: homebridge,
+    width: 1200,
+    height: 905,
+    alt: 'The plugin’s settings in Homebridge, with a form to log in to SmartRent'
+  },
+  graduation: {
+    src: graduation,
+    width: 1920,
+    height: 1080,
+    alt: 'A University of Colorado Boulder slide for Grant Michael Burry, Bachelor of Science, Computer Science. His message is “Buy Bitcoin”, next to a stock photo of an older man at a laptop giving a thumbs up through a pained smile.'
   }
 } satisfies Record<string, Shot>
