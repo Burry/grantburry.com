@@ -1,4 +1,5 @@
 import type { LogoName } from './logos'
+import type { ShotName } from './shots'
 
 export const SITE = {
   name: 'Grant Burry',
@@ -51,9 +52,10 @@ export const ARTICLE = {
 
 /** The open source half of the Fireblocks work. */
 export const RECOVERY = {
-  name: 'Recovery Utility',
+  name: 'Recovery Utility and Relay',
   href: 'https://github.com/fireblocks/recovery',
-  detail: 'The desktop app for the recovery system, open source on GitHub.'
+  detail:
+    'The Utility holds the keys on an offline machine, and trades QR codes with the Relay on one that is online. Both are open source on GitHub.'
 } as const
 
 export const PREVIOUS_JOBS = [
@@ -92,17 +94,37 @@ export interface Project {
   name: string
   href?: string
   detail: string
+  /** Only for the two that are worth looking at. */
+  shot?: ShotName
 }
 
 export const SCHOOL = {
   name: 'University of Colorado Boulder',
   href: 'https://www.colorado.edu',
   when: 'Class of 2020',
-  detail:
-    'I earned a B.S. in computer science, and used my graduation slide to pass on everything I had learned.'
-} as const satisfies Job
+  // The middle part opens the graduation slide.
+  detail: [
+    'I ',
+    'B.S.',
+    '’d my way through computer science with Stack Overflow, before we had tab completion.'
+  ]
+} as const
 
 export const PROJECTS: readonly Project[] = [
+  {
+    name: 'Slopulator',
+    href: 'https://slopulator.app',
+    shot: 'slopulator',
+    detail:
+      'A luxury calculator that sends every sum, down to 2 + 2, to a frontier model at maximum effort and charges you accordingly.'
+  },
+  {
+    name: 'Mark of the Veil',
+    href: 'https://mark-of-the-veil.burry.io',
+    shot: 'veil',
+    detail:
+      'An eight-chapter action game for the browser, which began as one prompt to see how far a single pass of vibe coding could get.'
+  },
   {
     name: 'BRRR.money',
     href: 'https://brrr.money',
@@ -115,10 +137,28 @@ export const PROJECTS: readonly Project[] = [
       'An obnoxious alerting system that reports urgent problems through the speakers, the lights, the HVAC, and the telephone.'
   },
   {
+    name: 'Plex Theme for Organizr',
+    href: 'https://github.com/Burry/Organizr-Plex-Theme',
+    detail:
+      'A theme that makes the Organizr home server dashboard look like Plex, and somehow my most starred repository.'
+  },
+  {
+    name: 'Sigmaker',
+    href: 'https://sigmaker.app',
+    detail:
+      'A generator for email signatures, so that nobody has to write HTML for Outlook by hand.'
+  },
+  {
     name: 'homebridge-smartrent',
     href: 'https://github.com/Burry/homebridge-smartrent',
     detail:
-      'A plugin that connects the locks, switches, and sensors in SmartRent apartments to Apple HomeKit.'
+      'A plugin that put the locks, switches, and sensors of SmartRent apartments in Apple HomeKit, until I moved out of mine.'
+  },
+  {
+    name: 'certish',
+    href: 'https://github.com/certish/certish',
+    detail:
+      'A prototype of a free digital notary that lets anyone sign what they publish and prove that it hasn’t been tampered with.'
   }
 ]
 

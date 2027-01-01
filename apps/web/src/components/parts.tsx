@@ -43,11 +43,11 @@ export const QUIET =
 export const INLINE_LINK =
   'decoration-primary hover:text-primary text-white underline decoration-2 underline-offset-4'
 
-export function Arrow() {
+export function Arrow({ small }: { small?: boolean }) {
   return (
     <ArrowUpRightIcon
       aria-hidden="true"
-      className={`${QUIET} size-6 shrink-0 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1 motion-reduce:transform-none md:size-8`}
+      className={`${QUIET} size-6 shrink-0 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1 motion-reduce:transform-none ${small ? '' : 'md:size-8'}`}
     />
   )
 }

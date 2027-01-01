@@ -194,14 +194,6 @@
   }
 }
 
-.unfold-icon {
-  transition: rotate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  [aria-expanded='true'] > & {
-    rotate: 45deg;
-  }
-}
-
-[data-motion='off'] :is(.unfold, .unfold-icon) {
+[data-motion='off'] .unfold {
   transition: none;
 }

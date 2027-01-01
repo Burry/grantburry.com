@@ -1,9 +1,9 @@
 import type { LogoName } from '@/content/logos'
 import { SHOTS } from '@/content/shots'
-import { ARTICLE, JOBS, PREVIOUS_JOBS, RECOVERY, SITE } from '@/content/site'
+import { ARTICLE, JOBS, PREVIOUS_JOBS, RECOVERY } from '@/content/site'
 
 import { CompanyLogo } from './company-logo'
-import { Arrow, External, INLINE_LINK, PANEL, QUIET, Section } from './parts'
+import { Arrow, External, PANEL, QUIET, Section } from './parts'
 import { School } from './school'
 import { Shot } from './shot'
 
@@ -49,12 +49,9 @@ function Article() {
 /** The part of the Fireblocks work that anyone can read. */
 function Recovery() {
   return (
-    <External
-      href={RECOVERY.href}
-      className={`${PANEL} flex flex-col border-t xl:border-t-0 xl:border-l`}
-    >
+    <External href={RECOVERY.href} className={`${PANEL} block border-t`}>
       <Shot shot={SHOTS.fireblocks} />
-      <span className="flex grow items-center justify-between gap-6 px-6 py-6 md:px-10">
+      <span className="flex items-center justify-between gap-6 px-6 py-6 md:px-10">
         <span>
           <span className="display block text-xl">{RECOVERY.name}</span>
           <span className={`${QUIET} mt-1 block text-sm`}>
@@ -67,12 +64,14 @@ function Recovery() {
   )
 }
 
-// Fireblocks has a picture beside it, and the other three share a row. With two
+// Fireblocks has a picture below it, and the other three share a row. With two
 // columns, the last one takes both.
 const SPANS: Partial<Record<LogoName, string>> = {
-  Fireblocks: 'grid md:col-span-2 xl:col-span-3 xl:grid-cols-2',
+  Fireblocks: 'md:col-span-2 xl:col-span-3',
   Pallet: 'md:col-span-2 xl:col-span-1'
 }
+
+const WIDE = 'grid items-end xl:grid-cols-[1.15fr_1fr] xl:gap-x-12'
 
 export function Work() {
   return (
@@ -109,20 +108,29 @@ export function Work() {
           <li key={job.name} className={`bg-black ${SPANS[job.name] ?? ''}`}>
             <External
               href={job.href}
-              className={`${PANEL} flex h-full flex-col justify-between gap-16 px-6 pt-10 pb-8 md:px-10`}
+              className={`${PANEL} ${job.name === 'Fireblocks' ? WIDE : 'flex h-full flex-col justify-between'} gap-16 px-6 pt-10 pb-8 md:px-10`}
             >
               <span className="flex items-start justify-between gap-6">
                 <CompanyLogo
                   name={job.name}
                   className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
                 />
-                <Arrow />
-              </span>
-              <span className="max-w-[54ch] leading-relaxed text-pretty">
-                <span className={`${QUIET} mb-2 block text-sm`}>
-                  {job.when}
+                <span className={job.name === 'Fireblocks' ? 'xl:hidden' : ''}>
+                  <Arrow />
                 </span>
-                {job.detail}
+              </span>
+              <span className="flex items-end justify-between gap-6">
+                <span className="max-w-[54ch] leading-relaxed text-pretty">
+                  <span className={`${QUIET} mb-2 block text-sm`}>
+                    {job.when}
+                  </span>
+                  {job.detail}
+                </span>
+                {job.name === 'Fireblocks' && (
+                  <span className="hidden xl:block">
+                    <Arrow />
+                  </span>
+                )}
               </span>
             </External>
             {job.name === 'Fireblocks' && <Recovery />}
@@ -132,16 +140,6 @@ export function Work() {
           <School />
         </li>
       </ul>
-      <p className="scrim text-muted-foreground mt-8 w-fit">
-        This site and the rest of my open source work are{' '}
-        <External
-          href={SITE.source.replace('/grantburry.com', '')}
-          className={INLINE_LINK}
-        >
-          on GitHub
-        </External>
-        .
-      </p>
     </Section>
   )
 }

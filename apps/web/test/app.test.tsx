@@ -25,9 +25,9 @@ test('an agent can find and use every control', async () => {
     .filter((entry) => !entry.offPage)
     .map((entry) => entry.label)
   expect(labels.toSorted()).toEqual([
+    'B.S.',
     'Command',
     'Copy key',
-    'Graduation slide',
     'HDR',
     'Motion'
   ])
@@ -71,7 +71,7 @@ test('the terminal answers, completes and remembers', async () => {
 test('the graduation slide stays folded until someone opens it', async () => {
   const user = userEvent.setup()
   render(<App page="home" />)
-  const trigger = screen.getByRole('button', { name: 'Graduation slide' })
+  const trigger = screen.getByRole('button', { name: 'B.S.' })
   expect(trigger).toHaveAttribute('aria-expanded', 'false')
   expect(screen.queryByAltText(/Buy Bitcoin/)).toBeNull()
 

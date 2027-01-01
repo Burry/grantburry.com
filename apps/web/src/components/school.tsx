@@ -1,4 +1,3 @@
-import { PlusIcon } from '@phosphor-icons/react'
 import {
   Collapsible,
   CollapsiblePanel,
@@ -9,43 +8,41 @@ import { SHOTS } from '@/content/shots'
 import { SCHOOL } from '@/content/site'
 
 import { CompanyLogo } from './company-logo'
-import { Arrow, External, PANEL, QUIET } from './parts'
+import { External, INLINE_LINK, QUIET } from './parts'
 import { Shot } from './shot'
 
-/** The degree, with the graduation slide folded away until someone asks. */
+/** The degree, with the graduation slide folded away behind the letters. */
 export function School() {
+  const [before, letters, after] = SCHOOL.detail
   return (
-    <>
-      <External
-        href={SCHOOL.href}
-        className={`${PANEL} grid items-end gap-x-12 gap-y-16 px-6 pt-10 pb-8 md:px-10 xl:grid-cols-[1.15fr_1fr]`}
-      >
-        <CompanyLogo
-          name={SCHOOL.name}
-          className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
-        />
-        <span className="flex items-end justify-between gap-6">
-          <span className="max-w-[54ch] leading-relaxed text-pretty">
-            <span className={`${QUIET} mb-2 block text-sm`}>{SCHOOL.when}</span>
-            {SCHOOL.detail}
-          </span>
-          <Arrow />
-        </span>
-      </External>
-      <Collapsible className="border-t">
-        <CollapsibleTrigger
-          className={`${PANEL} flex w-full items-center justify-between gap-6 px-6 py-5 text-left md:px-10`}
+    <Collapsible>
+      <div className="grid items-end gap-x-12 gap-y-16 px-6 pt-10 pb-8 md:px-10 xl:grid-cols-[1.15fr_1fr]">
+        <External
+          href={SCHOOL.href}
+          className="hover:text-primary w-fit max-w-full transition-colors duration-150"
         >
-          <span className="display text-xl">Graduation slide</span>
-          <PlusIcon
-            aria-hidden="true"
-            className={`${QUIET} unfold-icon size-6 shrink-0 md:size-8`}
+          <CompanyLogo
+            name={SCHOOL.name}
+            className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
           />
-        </CollapsibleTrigger>
-        <CollapsiblePanel className="unfold">
-          <Shot shot={SHOTS.graduation} />
-        </CollapsiblePanel>
-      </Collapsible>
-    </>
+        </External>
+        <div className="max-w-[54ch] leading-relaxed text-pretty">
+          <p className={`${QUIET} mb-2 text-sm`}>{SCHOOL.when}</p>
+          <p>
+            {before}
+            <CollapsibleTrigger
+              title="See my graduation slide"
+              className={`${INLINE_LINK} aria-expanded:text-primary inline cursor-pointer`}
+            >
+              {letters}
+            </CollapsibleTrigger>
+            {after}
+          </p>
+        </div>
+      </div>
+      <CollapsiblePanel className="unfold">
+        <Shot shot={SHOTS.graduation} />
+      </CollapsiblePanel>
+    </Collapsible>
   )
 }

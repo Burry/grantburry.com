@@ -54,6 +54,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Don't state where Grant lives.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data and no internal tools.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide in `school.tsx`.
+- Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title.
 
 ## How the scene and the page fit together
