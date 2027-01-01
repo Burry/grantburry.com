@@ -34,6 +34,9 @@ export const JOB: Job = {
     'I build the platform Evolve’s internal AI agents run on, with the tools, memory, evals, and tracing it takes to trust one with real work. I also rebuilt the acquisition funnel and the onboarding flow behind it, which together added about $8.5M in annualized booking revenue.'
 }
 
+/** What the write-up below is about. */
+export const RFI = 'https://start.evolve.com'
+
 /** The write-up that sits under Evolve. */
 export const ARTICLE = {
   title: 'How a hackathon rebuilt Evolve’s front door',

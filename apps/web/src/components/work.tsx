@@ -2,7 +2,14 @@ import type { ReactNode } from 'react'
 
 import type { LogoName } from '@/content/logos'
 import { SHOTS } from '@/content/shots'
-import { ARTICLE, JOB, type Job, PREVIOUS_JOBS, RECOVERY } from '@/content/site'
+import {
+  ARTICLE,
+  JOB,
+  type Job,
+  PREVIOUS_JOBS,
+  RECOVERY,
+  RFI
+} from '@/content/site'
 
 import { CompanyLogo } from './company-logo'
 import { Demo } from './demo'
@@ -11,10 +18,22 @@ import { Arrow, External, PANEL, QUIET, Section } from './parts'
 import { School } from './school'
 import { Shot } from './shot'
 
+/** The flow itself, under the address where anyone can try it. */
+function Flow() {
+  return (
+    <External href={RFI} className={`${PANEL} block border-t`}>
+      <span className="flex items-center justify-between gap-6 px-6 py-4 text-sm md:px-10">
+        {new URL(RFI).host}
+        <Arrow />
+      </span>
+      <Demo shot={SHOTS.evolve} />
+    </External>
+  )
+}
+
 function Article() {
   return (
     <External href={ARTICLE.href} className={`${PANEL} block border-t`}>
-      <Demo shot={SHOTS.evolve} />
       <span className="grid gap-x-12 gap-y-10 px-6 py-8 md:px-10 md:py-10 xl:grid-cols-[1.15fr_1fr]">
         <span className="flex flex-col gap-4">
           <span className="display flex items-start justify-between gap-6 text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)]">
@@ -72,7 +91,12 @@ function Recovery() {
 
 /** What goes below a job. Those without anything share a row. */
 const BELOW: Partial<Record<LogoName, ReactNode>> = {
-  Evolve: <Article />,
+  Evolve: (
+    <>
+      <Flow />
+      <Article />
+    </>
+  ),
   Me4U: (
     <div className="border-t">
       <Demo shot={SHOTS.me4u} />

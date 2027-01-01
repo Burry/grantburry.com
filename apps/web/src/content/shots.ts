@@ -33,13 +33,13 @@ export interface Shot extends Source {
 export const SHOTS = {
   evolve: {
     src: evolveWide,
-    width: 2400,
-    height: 1100,
+    width: 1760,
+    height: 934,
     clip: evolveWideClip,
     narrow: {
       src: evolveNarrow,
-      width: 900,
-      height: 1350,
+      width: 936,
+      height: 1584,
       clip: evolveNarrowClip
     },
     alt: 'Evolve’s RFI, one question at a time. It asks how you would like to get started, then about the property, its bedrooms and address, how it is rented out today and how soon you want to start, and ends with a short contact form.'
