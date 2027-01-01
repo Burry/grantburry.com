@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react'
+
 import type { LogoName } from '@/content/logos'
 import { SHOTS } from '@/content/shots'
-import { ARTICLE, JOBS, PREVIOUS_JOBS, RECOVERY } from '@/content/site'
+import { ARTICLE, JOB, type Job, PREVIOUS_JOBS, RECOVERY } from '@/content/site'
 
 import { CompanyLogo } from './company-logo'
 import { Demo } from './demo'
@@ -68,89 +70,93 @@ function Recovery() {
   )
 }
 
-// These have a picture below them and take a whole row. The others share one.
-const PICTURED: readonly LogoName[] = ['Fireblocks', 'BigSpring']
+/** What goes below a job. Those without anything share a row. */
+const BELOW: Partial<Record<LogoName, ReactNode>> = {
+  Evolve: <Article />,
+  Me4U: (
+    <div className="border-t">
+      <Demo shot={SHOTS.me4u} />
+    </div>
+  ),
+  Fireblocks: <Recovery />,
+  BigSpring: (
+    <div className="border-t">
+      <Demo shot={SHOTS.bigspring} />
+    </div>
+  )
+}
 
-const WIDE = 'grid items-end xl:grid-cols-[1.15fr_1fr] xl:gap-x-12'
+interface EntryProps {
+  job: Job
+  /** Puts the words next to the logo where there is room. */
+  wide: boolean
+  /** Sets the size of the logo. */
+  className: string
+}
+
+function Entry({ job, wide, className }: EntryProps) {
+  const layout = `grid gap-x-12 gap-y-10 px-6 py-8 md:p-10 ${wide ? 'items-start xl:grid-cols-[1.15fr_1fr]' : 'h-full content-between'}`
+  const body = (
+    <>
+      <span className="flex items-start justify-between gap-6">
+        <CompanyLogo name={job.name} className={className} />
+        {job.href && (
+          <span className={wide ? 'xl:hidden' : ''}>
+            <Arrow />
+          </span>
+        )}
+      </span>
+      <span className="flex items-start justify-between gap-6">
+        <span className="max-w-[62ch] leading-relaxed text-pretty">
+          <span className={`${QUIET} mb-2 block text-sm`}>{job.when}</span>
+          {job.detail}
+        </span>
+        {job.href && wide && (
+          <span className="hidden xl:block">
+            <Arrow />
+          </span>
+        )}
+      </span>
+    </>
+  )
+  return job.href ? (
+    <External href={job.href} className={`${PANEL} ${layout}`}>
+      {body}
+    </External>
+  ) : (
+    <div className={`bg-black/85 ${layout}`}>{body}</div>
+  )
+}
 
 export function Work() {
   return (
     <Section id="work" title="Work">
-      <ul className="border">
-        {JOBS.map((job) => (
-          <li key={job.name} className="border-b last:border-b-0">
-            <External
-              href={job.href}
-              className={`${PANEL} grid items-end gap-x-12 gap-y-10 px-6 pt-20 pb-8 md:px-10 md:pt-28 md:pb-10 xl:grid-cols-[1.15fr_1fr]`}
-            >
-              <CompanyLogo
-                name={job.name}
-                className="text-[clamp(3.5rem,2rem+5vw,6.5rem)]"
-              />
-              <span className="flex items-end justify-between gap-6">
-                <span className="max-w-[62ch] leading-relaxed text-pretty">
-                  <span className={`${QUIET} mb-2 block text-sm`}>
-                    {job.when}
-                  </span>
-                  {job.detail}
-                </span>
-                <Arrow />
-              </span>
-            </External>
-            {job.name === 'Evolve' && <Article />}
-            {job.name === 'Me4U' && (
-              <div className="border-t">
-                <Demo shot={SHOTS.me4u} />
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+      <div className="border">
+        <Entry
+          job={JOB}
+          wide
+          className="text-[clamp(3.5rem,2rem+5vw,6.5rem)]"
+        />
+        {BELOW[JOB.name]}
+      </div>
 
       <h3 className="display mt-20 mb-6 text-3xl md:text-4xl">
         <Ink>Before that</Ink>
       </h3>
       <ul className="grid gap-px border bg-white/20 md:grid-cols-2">
         {PREVIOUS_JOBS.map((job) => {
-          const wide = PICTURED.includes(job.name)
+          const below = BELOW[job.name]
           return (
             <li
               key={job.name}
-              className={`bg-black ${wide ? 'md:col-span-2' : ''}`}
+              className={`bg-black ${below ? 'md:col-span-2' : ''}`}
             >
-              <External
-                href={job.href}
-                className={`${PANEL} ${wide ? WIDE : 'flex h-full flex-col justify-between'} gap-16 px-6 pt-10 pb-8 md:px-10`}
-              >
-                <span className="flex items-start justify-between gap-6">
-                  <CompanyLogo
-                    name={job.name}
-                    className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
-                  />
-                  <span className={wide ? 'xl:hidden' : ''}>
-                    <Arrow />
-                  </span>
-                </span>
-                <span className="flex items-end justify-between gap-6">
-                  <span className="max-w-[54ch] leading-relaxed text-pretty">
-                    <span className={`${QUIET} mb-2 block text-sm`}>
-                      {job.when}
-                    </span>
-                    {job.detail}
-                  </span>
-                  {wide && (
-                    <span className="hidden xl:block">
-                      <Arrow />
-                    </span>
-                  )}
-                </span>
-              </External>
-              {job.name === 'Fireblocks' && <Recovery />}
-              {job.name === 'BigSpring' && (
-                <div className="border-t">
-                  <Demo shot={SHOTS.bigspring} />
-                </div>
-              )}
+              <Entry
+                job={job}
+                wide={Boolean(below)}
+                className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
+              />
+              {below}
             </li>
           )
         })}

@@ -57,6 +57,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data and no internal tools.
 - Recordings go through `Demo`, which plays a silent loop over a `Shot` of the same size. Keep them under 15 seconds and 1 MB, with one wide and one narrow cut. Remove addresses, payment details, notifications and the names of coworkers first.
 - Private projects share one entry in the side quests. Don't name them.
+- `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide in `school.tsx`.
 - Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title.

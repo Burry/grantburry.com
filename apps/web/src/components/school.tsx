@@ -16,7 +16,7 @@ export function School() {
   const [before, letters, after] = SCHOOL.detail
   return (
     <Collapsible>
-      <div className="grid items-end gap-x-12 gap-y-16 px-6 pt-10 pb-8 md:px-10 xl:grid-cols-[1.15fr_1fr]">
+      <div className="grid items-start gap-x-12 gap-y-10 px-6 py-8 md:p-10 xl:grid-cols-[1.15fr_1fr]">
         <External
           href={SCHOOL.href}
           className="group hover:text-primary w-fit max-w-full transition-colors duration-150"
@@ -26,7 +26,7 @@ export function School() {
             className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
           />
         </External>
-        <div className="max-w-[54ch] leading-relaxed text-pretty">
+        <div className="max-w-[62ch] leading-relaxed text-pretty">
           <p className={`${QUIET} mb-2 text-sm`}>{SCHOOL.when}</p>
           <p>
             {before}

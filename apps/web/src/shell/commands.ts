@@ -1,5 +1,5 @@
 import { PGP_FINGERPRINT } from '@/content/pgp-key'
-import { DESCRIPTORS, JOBS, LINKS, PREVIOUS_JOBS } from '@/content/site'
+import { DESCRIPTORS, JOB, LINKS, PREVIOUS_JOBS } from '@/content/site'
 
 export type Effect =
   | { type: 'go'; id: string }
@@ -57,10 +57,7 @@ export const COMMANDS: Record<string, Command> = {
   work: {
     about: 'Where Grant works and has worked',
     run: () => ({
-      lines: [
-        ...JOBS.map((job) => pad(job.name) + job.when),
-        ...PREVIOUS_JOBS.map((job) => pad(job.name) + job.when)
-      ],
+      lines: [JOB, ...PREVIOUS_JOBS].map((job) => pad(job.name) + job.when),
       effect: { type: 'go', id: 'work' }
     })
   },

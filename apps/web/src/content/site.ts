@@ -19,27 +19,20 @@ export const RESUME = 'https://burry.link/resume'
 
 export interface Job {
   name: LogoName
-  href: string
+  /** Left out when there is nothing worth linking to. */
+  href?: string
   when: string
   detail: string
 }
 
-export const JOBS = [
-  {
-    name: 'Evolve',
-    href: 'https://evolve.com',
-    when: 'Since 2024',
-    detail:
-      'I build the platform Evolve’s internal AI agents run on, with the tools, memory, evals, and tracing it takes to trust one with real work. I also rebuilt the acquisition funnel and the onboarding flow behind it, which together added about $8.5M in annualized booking revenue.'
-  },
-  {
-    name: 'Me4U',
-    href: 'https://me4u.ai',
-    when: 'Co-founder, 2023 to 2024',
-    detail:
-      'I co-founded an AI platform for creators and led its engineering through pre-seed, which meant multimodal chat with a memory, voices that could talk back, and billing for the thousands of people who showed up.'
-  }
-] as const satisfies readonly Job[]
+/** The only one that is still going. */
+export const JOB: Job = {
+  name: 'Evolve',
+  href: 'https://evolve.com',
+  when: 'Since 2024',
+  detail:
+    'I build the platform Evolve’s internal AI agents run on, with the tools, memory, evals, and tracing it takes to trust one with real work. I also rebuilt the acquisition funnel and the onboarding flow behind it, which together added about $8.5M in annualized booking revenue.'
+}
 
 /** The write-up that sits under Evolve. */
 export const ARTICLE = {
@@ -62,7 +55,13 @@ export const RECOVERY = {
     'The Utility holds the keys on an offline machine, and trades QR codes with the Relay on one that is online. Both are open source on GitHub.'
 } as const
 
-export const PREVIOUS_JOBS = [
+export const PREVIOUS_JOBS: readonly Job[] = [
+  {
+    name: 'Me4U',
+    when: 'Co-founder, 2023 to 2024',
+    detail:
+      'I co-founded an AI platform for creators and led its engineering through pre-seed, which meant multimodal chat with a memory, voices that could talk back, and billing for the thousands of people who showed up.'
+  },
   {
     name: 'Fireblocks',
     href: 'https://www.fireblocks.com',
@@ -87,12 +86,11 @@ export const PREVIOUS_JOBS = [
   },
   {
     name: 'Pallet',
-    href: 'https://pallet.click',
     when: 'Co-founder, 2018 to 2020',
     detail:
       'Pallet was a procurement marketplace for construction that I co-founded in college, and there is a patent application to show for it.'
   }
-] as const satisfies readonly Job[]
+]
 
 export interface Project {
   name: string

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { PGP_FINGERPRINT, PGP_KEY } from '@/content/pgp-key'
 import {
   ARTICLE,
-  JOBS,
+  JOB,
   LINKS,
   PREVIOUS_JOBS,
   PROJECTS,
@@ -37,7 +37,7 @@ test('the home page is complete without JavaScript', async () => {
   expect(page.querySelector('h1')?.textContent).toContain('Grant Burry')
   const links = Array.from(page.querySelectorAll('a'))
   const all = [
-    ...JOBS,
+    JOB,
     ...PREVIOUS_JOBS,
     ...PROJECTS,
     ...LINKS,
@@ -48,10 +48,10 @@ test('the home page is complete without JavaScript', async () => {
   for (const { href } of all.filter((item) => item.href)) {
     expect(links.some((a) => a.getAttribute('href') === href)).toBe(true)
   }
-  for (const { name, href } of [...JOBS, ...PREVIOUS_JOBS, SCHOOL]) {
-    const logo = page.querySelector(`a[href="${href}"] svg[role=img]`)
-    expect(logo?.getAttribute('aria-label')).toBe(name)
+  for (const { name, href } of [JOB, ...PREVIOUS_JOBS, SCHOOL]) {
+    const logo = page.querySelector(`#work svg[aria-label="${name}"]`)
     expect(logo?.querySelector('title')?.textContent).toBe(name)
+    expect(logo?.closest('a')?.getAttribute('href')).toBe(href)
   }
   expect(page.querySelector('pre')?.textContent).toBe(PGP_KEY.trim())
 })
