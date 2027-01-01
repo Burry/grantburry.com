@@ -1,0 +1,41 @@
+import './wgsl'
+
+import { afterEach, expect } from 'bun:test'
+
+import * as matchers from '@testing-library/jest-dom/matchers'
+import type { TestingLibraryMatchers } from '@testing-library/jest-dom/matchers'
+import { cleanup } from '@testing-library/react'
+
+type Matching = ReturnType<typeof expect.stringContaining>
+
+declare module 'bun:test' {
+  interface Matchers<T> extends TestingLibraryMatchers<Matching, T> {}
+}
+
+declare global {
+  var __UI_SDK_STRICT__: boolean | undefined
+}
+
+expect.extend(matchers)
+globalThis.__UI_SDK_STRICT__ = true
+
+// What UI SDK and the page call that happy-dom leaves out.
+if (typeof document !== 'undefined') {
+  const nothing = () => {}
+  Object.assign(HTMLElement.prototype, {
+    showPopover: nothing,
+    hidePopover: nothing
+  })
+  Object.assign(Element.prototype, {
+    getAnimations: () => [],
+    scrollIntoView: nothing,
+    scrollTo: nothing,
+    checkVisibility: () => true
+  })
+}
+
+afterEach(() => {
+  if (typeof document === 'undefined') return
+  cleanup()
+  localStorage.clear()
+})

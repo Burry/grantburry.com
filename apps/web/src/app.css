@@ -1,0 +1,28 @@
+@import '@workspace/ui/globals.css';
+
+/* The intro opens on the gb logo: everything but g and b is hidden, and the b
+ * sits where it does in the logo. The reveal covers a script that never ran. */
+@keyframes reveal {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-intro='pending'] [data-letter] {
+  opacity: 0;
+  animation: reveal 0s 6s forwards;
+}
+
+[data-intro='pending'] [data-letter='0:0'],
+[data-intro='pending'] [data-letter='1:0'] {
+  opacity: 1;
+}
+
+[data-intro='pending'] [data-letter='1:0'] {
+  transform: translate(90px, -116px);
+
+  @media (min-width: 48rem) {
+    transform: translate(-330px, 0);
+  }
+}

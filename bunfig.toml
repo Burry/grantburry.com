@@ -1,6 +1,28 @@
-[install.scopes]
-awesome.me = { token = "$FONTAWESOME_NPM_AUTH_TOKEN", url = "https://npm.fontawesome.com/" }
-fortawesome = { token = "$FONTAWESOME_NPM_AUTH_TOKEN", url = "https://npm.fontawesome.com/" }
+[lint]
+typeAware = true
+ignorePatterns = [".agents", ".claude/skills", "apps/web/dist"]
+
+[lint.rules]
+"no-console" = ["error", { allow = ["warn", "error"] }]
+"eqeqeq" = ["error", "smart"]
+"@typescript-eslint/no-empty-object-type" = [
+  "error",
+  { allowInterfaces = "with-single-extends" }
+]
+
+[fmt]
+semi = false
+singleQuote = true
+trailingComma = "none"
+sortImports = true
+sortTailwindcss = true
+ignorePatterns = [
+  ".agents",
+  ".claude/skills",
+  "apps/web/dist",
+  "skills-lock.json"
+]
 
 [test]
-preload = ["./test/happydom.ts", "./test/setup.ts"]
+environment = "happy-dom"
+preload = ["./apps/web/test/setup.ts"]

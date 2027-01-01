@@ -1,0 +1,41 @@
+import { LINE_WIDTH, WORD_WIDTH } from './letters'
+
+interface Input {
+  /** Where the wordmark sits in the page, in CSS pixels. */
+  home: { x: number; y: number; width: number }
+  /** Where the gb logo docks in the viewport, if it does. */
+  dock: { x: number; y: number; width: number } | undefined
+  stacked: boolean
+  scroll: number
+  viewportHeight: number
+  /** How much of the intro has played, 0 to 1. */
+  grown: number
+}
+
+const LOGO_WIDTH = 170
+const clamp = (value: number) => Math.min(1, Math.max(0, value))
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const smooth = (t: number) => t * t * (3 - 2 * t)
+
+/**
+ * Where the wordmark is and how much of it is spelled out. Scrolling folds it
+ * back into the gb logo, which docks in the corner when there is room for it
+ * and otherwise leaves with the page.
+ */
+export function placeWordmark(input: Input) {
+  const { home, dock, stacked, scroll, viewportHeight, grown } = input
+  const full = home.width / (stacked ? WORD_WIDTH : LINE_WIDTH)
+  const folded = clamp(scroll / (viewportHeight * 0.62))
+  const progress = grown * (1 - clamp(folded * 1.15))
+  if (!dock) {
+    return { x: home.x, y: home.y - scroll, scale: full, progress, folded }
+  }
+  const t = smooth(folded)
+  return {
+    x: mix(home.x, dock.x, t),
+    y: mix(home.y, dock.y, t),
+    scale: mix(full, dock.width / LOGO_WIDTH, t),
+    progress,
+    folded
+  }
+}

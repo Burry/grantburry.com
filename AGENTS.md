@@ -1,46 +1,91 @@
 # AGENTS.md
 
-Guidance for coding agents working on **grantburry.com** — Grant Burry's personal site. (`CLAUDE.md` is a symlink to this file.)
+Guidance for coding agents working on **grantburry.com**, Grant Burry's personal site.
 
 ## Stack
 
-- **Next.js 16 App Router** (`src/app/`) + **React 19** — static content renders as Server Components; the only Client Component is `PgpSection` (`'use client'`), the PGP Copy/Show widget.
-- **Tailwind CSS v4** for styling (CSS-first; theme tokens + global element styles in `src/styles/globals.css`, PostCSS via `postcss.config.mjs`)
-- **TypeScript** (strict) with path aliases `@/components/*`, `@/app/*`, `@/styles/*`
-- **Bun** as the package manager and runtime
-- **PWA** via **Serwist** (`@serwist/next`) — worker source at `src/sw.ts`, generated `public/sw.js` (gitignored)
-- **FontAwesome Pro 7** icons. Installing requires `$FONTAWESOME_NPM_AUTH_TOKEN` (consumed by `bunfig.toml`).
-- **Geist** font via `next/font` (`geist/font/sans`) — exposed as Tailwind's `font-sans`
-- **oxlint** + **oxfmt** for linting/formatting (replaced ESLint + Prettier)
-- **Bun's test runner** (happy-dom) + Testing Library for tests
+- **Bun 1.5** is the package manager, runtime, test runner, type checker, linter and formatter. There is no `tsc`, ESLint, oxlint or Prettier.
+- **Vite 8** builds a static site. `apps/web/build/prerender.ts` renders each page to HTML with React, in the dev server as well as the build.
+- **React 19**, **Tailwind CSS 4**, **shadcn/ui** tokens and **UI SDK** (`@ui-sdk/react`) components.
+- **vgpu** draws the 3D scene with WebGPU. Shaders are WGSL modules imported as `.wgsl` files.
+- **TypeScript 7.1** provides editor types. `bun check` does the checking.
 
 ## Commands
 
 ```bash
-bun install           # install deps (needs the FontAwesome Pro token)
-bun dev               # dev server → http://localhost:3000 (Turbopack; SW disabled in dev)
-bun run build         # production build via webpack (Serwist generates the SW)
-bun start             # serve the production build
-bun run lint          # oxlint (strict)
-bun run lint:fix      # oxlint --fix
-bun run format        # oxfmt (writes in place)
-bun run format:check  # oxfmt (check only)
-bun run check         # lint + format check
-bun test              # run the suite (Bun runner + happy-dom + Testing Library)
+bun install
+bun dev                # http://localhost:3000
+bun run build          # static files in apps/web/dist
+bun run preview        # serve the build
+bun run verify         # types, lint, format and tests in parallel
+bun check              # types only
+bun lint --type-aware  # lint only, add --fix to fix
+bun fmt                # format in place
+bun test               # tests only
 ```
 
-## Conventions
+Never name a package script `check`, `lint`, `fmt` or `compile`. It would shadow Bun's built-in command.
 
-- Formatting is enforced by **oxfmt** (`.oxfmtrc.json`): no semicolons, single quotes, 2-space indent, 80-column width. Run `bun run format` before committing.
-- Linting is **oxlint** under a strict ruleset (`.oxlintrc.json`); keep `bun run lint` clean.
-- Routes live in `src/app/` (`layout.tsx`, `page.tsx`, `not-found.tsx`, `error.tsx`, `global-error.tsx`). Page metadata and the `viewport` export live in `layout.tsx` via the **Metadata API** — not `<Head>`.
-- Page content is `src/components/Home/Home.tsx` (a Server Component). Social buttons are data-driven in `actions.ts`; the self-descriptors in `descriptors.ts`. The interactive PGP widget is `src/components/Home/PgpSection.tsx` (`'use client'`).
-- **No CSS-in-JS and no inline styles** — styling is Tailwind utility classes only. Data-driven colours (per social button / icon) are stored as literal Tailwind class strings in `actions.ts`/`descriptors.ts` (e.g. `bg-[#0a66c2]`, `[--fa-primary-color:#fff]`) so Tailwind's scanner detects them. Never build class names dynamically from runtime values — Tailwind only generates classes it sees as literal source tokens.
-- Tests (`__tests__/`) run on **Bun's test runner** — import from `bun:test`. happy-dom and the jest-dom matchers are wired via the `bunfig.toml` `[test]` preload (`test/`). They're behaviour/interaction tests (no snapshots), and are excluded from `tsc` (Bun transpiles and runs them).
+Run `bun run verify` and `bun run build` before pushing.
 
-## Notes
+## Layout
 
-- The production build runs `next build --webpack` because `@serwist/next` is a webpack plugin and doesn't support Turbopack yet. `next dev` still uses Turbopack, with the SW disabled outside production. `public/sw.js` is generated, not committed.
-- `next.config.mjs` wires both the bundle analyzer (`bun run analyze`) and Serwist.
-- CI (`.github/workflows/ci.yml`) runs lint + format + typecheck + test + build on push/PR. It needs a `FONTAWESOME_NPM_AUTH_TOKEN` repository secret to install the Pro packages.
-- Prefer the native `navigator.clipboard` API over third-party clipboard packages (see `PgpSection.tsx`).
+| Path                          | What is there                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| `apps/web/src/content/`       | All copy, links and the PGP key. Change words here first.                         |
+| `apps/web/src/wordmark/`      | The letters and the timeline that grows gb into grant burry. Plain geometry.      |
+| `apps/web/src/scene/scene.ts` | Turns a `View` (numbers only) into a frame. Knows nothing about the DOM.          |
+| `apps/web/src/scene/mount.ts` | Connects the scene to the page: scroll, pointer, settings, HDR, adaptive density. |
+| `apps/web/src/scene/slabs.ts` | Describes the armour panels and packs them for the GPU.                           |
+| `apps/web/src/scene/shaders/` | `grid` (corridor and ribbons), `backdrop`, `armor`, `present`, shared `stage`.    |
+| `apps/web/src/shell/`         | The terminal. `commands.ts` is pure and returns effects for `terminal.tsx`.       |
+| `apps/web/worker/sw.ts`       | The service worker, in its own TypeScript project.                                |
+| `packages/ui/src/styles/`     | Theme tokens and shared utilities.                                                |
+| `packages/ui/scripts/`        | `hdr-swatches.ts` writes the HDR images. Run it after changing a brightness.      |
+
+## Design rules
+
+- Dark only. Black is `#000`, white is `#fff`, and the one accent is pure red, `#f00`. Text on red is black, which is the only choice with enough contrast.
+- The look is Tron Legacy and Ares: satin black armour, inset light strips, red seams, polished black panels, light ribbons. No glass, no haze, no falling glyphs.
+- Square corners, hairline borders, large tight headlines.
+- Keep jokes to the copy that already has them.
+
+## How the scene and the page fit together
+
+- The page works without the scene. It is real HTML, and the flat SVG wordmark plays the same intro from `expand()`.
+- When the scene starts, it sets `data-gpu="on"` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
+- `data-slab="white|red|row|disc"` puts an armour panel under an element. White and red elements keep their CSS face, so their colour and text never depend on the GPU.
+- `data-quiet` dims the grid behind copy. At most four visible elements get it, in document order.
+- Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws about a frame a second.
+
+## HDR
+
+- The canvas is `rgba16float` with extended tone mapping when the display allows it. `View.peak` is the brightest output, where 1 is SDR white.
+- CSS cannot name a colour brighter than white, so `hdr-white` and `hdr-red` use PQ images behind a `dynamic-range: high` query.
+- Keep SDR white at exactly 255. A test checks it.
+
+## Accessibility
+
+- All motion stops with the Motion control, the `motion off` command or reduced motion settings. Nothing may flash more than three times a second.
+- The wordmark is decoration. The real name is in the `h1`.
+- Every control is a UI SDK part with a unique name, so agents can use the page. A test lists them.
+
+## Tests
+
+- `apps/web/test/setup.ts` fills the gaps in happy-dom and loads WGSL. `bunfig.toml` turns both on.
+- `scene.test.ts` renders real frames. It needs a Vulkan driver, such as `mesa-vulkan-drivers`, and skips itself outside CI when there is none.
+- To see the scene in headless Chromium, pass `--enable-unsafe-webgpu --enable-features=Vulkan --use-angle=swiftshader --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader --disable-vulkan-surface --ignore-gpu-blocklist` and open `/?software`.
+
+## WGSL
+
+- Imported modules may export functions, structs and constants, but not bindings.
+- `from` and `cast` are reserved words. Flat varyings need `@interpolate(flat, either)`.
+- Vertex shaders cannot read storage buffers in compatibility mode, so slabs live in a uniform buffer. `MAX_SLABS` and `SLAB_FLOATS` must match `armor.wgsl`.
+
+## Skills
+
+Vendor skills are in `.agents/skills`, and `skills-lock.json` pins them. Read `vgpu` before touching shaders and `ui-sdk` or `shadcn` before adding components. Update them with `bunx skills update`.
+
+## Deploying
+
+Vercel builds `main`. `vercel.json` pins Bun, because the build image ships an older one. Change it together with `packageManager` in `package.json`.
