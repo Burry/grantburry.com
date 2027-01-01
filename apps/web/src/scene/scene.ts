@@ -108,10 +108,9 @@ export function createScene(gpu: Gpu) {
       ])
     },
 
-    /** The corridor. Opaque, and as large as the viewport. */
-    grid(frame: Frame, target: Target | Surface, view: View, density: number) {
-      const { width, height } = view
-      const stage = stageOf(view, { x: 0, y: 0, width, height, density })
+    /** The corridor. Opaque, and at least as large as the viewport. */
+    grid(frame: Frame, target: Target | Surface, view: View, crop: Crop) {
+      const stage = stageOf(view, crop)
       walls.set({ stage })
       ribbons.set({ stage })
       frame.pass({ target }, (pass) => {

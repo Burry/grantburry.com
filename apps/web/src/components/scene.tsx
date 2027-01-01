@@ -1,18 +1,24 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { getSettings } from '@/lib/settings'
 import { on } from '@/lib/signals'
+import { trackReach } from '@/lib/viewport'
 import type { Canvases } from '@/scene/mount'
 import { playFallback } from '@/wordmark/fallback'
 
 const PATIENCE = 2500
 
-const canvas =
-  'gpu:opacity-100 pointer-events-none -z-10 w-full opacity-0 transition-opacity duration-300'
+const canvas = 'gpu:opacity-100 opacity-0 transition-opacity duration-300'
 
 export function Scene() {
   const grid = useRef<HTMLCanvasElement>(null)
   const wordmark = useRef<HTMLCanvasElement>(null)
+  const corridor = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(
+    () => (corridor.current ? trackReach(corridor.current) : undefined),
+    []
+  )
 
   useEffect(() => {
     const root = document.documentElement
@@ -73,10 +79,14 @@ export function Scene() {
 
   return (
     <div aria-hidden="true" className="print:hidden forced-colors:hidden">
-      <canvas ref={grid} className={`${canvas} fixed inset-0 h-full`} />
+      <div className="corridor-page">
+        <div ref={corridor} className="corridor">
+          <canvas ref={grid} className={canvas} />
+        </div>
+      </div>
       <canvas
         ref={wordmark}
-        className={`${canvas} absolute inset-x-0 top-0 lg:fixed`}
+        className={`${canvas} pointer-events-none absolute inset-x-0 top-0 -z-10 w-full lg:fixed`}
       />
     </div>
   )

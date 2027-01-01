@@ -10,7 +10,7 @@ export function Hero() {
   return (
     <header
       id="top"
-      className="flex min-h-[calc(100svh-3.5rem)] flex-col justify-between px-5 pt-6 pb-14 md:px-10 md:pt-10"
+      className="flex min-h-[calc(100svh-3.5rem)] flex-col justify-between pt-[calc(1.5rem+env(safe-area-inset-top))] pr-(--gutter-right) pb-14 pl-(--gutter-left) md:pt-[calc(2.5rem+env(safe-area-inset-top))]"
     >
       <h1>
         <span className="sr-only">{SITE.name}</span>

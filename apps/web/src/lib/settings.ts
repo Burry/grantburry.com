@@ -14,7 +14,13 @@ let current: Settings | undefined
 
 function load(): Settings {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const initial = { ...DEFAULTS, motion: !reduced }
+  const initial = {
+    ...DEFAULTS,
+    motion: !reduced,
+    // Across a phone, the open prompt is a bar, and Safari paints everything
+    // below a bar in one colour.
+    prompt: matchMedia('(min-width: 48rem)').matches
+  }
   try {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? '{}'

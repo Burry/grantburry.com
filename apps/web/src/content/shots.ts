@@ -3,7 +3,9 @@ import bigspringNarrowClip from '@/assets/work/bigspring-narrow.mp4'
 import bigspringWide from '@/assets/work/bigspring-wide.avif'
 import bigspringWideClip from '@/assets/work/bigspring-wide.mp4'
 import evolveNarrow from '@/assets/work/evolve-rfi-narrow.avif'
+import evolveNarrowClip from '@/assets/work/evolve-rfi-narrow.mp4'
 import evolveWide from '@/assets/work/evolve-rfi-wide.avif'
+import evolveWideClip from '@/assets/work/evolve-rfi-wide.mp4'
 import fireblocksNarrow from '@/assets/work/fireblocks-relay-narrow.avif'
 import fireblocksWide from '@/assets/work/fireblocks-relay-wide.avif'
 import graduation from '@/assets/work/graduation-slide.avif'
@@ -31,10 +33,16 @@ export interface Shot extends Source {
 export const SHOTS = {
   evolve: {
     src: evolveWide,
-    width: 2272,
-    height: 1040,
-    narrow: { src: evolveNarrow, width: 900, height: 1350 },
-    alt: 'The first step of Evolve’s RFI, which asks how you would like to get started'
+    width: 2400,
+    height: 1100,
+    clip: evolveWideClip,
+    narrow: {
+      src: evolveNarrow,
+      width: 900,
+      height: 1350,
+      clip: evolveNarrowClip
+    },
+    alt: 'Evolve’s RFI, one question at a time. It asks how you would like to get started, then about the property, its bedrooms and address, how it is rented out today and how soon you want to start, and ends with a short contact form.'
   },
   fireblocks: {
     src: fireblocksWide,

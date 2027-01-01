@@ -10,6 +10,8 @@ import { placeWordmark } from '@/wordmark/place'
 import { packBars, type Placement } from './bars'
 import { createScene } from './scene'
 
+/** Keeps the corridor's bright frames off the edges of a page at rest. */
+const START = 360
 /** Enough for a 4K display. Anything larger gets slightly fewer pixels. */
 const MAX_PIXELS = 9_000_000
 const SLOW_FRAME = 24
@@ -47,8 +49,13 @@ export async function mountScene(
   const narrow = matchMedia('(max-width: 47.99rem)')
   const docks = matchMedia('(min-width: 64rem)')
 
-  let width = innerWidth
-  let height = innerHeight
+  // The box the corridor stands in is as large as the page's viewport. Unlike
+  // `innerWidth`, it keeps its size when someone zooms in, as canvases do.
+  const box = canvases.grid.parentElement ?? root
+  let width = box.clientWidth
+  let height = box.clientHeight
+  /** What the corridor's canvas shows. It may reach past the viewport. */
+  let reach = { x: 0, y: 0, width, height }
   let ratio = devicePixelRatio
   let peak = 1
   let density = 1
@@ -58,7 +65,8 @@ export async function mountScene(
   let drawn = ''
 
   /** One canvas pixel per device pixel, until that is more than a 4K screen. */
-  const native = () => Math.min(ratio, Math.sqrt(MAX_PIXELS / (width * height)))
+  const native = () =>
+    Math.min(ratio, Math.sqrt(MAX_PIXELS / (reach.width * reach.height)))
 
   const size = (w: number, h: number, scale: number) =>
     [
@@ -67,10 +75,17 @@ export async function mountScene(
     ] as const
 
   function measure() {
-    width = innerWidth
-    height = innerHeight
+    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = canvases.grid
+    const before = JSON.stringify([width, height, reach, ratio, strip])
+    width = box.clientWidth
+    height = box.clientHeight
+    reach = {
+      x: offsetLeft,
+      y: offsetTop,
+      width: offsetWidth,
+      height: offsetHeight
+    }
     ratio = devicePixelRatio
-    density = native()
     const home = document
       .querySelector('[data-wordmark], [data-logo]')
       ?.getBoundingClientRect()
@@ -83,10 +98,14 @@ export async function mountScene(
       density: ratio < 2 ? ratio * 2 : ratio
     }
     canvases.wordmark.style.height = `${strip.height}px`
+    const changed =
+      JSON.stringify([width, height, reach, ratio, strip]) !== before
+    if (changed) density = native()
+    return changed
   }
 
   function resize() {
-    grid?.resize(size(width, height, density))
+    grid?.resize(size(reach.width, reach.height, density))
     wordmark?.resize(size(width, strip.height, strip.density))
     drawn = ''
   }
@@ -104,7 +123,7 @@ export async function mountScene(
       format,
       alphaMode: 'opaque',
       autoResize: false,
-      size: size(width, height, density)
+      size: size(reach.width, reach.height, density)
     })
     wordmark = surface(gpu, canvases.wordmark, {
       format,
@@ -157,7 +176,7 @@ export async function mountScene(
     if (frames < 40 || slow < SLOW_FRAME || density <= floor) return
     density = Math.max(floor, density * 0.8)
     frames = 0
-    grid?.resize(size(width, height, density))
+    grid?.resize(size(reach.width, reach.height, density))
   }
 
   /** Where the letters are in the viewport, and how much is spelled out. */
@@ -227,7 +246,7 @@ export async function mountScene(
       brightness: 1 - 0.35 * clamp(page),
       pointer,
       energy,
-      travel: time * 26 + scrollY * 1.4,
+      travel: START + time * 26 + scrollY * 1.4,
       twist: 0.26 * Math.sin(page * 1.15),
       pulse: { x: width / 2, y: height, z: 0, ...pulse },
       peak
@@ -235,7 +254,9 @@ export async function mountScene(
 
     // On small screens the letters scroll with the page, and so does their
     // canvas, which keeps the two together whatever the frame rate.
-    const top = docks.matches ? 0 : -scrollY
+    const top = docks.matches
+      ? 0
+      : canvases.wordmark.getBoundingClientRect().top
     const spelled = letters()
     const gone = top + strip.height < 0
     const flat = 1 - clamp(introTime / POWER_ON)
@@ -251,7 +272,7 @@ export async function mountScene(
     const corridor = { ...view, peak: 1 + (peak - 1) * (1 - clamp(page)) }
     const targets = { grid, wordmark }
     frame(gpu, (encoder) => {
-      scene.grid(encoder, targets.grid, corridor, density)
+      scene.grid(encoder, targets.grid, corridor, { ...reach, density })
       if (!moved) return
       const bars = spelled
         ? packBars(
@@ -274,11 +295,16 @@ export async function mountScene(
   const events = new AbortController()
   const { signal } = events
   const relayout = () => {
-    measure()
-    resize()
+    // Resizing clears a canvas, and Safari says the window changes whenever its
+    // controls come and go.
+    if (measure()) resize()
+    drawn = ''
     invalidate()
   }
   window.addEventListener('resize', relayout, { signal })
+  const sizes = new ResizeObserver(relayout)
+  sizes.observe(box)
+  sizes.observe(canvases.grid)
   window.addEventListener('scroll', invalidate, { signal, passive: true })
   window.addEventListener(
     'pointermove',
@@ -327,6 +353,7 @@ export async function mountScene(
     if (disposed) return
     disposed = true
     events.abort()
+    sizes.disconnect()
     cancelAnimationFrame(request)
     for (const stop of stops) stop()
     delete root.dataset.gpu

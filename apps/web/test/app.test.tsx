@@ -114,7 +114,7 @@ test('recordings wait to be seen, and for motion to be on', () => {
       seen([{ isIntersecting: true } as IntersectionObserverEntry], {} as never)
     }
   })
-  expect(clips()).toHaveLength(2)
+  expect(clips()).toHaveLength(3)
   for (const clip of clips()) {
     expect(clip.muted).toBe(true)
     expect(clip.previousElementSibling?.querySelector('img')).toHaveAttribute(

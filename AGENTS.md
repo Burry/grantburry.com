@@ -66,11 +66,21 @@ Run `bun run verify` and `bun run build` before pushing.
 
 - The page works without the scene. It is real HTML, and the flat SVG wordmark plays the same intro from `expand()`.
 - When the scene starts, it sets `data-gpu="on"` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
-- There are two canvases. The corridor fills the viewport and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
+- There are two canvases. The corridor fills the viewport, and on iPhones a little more, and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
+- Take sizes from layout (`clientWidth`, `clientHeight`), never from `innerWidth` or `innerHeight`. Those shrink when someone zooms in, which draws everything too large a second time.
 - Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.
 - The hero buttons are therefore CSS. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `slabs.tsx` measures where each button sits, `mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
 - `scrim` puts a soft shadow behind copy that sits straight on the grid. Use it on a block, not on inline text.
 - Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws a few frames a second.
+
+### Edges of the screen
+
+- Copy and controls stay inside `--gutter-left` and `--gutter-right`, which include the safe area insets. Only backgrounds may go past them.
+- Safari on iOS lays its controls over the page, and on an iPhone Duo they take a strip down the side of the outer screen. The strip reports no inset, ignores `viewport-fit=cover` and cuts off anything fixed. It only shows a page that is wider than the viewport.
+- So on Safari 26.4 and later, `lib/viewport.ts` measures how far the screen goes past the page and sets `data-reach`, and `data-rail` when there is a strip. The corridor then moves into the page, as wide as the screen, and a scroll timeline keeps it in place. Everywhere else it is fixed.
+- Safari fills the area past a fixed bar with the colour of that bar. The open prompt relies on that. When it is folded, its wrapper is hidden so that Safari skips it, and below 48rem it starts folded.
+- iOS zooms in on fields with text under 16px. Fields may only be smaller for `pointer-fine`.
+- There is no Safari here to test with. `viewport.test.ts` checks the sizes that WebKit published, and Chromium can pretend by overriding `CSS.supports` and `screen`. Look at a real device before changing any of this.
 
 ### Keeping edges smooth
 

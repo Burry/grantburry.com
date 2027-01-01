@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { frame, type Gpu, init, target } from 'vgpu/node'
 
 import { BAR_FLOATS, MAX_BARS, packBars } from '@/scene/bars'
-import { createScene, type View } from '@/scene/scene'
+import { createScene, type Crop, type View } from '@/scene/scene'
 import { expand } from '@/wordmark/expand'
 
 const WIDTH = 400
@@ -26,6 +26,9 @@ const gpu: Gpu | undefined = await init().catch((error: unknown) => {
   return undefined
 })
 
+/** How far a canvas reaches past the viewport in one of the tests. */
+const REACH = { x: 40, y: 30 }
+const CROP: Crop = { x: 0, y: 0, width: WIDTH, height: HEIGHT, density: 1 }
 const PLACE = { x: 20, y: 20, scale: 0.45 }
 const VIEW: View = {
   time: 12,
@@ -44,6 +47,7 @@ const VIEW: View = {
 describe.skipIf(!gpu)('scene', () => {
   let grid: Uint8Array
   let letters: Uint8Array
+  let wide: Uint8Array
   const errors: string[] = []
 
   const pixel = (image: Uint8Array, x: number, y: number) =>
@@ -57,6 +61,10 @@ describe.skipIf(!gpu)('scene', () => {
     const size: [number, number] = [WIDTH, HEIGHT]
     const scene = createScene(gpu)
     const back = target(gpu, { size, format: 'rgba8unorm' })
+    const beyond = target(gpu, {
+      size: [WIDTH + 2 * REACH.x, HEIGHT + 2 * REACH.y],
+      format: 'rgba8unorm'
+    })
     const front = target(gpu, {
       size,
       format: 'rgba8unorm',
@@ -66,15 +74,19 @@ describe.skipIf(!gpu)('scene', () => {
     await scene.compile(back, front)
     const bars = packBars(expand(1, false), PLACE)
     frame(gpu, (current) => {
-      scene.grid(current, back, VIEW, 1)
-      scene.wordmark(
-        current,
-        front,
-        VIEW,
-        { x: 0, y: 0, width: WIDTH, height: HEIGHT, density: 1 },
-        bars
-      )
+      scene.grid(current, back, VIEW, CROP)
+      scene.wordmark(current, front, VIEW, CROP, bars)
     })
+    frame(gpu, (current) => {
+      scene.grid(current, beyond, VIEW, {
+        x: -REACH.x,
+        y: -REACH.y,
+        width: WIDTH + 2 * REACH.x,
+        height: HEIGHT + 2 * REACH.y,
+        density: 1
+      })
+    })
+    wide = await beyond.color.read({ mipLevel: 0, region: 'all' })
     grid = await back.color.read({ mipLevel: 0, region: 'all' })
     letters = await front.color.read({ mipLevel: 0, region: 'all' })
   })
@@ -89,6 +101,28 @@ describe.skipIf(!gpu)('scene', () => {
     expect(grid.some((value, i) => i % 4 === 0 && value > 120)).toBe(true)
     const [r = 0, g = 0, b = 0] = pixel(grid, WIDTH / 2, HEIGHT / 2)
     expect(Math.max(r, g, b)).toBeLessThan(12)
+  })
+
+  test('reaches past the viewport without moving what is in it', () => {
+    const stride = WIDTH + 2 * REACH.x
+    const red = (x: number, y: number) =>
+      wide[((y + REACH.y) * stride + x + REACH.x) * 4] ?? -99
+    let different = 0
+    for (let y = 1; y < HEIGHT - 1; y++) {
+      for (let x = 1; x < WIDTH - 1; x++) {
+        // Dithering moves a value by one at most.
+        const gap = Math.abs(red(x, y) - (grid[(y * WIDTH + x) * 4] ?? 0))
+        if (gap > 2) different += 1
+      }
+    }
+    // A few rounded edges. A shift of one pixel would change 13,000 of them.
+    expect(different).toBeLessThan(100)
+
+    let lit = 0
+    for (let y = -REACH.y; y < HEIGHT + REACH.y; y++) {
+      for (let x = -REACH.x; x < 0; x++) if (red(x, y) > 40) lit += 1
+    }
+    expect(lit).toBeGreaterThan(50)
   })
 
   test('faces are pure white with nothing showing through', () => {

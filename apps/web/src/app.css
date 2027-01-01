@@ -1,5 +1,16 @@
 @import '@workspace/ui/globals.css';
 
+/* Copy and controls stay this far from the edges, and clear of a notch. */
+:root {
+  --gutter: 1.25rem;
+  --gutter-left: max(var(--gutter), env(safe-area-inset-left));
+  --gutter-right: max(var(--gutter), env(safe-area-inset-right));
+
+  @media (min-width: 48rem) {
+    --gutter: 2.5rem;
+  }
+}
+
 /* The intro opens on the gb logo: everything but g and b is hidden, and the b
  * sits where it does in the logo. The reveal covers a script that never ran. */
 @keyframes reveal {
@@ -183,6 +194,98 @@
   }
 }
 
+/*
+ * The corridor stands still behind the page, and its canvas may reach past the
+ * page on every side.
+ *
+ * On iPhones it has to. Safari lays its controls over the edges of the screen
+ * and shows the page through them, but only what scrolls with the page. It cuts
+ * off anything fixed, and ignores `viewport-fit=cover`. So there, the corridor
+ * is part of a page that is wider than the screen, and a scroll timeline moves
+ * it along. `viewport.ts` measures how far it has to reach.
+ */
+.corridor-page,
+.corridor {
+  z-index: -10;
+  pointer-events: none;
+}
+
+.corridor {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+
+  canvas {
+    position: absolute;
+    top: calc(-1 * var(--reach-y, 0px));
+    left: calc(-1 * var(--reach-x, 0px));
+    width: calc(100% + 2 * var(--reach-x, 0px));
+    height: calc(100% + 2 * var(--reach-y, 0px));
+  }
+}
+
+[data-reach] {
+  body {
+    position: relative;
+  }
+
+  .corridor-page {
+    position: absolute;
+    inset: 0 calc(-1 * var(--reach-x));
+    min-height: 100lvh;
+    overflow: clip;
+
+    /* Past either end of the page Safari can only show black. */
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset-inline: 0;
+      height: 8rem;
+    }
+
+    &::before {
+      top: 0;
+      height: 4rem;
+      background: linear-gradient(#000, transparent);
+    }
+
+    &::after {
+      bottom: 0;
+      background: linear-gradient(transparent, #000);
+    }
+  }
+
+  .corridor {
+    position: absolute;
+    inset-inline: var(--reach-x);
+    animation: stand-still linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@keyframes stand-still {
+  to {
+    transform: translateY(var(--scroll-range));
+  }
+}
+
+/* With controls down the side there are none at the top. The page is wider than
+ * the screen now, so it must not move sideways unless someone zooms in. */
+[data-rail] {
+  overflow-x: hidden;
+
+  .corridor-page::before {
+    content: none;
+  }
+
+  &:not([data-zoomed]),
+  &:not([data-zoomed]) body {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
 /* Black that the page shows through, out of focus. */
 .frosted {
   background: rgb(0 0 0 / 85%);
@@ -195,13 +298,36 @@
  * folded last time never flashes. The black sits in a layer of its own, because
  * the output above the bar could not blur the page from inside a blurred parent.
  */
+/* Safari continues the colour of a bar under its own controls. That suits the
+ * open prompt. Around the folded one it would hide the corridor, and Safari
+ * skips bars that are hidden themselves. */
+[data-prompt='off'] .dock-edge {
+  visibility: hidden;
+}
+
 .dock {
   flex: 1 1 auto;
   isolation: isolate;
+  visibility: visible;
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
   transition: flex-grow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 
   [data-prompt='off'] & {
     flex-grow: 0;
+  }
+
+  [data-prompt='on'] & {
+    padding-left: env(safe-area-inset-left);
+  }
+
+  /* Close the box where the page goes on past it. */
+  [data-rail] & {
+    border-right-width: 1px;
+  }
+
+  [data-reach][data-prompt='off'] & {
+    border-bottom-width: 1px;
   }
 }
 

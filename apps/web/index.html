@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover"
     />
     <!--meta-->
     <meta name="theme-color" content="#000000" />
@@ -24,7 +24,9 @@
         var motion = 'motion' in saved ? saved.motion : !still
         root.dataset.motion = motion ? 'on' : 'off'
         root.dataset.hdr = saved.hdr === false ? 'off' : 'on'
-        root.dataset.prompt = saved.prompt === false ? 'off' : 'on'
+        var wide = matchMedia('(min-width: 48rem)').matches
+        var prompt = 'prompt' in saved ? saved.prompt : wide
+        root.dataset.prompt = prompt ? 'on' : 'off'
         if (motion && !location.hash) root.dataset.intro = 'pending'
       })(document.documentElement)
     </script>

@@ -128,7 +128,7 @@ export function Terminal({ field, onExit }: TerminalProps) {
         role="log"
         aria-label="Terminal output"
         tabIndex={open ? 0 : -1}
-        className={`frosted absolute inset-x-0 bottom-full max-h-[50svh] overflow-y-auto border-t px-5 py-4 md:px-7 ${open ? '' : 'hidden'}`}
+        className={`frosted absolute inset-x-0 bottom-full max-h-[50svh] overflow-y-auto border-t py-4 pr-(--gutter-right) pl-[max(1.25rem,env(safe-area-inset-left))] ${open ? '' : 'hidden'}`}
       >
         {entries.map((entry) => (
           <div key={entry.id} className="py-1">
@@ -172,12 +172,12 @@ export function Terminal({ field, onExit }: TerminalProps) {
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="go"
-            className="caret-primary placeholder:text-muted-foreground h-14 w-full bg-transparent text-base outline-none md:text-sm"
+            className="caret-primary placeholder:text-muted-foreground h-14 w-full bg-transparent text-base outline-none pointer-fine:text-sm"
           />
           {ghost && (
             <span
               aria-hidden="true"
-              className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center text-base whitespace-pre md:text-sm"
+              className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center text-base whitespace-pre pointer-fine:text-sm"
             >
               <span className="invisible">{input}</span>
               {ghost}

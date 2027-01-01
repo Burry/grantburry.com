@@ -19,7 +19,7 @@ function Home() {
     <>
       <a
         href="#work"
-        className="sr-only z-50 bg-white px-4 py-3 text-black focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+        className="sr-only z-50 bg-white px-4 py-3 text-black focus:not-sr-only focus:fixed focus:top-[calc(1rem+env(safe-area-inset-top))] focus:left-(--gutter-left)"
       >
         Skip to content
       </a>
@@ -27,19 +27,19 @@ function Home() {
         href="#top"
         data-dock
         aria-label="Back to top"
-        className="invisible fixed top-8 left-10 z-30 hidden w-[6.375rem] in-data-[docked=yes]:visible lg:block"
+        className="invisible fixed top-8 left-(--gutter-left) z-30 hidden w-[6.375rem] in-data-[docked=yes]:visible lg:block"
       >
         <Logo className="gpu:opacity-0 w-full" />
       </a>
       <Hero />
-      <main className="px-5 md:px-10 lg:pl-66">
+      <main className="pr-(--gutter-right) pl-(--gutter-left) lg:pl-66">
         <Work />
         <Stack />
         <Projects />
         <Links />
         <PublicKey />
       </main>
-      <footer className="px-5 pt-40 pb-40 md:px-10 md:pt-64 lg:pl-66">
+      <footer className="pt-40 pr-(--gutter-right) pb-40 pl-(--gutter-left) md:pt-64 lg:pl-66">
         <p className="display max-w-[22ch] text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)]">
           <Ink>
             In my free time I let AI write code I don’t understand and ship it
@@ -58,7 +58,7 @@ function Home() {
 
 function NotFound() {
   return (
-    <main className="flex min-h-[calc(100svh-3.5rem)] flex-col justify-between px-5 pt-6 pb-12 md:px-10 md:pt-10">
+    <main className="flex min-h-[calc(100svh-3.5rem)] flex-col justify-between pt-[calc(1.5rem+env(safe-area-inset-top))] pr-(--gutter-right) pb-12 pl-(--gutter-left) md:pt-[calc(2.5rem+env(safe-area-inset-top))]">
       <a href="/" data-logo aria-label="Home" className="w-28 md:w-40">
         <Logo className="gpu:opacity-0 w-full" />
       </a>

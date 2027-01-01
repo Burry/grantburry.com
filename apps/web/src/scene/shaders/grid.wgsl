@@ -139,7 +139,7 @@ fn fs_main(in: Varyings) -> @location(0) vec4f {
   var color = light(spot, size * 1.3);
 
   // The circuit wakes up around the pointer.
-  let near = smoothstep(380.0, 0.0, distance(in.clip.xy / stage.density, stage.pointer)) * stage.pull;
+  let near = smoothstep(380.0, 0.0, distance(in.clip.xy / stage.density + stage.origin, stage.pointer)) * stage.pull;
   color *= 1.0 + 5.0 * near * near * step(max(color.r, color.g), 0.1);
 
   // Panels differ a little in finish, which is what makes them look polished.

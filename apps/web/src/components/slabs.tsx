@@ -18,11 +18,12 @@ export function Slabs(props: ComponentProps<'div'>) {
     const measure = () => {
       for (const slab of group.querySelectorAll<HTMLElement>('.slab')) {
         const box = slab.getBoundingClientRect()
-        const set = (name: string, value: number) =>
-          slab.style.setProperty(name, `${value}px`)
-        set('--x', innerWidth / 2 - box.left)
-        set('--y', innerHeight / 2 - box.top - scrollY)
-        set('--width', box.width)
+        const { style } = slab
+        const middle = document.documentElement.clientWidth / 2
+        style.setProperty('--x', `${middle - box.left}px`)
+        // The corridor is as tall as 100vh, whatever Safari's controls do.
+        style.setProperty('--y', `calc(50vh - ${box.top + scrollY}px)`)
+        style.setProperty('--width', `${box.width}px`)
       }
       group.dataset.slabs = 'ready'
     }

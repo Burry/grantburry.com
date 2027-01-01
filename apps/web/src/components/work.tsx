@@ -14,7 +14,7 @@ import { Shot } from './shot'
 function Article() {
   return (
     <External href={ARTICLE.href} className={`${PANEL} block border-t`}>
-      <Shot shot={SHOTS.evolve} />
+      <Demo shot={SHOTS.evolve} />
       <span className="grid gap-x-12 gap-y-10 px-6 py-8 md:px-10 md:py-10 xl:grid-cols-[1.15fr_1fr]">
         <span className="flex flex-col gap-4">
           <span className="display flex items-start justify-between gap-6 text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)]">

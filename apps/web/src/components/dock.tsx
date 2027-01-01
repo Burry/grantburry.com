@@ -55,11 +55,11 @@ export function Dock({ home = '' }: { home?: string }) {
   }, [])
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end print:hidden">
+    <div className="dock-edge pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end print:hidden">
       <Collapsible
         open={prompt}
         onOpenChange={(open) => (open ? unfold() : fold())}
-        className="dock pointer-events-auto relative -ml-px flex border-t border-l pb-[env(safe-area-inset-bottom)]"
+        className="dock pointer-events-auto relative -ml-px flex border-t border-l"
       >
         <span
           aria-hidden="true"

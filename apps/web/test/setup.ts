@@ -32,6 +32,8 @@ if (typeof document !== 'undefined') {
     scrollTo: nothing,
     checkVisibility: () => true
   })
+  // It claims to support everything, which would make it an iPhone.
+  Object.assign(Object.getPrototypeOf(CSS) as object, { supports: () => false })
 }
 
 afterEach(() => {
