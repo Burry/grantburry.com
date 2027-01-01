@@ -5,7 +5,7 @@ Guidance for coding agents working on **grantburry.com**, Grant Burry's personal
 ## Stack
 
 - **Bun 1.5** is the package manager, runtime, test runner, type checker, linter and formatter. There is no `tsc`, ESLint, oxlint or Prettier.
-- **Vite 8** builds a static site, and `apps/web/build/prerender.ts` turns each page into HTML.
+- **Vite 8** builds a static site, and `apps/web/build/prerender.ts` turns each page into HTML. We tried Astro and Bun's own bundler with the same page. Astro is the better choice once there are several pages or Markdown content. Until then, it would only add packages and templates that `bun lint` can't read.
 - Pages are **JSX without a framework**. `packages/html` turns it into a string while building, and none of it reaches the browser.
 - Behaviour is **plain TypeScript**, in small islands that take over elements of the finished page.
 - **Tailwind CSS 4** for the styles, with the tokens in `packages/ui`.
@@ -26,6 +26,7 @@ bun lint --type-aware  # lint only, add --fix to fix
 bun fmt                # format in place
 bun test               # tests only
 bun run --cwd apps/web open-graph  # retake the OpenGraph picture
+bun run --cwd apps/web land        # work out the land on the globe again
 ```
 
 Never name a package script `check`, `lint`, `fmt` or `compile`. It would shadow Bun's built-in command.
@@ -34,23 +35,24 @@ Run `bun run verify` and `bun run build` before pushing.
 
 ## Layout
 
-| Path                   | What is there                                                                |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `packages/html/`       | The JSX runtime, and the attributes it accepts.                              |
-| `packages/ui/`         | Theme tokens, shared utilities and the HDR swatches.                         |
-| `apps/web/build/`      | The Vite plugins that write the pages and the service worker.                |
-| `apps/web/scripts/`    | `open-graph.ts` photographs the page that link previews show.                |
-| `apps/web/worker/`     | The service worker, in its own TypeScript project.                           |
-| `apps/web/src/content` | All copy, links, logos, the stack and the PGP key. Change words here first.  |
-| `…/src/pages/`         | The pages, their `<head>`, and files such as `robots.txt`. Only for Node.    |
-| `…/src/components/`    | The markup of each part. Only for the build, so no events and no state.      |
-| `…/src/islands/`       | The behaviour of each part. `index.ts` lists them.                           |
-| `…/src/lib/`           | What the islands share: settings, signals, observers, media queries, Safari. |
-| `…/src/styles/`        | One file for each part that needs more than utilities.                       |
-| `…/src/wordmark/`      | The letters and the timeline that grows gb into grant burry.                 |
-| `…/src/scene/`         | The WebGPU scene. See “The scene and the page” below.                        |
-| `…/src/pile/`          | The physics of the stack. See “The stack” below.                             |
-| `…/src/shell/`         | The terminal. See “The terminal” below.                                      |
+| Path                   | What is there                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `packages/html/`       | The JSX runtime, and the attributes it accepts.                               |
+| `packages/ui/`         | Theme tokens, shared utilities and the HDR swatches.                          |
+| `apps/web/build/`      | The Vite plugins that write the pages and the service worker.                 |
+| `apps/web/scripts/`    | `open-graph.ts` takes the picture for link previews, `land.ts` maps the land. |
+| `apps/web/worker/`     | The service worker, in its own TypeScript project.                            |
+| `apps/web/src/content` | All copy, links, logos, the stack and the PGP key. Change words here first.   |
+| `…/src/pages/`         | The pages, their `<head>`, and files such as `robots.txt`. Only for Node.     |
+| `…/src/components/`    | The markup of each part. Only for the build, so no events and no state.       |
+| `…/src/islands/`       | The behaviour of each part. `index.ts` lists them.                            |
+| `…/src/lib/`           | What the islands share: settings, signals, observers, media queries, Safari.  |
+| `…/src/styles/`        | One file for each part that needs more than utilities.                        |
+| `…/src/wordmark/`      | The letters and the timeline that grows gb into grant burry.                  |
+| `…/src/scene/`         | The WebGPU scene. See “The scene and the page” below.                         |
+| `…/src/pile/`          | The physics of the stack. See “The stack” below.                              |
+| `…/src/globe/`         | The globe in Places. See “The globe” below.                                   |
+| `…/src/shell/`         | The terminal. See “The terminal” below.                                       |
 
 ## Islands
 
@@ -75,6 +77,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. They all play by themselves, without sound or controls. Keep them under 35 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
 - Pictures and recordings need at least two pixels for every CSS pixel at their largest, and three on phones. A wide one is up to 1440 CSS pixels wide on a laptop, and a narrow one about 390. Update `content/shots.ts` along with the files. BigSpring has less, because its recording has no more.
 - Private projects share one entry in the side quests. Don't name them.
+- Every company in Work has one card. What came out of a job sits inside that card, next to the company on wide screens and below it on others.
 - `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide.
 - Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
@@ -135,6 +138,16 @@ Run `bun run verify` and `bun run build` before pushing.
 - A slow pointer changes nothing, so that people can click. A fast one takes blocks along.
 - Picking a tool opens the floor, and the block flies to the `data-seat` in its description. The harnesses always come as a set, in a diagram. Going back throws them up again and replays the drop.
 - Motion off goes straight to the end of everything. Without scripts, the pile is a list of descriptions.
+
+## The globe
+
+- `content/places.ts` has every place, and how often each route was flown. Only publish cities, airports and totals. Never add dates, flight numbers, addresses, companions or trips that are still to come, and don't mark where Grant lives now.
+- `cells.ts` covers the earth in hexagons. `land.ts` has one bit for each of them, so run the `land` script after changing the cells or adding a place.
+- `views.ts` says what each map shows, `motion.ts` how it moves, and `globe.ts` how it is drawn. Those three know nothing of the page, which `mount.ts` connects them to. `islands/places.ts` has the tabs and lists, and loads the rest when it comes near.
+- It shares `scene/surface.ts` and some WGSL with the scene, and uses the same library. Globe.gl would add 474 KB for a second 3D engine.
+- The names are HTML over the canvas. `labels.ts` keeps them off each other and off the towers. Places on the same tile share a pole, and what finds no room is still in the list below.
+- It only draws while something moves, and the ski map always does, because it snows.
+- Without a GPU the stage goes away, and the lists remain. Without scripts, all three are open.
 
 ## The terminal
 

@@ -2,14 +2,13 @@ import { Awards } from '@/components/awards'
 import { Dock } from '@/components/dock'
 import { Hero } from '@/components/hero'
 import { Links } from '@/components/links'
-import { Ink } from '@/components/lit'
 import { Logo } from '@/components/logo'
-import { External } from '@/components/panel'
+import { Music } from '@/components/music'
+import { Places } from '@/components/places'
 import { Projects } from '@/components/projects'
 import { PublicKey } from '@/components/public-key'
 import { Stack } from '@/components/stack'
 import { Work } from '@/components/work'
-import { SITE } from '@/content/site'
 
 const SkipLink = () => (
   <a
@@ -32,39 +31,21 @@ const DockedLogo = () => (
   </a>
 )
 
-const Footer = () => (
-  <footer class="beside-logo pt-(--between) pb-40">
-    <p class="display max-w-[22ch] text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)]">
-      <Ink>
-        In my free time I let AI write code I don’t understand and ship it
-        straight to prod.
-      </Ink>
-    </p>
-    <p class="mt-10">
-      <span class="scrim">
-        <External href={SITE.source} class="inline-link">
-          Here is the code
-        </External>
-        .
-      </span>
-    </p>
-  </footer>
-)
-
 export const Home = () => (
   <>
     <SkipLink />
     <DockedLogo />
     <Hero />
-    <main class="beside-logo">
+    <main class="beside-logo pb-40">
       <Work />
       <Stack />
       <Projects />
       <Awards />
       <Links />
       <PublicKey />
+      <Music />
+      <Places />
     </main>
-    <Footer />
     <Dock />
   </>
 )

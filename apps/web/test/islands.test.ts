@@ -4,6 +4,7 @@ import { screen, waitFor } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
 
 import { PGP_KEY } from '@/content/pgp-key'
+import { ATLASES } from '@/content/places'
 import { SECTIONS, SITE } from '@/content/site'
 import { STACK, toolsOf } from '@/content/stack'
 import { mount } from '@/islands'
@@ -47,7 +48,8 @@ test('every control has a name of its own', () => {
       'Motion',
       'Section: Home',
       'Terminal',
-      ...STACK.flatMap(toolsOf).map(({ name }) => name)
+      ...STACK.flatMap(toolsOf).map(({ name }) => name),
+      ...(ATLASES[0]?.places ?? []).map(({ name }) => name)
     ].toSorted()
   )
 })
@@ -146,6 +148,33 @@ test('the arrow keys move through the pile, which is one stop for Tab', async ()
   expect(stops()).toHaveLength(1)
   await user.click(control('Back to the stack'))
   expect(control('TypeScript')).toHaveFocus()
+})
+
+test('the map switches between lived, traveled and skied', async () => {
+  const user = open()
+  const tab = (name: string) => screen.getByRole('tab', { name })
+  const panels = () => screen.getAllByRole('tabpanel').map((panel) => panel.id)
+  expect(panels()).toEqual(['lived'])
+  await user.click(tab('Skied'))
+  expect(panels()).toEqual(['skied'])
+  expect(tab('Skied')).toHaveAttribute('aria-selected', 'true')
+  await user.keyboard('{ArrowRight}')
+  expect(tab('Lived')).toHaveFocus()
+  expect(panels()).toEqual(['lived'])
+  await user.keyboard('{ArrowRight}')
+  expect(panels()).toEqual(['traveled'])
+
+  await user.click(control('Tokyo'))
+  expect(control('Tokyo')).toHaveAttribute('aria-pressed', 'true')
+  await user.click(control('Rome'))
+  expect(control('Tokyo')).toHaveAttribute('aria-pressed', 'false')
+  await user.click(control('Rome'))
+  expect(control('Rome')).toHaveAttribute('aria-pressed', 'false')
+
+  // Someone searched the page for a word in another map.
+  const match = new Event('beforematch', { bubbles: true })
+  document.querySelector('#skied')?.dispatchEvent(match)
+  expect(panels()).toEqual(['skied'])
 })
 
 test('numbers keep their text while they roll', async () => {

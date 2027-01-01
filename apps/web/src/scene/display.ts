@@ -1,5 +1,6 @@
-import { HDR_PEAK } from '@workspace/ui/lib/hdr'
-import { type Gpu, type Surface, surface } from 'vgpu'
+import type { Gpu, Surface } from 'vgpu'
+
+import { openSurface, peak, pixels } from './surface'
 
 /** Enough for a 6K display. Anything larger gets slightly fewer pixels. */
 const MAX_PIXELS = 20_400_000
@@ -10,7 +11,6 @@ const SLOW_FRAME = 22
 /** How many frames in a row have to take that long. */
 const SLOW_FRAMES = 40
 
-export const BRIGHT = '(dynamic-range: high)'
 /** Where there is room for the logo next to the content. */
 export const DOCKS = '(min-width: 64rem)'
 
@@ -22,16 +22,9 @@ export interface Canvases {
 export const boxOf = (selector: string) =>
   document.querySelector(selector)?.getBoundingClientRect()
 
-const pixels = (width: number, height: number, density: number) =>
-  [width, height].map((side) => Math.max(1, Math.round(side * density))) as [
-    number,
-    number
-  ]
-
 /** The two canvases: how large they are, how sharp, and how bright. */
 export function createDisplay(gpu: Gpu, canvases: Canvases) {
   const root = document.documentElement
-  const bright = matchMedia(BRIGHT)
   const docks = matchMedia(DOCKS)
   // As large as the viewport. Unlike `innerWidth`, it stays so in a zoomed page.
   const box = canvases.grid.parentElement ?? root
@@ -92,37 +85,14 @@ export function createDisplay(gpu: Gpu, canvases: Canvases) {
     style.top = dock && home ? `${dock.top - (home.top - above)}px` : '0px'
   }
 
-  function start(
-    canvas: HTMLCanvasElement,
-    alphaMode: GPUCanvasAlphaMode,
-    size: [number, number],
-    options: { depth?: boolean; msaa?: boolean } = {}
-  ) {
-    const hdr = bright.matches
-    // Half floats can go past white. Without HDR they only cost bandwidth.
-    const format = hdr
-      ? 'rgba16float'
-      : navigator.gpu.getPreferredCanvasFormat()
-    const started = surface(gpu, canvas, {
-      ...options,
-      format,
-      alphaMode,
-      autoResize: false,
-      size
-    })
-    if (hdr)
-      started.context.configure({
-        device: gpu.gpu,
-        format,
-        colorSpace: 'srgb',
-        alphaMode,
-        toneMapping: { mode: 'extended' }
-      })
-    return started
-  }
   const open = (): { grid: Surface; wordmark: Surface } => ({
-    grid: start(canvases.grid, 'opaque', gridSize()),
-    wordmark: start(canvases.wordmark, 'premultiplied', wordmarkSize(), {
+    grid: openSurface(gpu, canvases.grid, {
+      alphaMode: 'opaque',
+      size: gridSize()
+    }),
+    wordmark: openSurface(gpu, canvases.wordmark, {
+      alphaMode: 'premultiplied',
+      size: wordmarkSize(),
       depth: true,
       msaa: true
     })
@@ -149,9 +119,8 @@ export function createDisplay(gpu: Gpu, canvases: Canvases) {
     get density() {
       return density
     },
-    /** The brightest it can show, where 1 is white. */
     get peak() {
-      return bright.matches ? HDR_PEAK : 1
+      return peak()
     },
     get grid() {
       return surfaces.grid

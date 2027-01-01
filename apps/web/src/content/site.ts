@@ -29,7 +29,9 @@ export const SECTIONS = [
   { id: 'stack', name: 'Stack' },
   { id: 'projects', name: 'Projects' },
   { id: 'awards', name: 'Awards' },
-  { id: 'links', name: 'Links' }
+  { id: 'links', name: 'Links' },
+  { id: 'music', name: 'Music' },
+  { id: 'places', name: 'Places' }
 ] as const
 
 export const INTRO =

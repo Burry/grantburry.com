@@ -9,7 +9,7 @@ export type Style = Readonly<Record<string, string | number>>
 export interface Attributes {
   children?: Child
   class?: ClassList
-  hidden?: boolean
+  hidden?: boolean | 'until-found'
   id?: string
   popover?: 'auto'
   role?: string
@@ -86,7 +86,10 @@ export interface Elements {
   button: Button
   canvas: Attributes
   code: Attributes
+  dd: Attributes
   div: Attributes
+  dl: Attributes
+  dt: Attributes
   footer: Attributes
   h1: Attributes
   h2: Attributes

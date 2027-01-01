@@ -1,3 +1,7 @@
+import arthroscopy from '@/assets/music/arthroscopy.avif'
+import arthroscopyClip from '@/assets/music/arthroscopy.mp4'
+import kompromat from '@/assets/music/kompromat.avif'
+import kompromatClip from '@/assets/music/kompromat.mp4'
 import bigspringNarrow from '@/assets/work/bigspring-narrow.avif'
 import bigspringNarrowClip from '@/assets/work/bigspring-narrow.mp4'
 import bigspringWide from '@/assets/work/bigspring-wide.avif'
@@ -98,6 +102,20 @@ export const SHOTS = {
     width: 1200,
     height: 600,
     alt: 'The title screen of Mark of the Veil, where a purple unicorn with a rifle looks out over a ruined city beside his starfighter.'
+  },
+  kompromat: {
+    src: kompromat,
+    width: 1600,
+    height: 900,
+    clip: kompromatClip,
+    alt: 'Visuals from the Kompromat set. The gb logo on a red band stays still, while a neon city, colored cubes, bubbles, dots, sparks, and streaks of light pass behind it.'
+  },
+  arthroscopy: {
+    src: arthroscopy,
+    width: 1600,
+    height: 900,
+    clip: arthroscopyClip,
+    alt: 'Visuals from the Arthroscopy set. The gb logo on a red band stays still, while circuits, squares, mint fragments, purple waves, tiles of light, and white shapes pass behind it.'
   },
   graduation: {
     src: graduation,

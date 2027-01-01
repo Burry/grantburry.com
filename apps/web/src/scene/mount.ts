@@ -10,8 +10,9 @@ import { LOGO_WIDTH, STACKED } from '@/wordmark/letters'
 import { foldedAt, placeWordmark } from '@/wordmark/place'
 
 import { packBars } from './bars'
-import { boxOf, BRIGHT, type Canvases, createDisplay, DOCKS } from './display'
+import { boxOf, type Canvases, createDisplay, DOCKS } from './display'
 import { createScene } from './scene'
+import { BRIGHT, hasGpu } from './surface'
 
 /** Keeps the corridor's bright frames off the edges of a page at rest. */
 const START = 360
@@ -33,8 +34,7 @@ export async function mountScene(
   { settled, force, signal }: SceneOptions
 ): Promise<boolean> {
   const root = document.documentElement
-  const adapter = await navigator.gpu?.requestAdapter()
-  if (!adapter || (adapter.info.isFallbackAdapter && !force)) return false
+  if (!(await hasGpu(force))) return false
 
   const gpu = await init({ powerPreference: 'high-performance' })
   const scene = createScene(gpu)

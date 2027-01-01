@@ -1,4 +1,6 @@
+import { ARTISTS, QUIP, SETS } from '@/content/music'
 import { PGP_KEY } from '@/content/pgp-key'
+import { ATLASES } from '@/content/places'
 import {
   ARTICLE,
   AWARDS,
@@ -90,6 +92,23 @@ export function files(columns: number): Record<string, string> {
     'awards.md': page(
       'Awards',
       AWARDS.map(({ name, detail }) => `- ${name} ${detail}`).join('\n')
+    ),
+    'music.md': page(
+      'Music',
+      ...SETS.flatMap(({ name, detail, href }) => [
+        `## ${name}`,
+        `${detail}\n${href}`
+      ]),
+      QUIP,
+      ARTISTS.map(({ name }) => `- ${name}`).join('\n')
+    ),
+    'places.md': page(
+      'Places',
+      ...ATLASES.flatMap(({ name, stats, detail, places }) => [
+        `## ${name}`,
+        `${stats.map((stat) => stat.join(' ')).join(', ')}.\n${detail}`,
+        places.map((place) => `- ${place.name}`).join('\n')
+      ])
     ),
     'links.txt': LINKS.map(
       ({ id, handle }) => `${pad(id, 10)}${handle}\n`

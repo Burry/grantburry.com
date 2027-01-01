@@ -9,6 +9,7 @@ import { key } from './key'
 import { motion } from './motion'
 import { numbers } from './numbers'
 import { perspective } from './perspective'
+import { places } from './places'
 import { recording } from './recording'
 import { scene } from './scene'
 import { sections } from './sections'
@@ -26,6 +27,7 @@ const ISLANDS: readonly (readonly [selector: string, island: Island])[] = [
   ['[data-motion-toggle]', motion],
   ['.pile', stack],
   ['#key', key],
+  ['[data-atlas]', places],
   ['#work [aria-controls="slide"]', slide],
   ['[data-clip]', recording],
   ['.numeral', numbers]

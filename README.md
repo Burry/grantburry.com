@@ -30,6 +30,8 @@ The picture above is a photo of the site's own components. Run `bun run --cwd ap
 
 The stack is a pile of blocks with its own small physics engine, which always lands in the same triangle. Knock it over if you like.
 
+The globe is made of 40,962 cells, and its land takes up five kilobytes. Drag it around, or pick a place to fly there.
+
 Press ⌘K on the site for a terminal. It is [just-bash](https://github.com/vercel-labs/just-bash) in [wterm](https://github.com/vercel-labs/wterm), and the files in it are the page.
 
 [AGENTS.md](AGENTS.md) explains how the code fits together.

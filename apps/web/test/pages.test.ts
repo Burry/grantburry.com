@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test'
 
+import { ARTISTS, SETS } from '@/content/music'
 import { PGP_FINGERPRINT, PGP_KEY } from '@/content/pgp-key'
+import { ATLASES } from '@/content/places'
+import { SHOTS } from '@/content/shots'
 import {
   ARTICLE,
   AWARDS,
@@ -10,6 +13,7 @@ import {
   PROJECTS,
   RECOVERY,
   SCHOOL,
+  SECTIONS,
   SITE
 } from '@/content/site'
 import { STACK, toolsOf } from '@/content/stack'
@@ -38,7 +42,16 @@ test('the home page is complete without JavaScript', () => {
   const links = Array.from(home.querySelectorAll('a'), (link) =>
     link.getAttribute('href')
   )
-  const all = [...JOBS, ...PROJECTS, ...LINKS, ARTICLE, RECOVERY, SCHOOL]
+  const all = [
+    ...JOBS,
+    ...PROJECTS,
+    ...LINKS,
+    ...SETS,
+    ...ARTISTS,
+    ARTICLE,
+    RECOVERY,
+    SCHOOL
+  ]
   for (const { href } of all) if (href) expect(links).toContain(href)
   for (const { name, href } of [...JOBS, SCHOOL]) {
     const logo = home.querySelector(`#work svg[aria-label="${name}"]`)
@@ -100,13 +113,13 @@ test('every picture is described and keeps its space while loading', () => {
 
 test('recordings play by themselves, over a picture', () => {
   const recordings = Array.from(home.querySelectorAll('video'))
-  expect(recordings).toHaveLength(3)
+  const clips = Object.values(SHOTS).filter((shot) => 'clip' in shot)
+  expect(recordings).toHaveLength(clips.length)
   for (const recording of recordings) {
     for (const name of ['autoplay', 'muted', 'loop', 'playsinline'])
       expect(recording.hasAttribute(name), name).toBe(true)
     expect(recording.hasAttribute('controls')).toBe(false)
     expect(recording.dataset.clip).toEndWith('.mp4')
-    expect(recording.dataset.clipNarrow).toEndWith('.mp4')
     expect(recording.parentElement?.querySelector('picture')).not.toBeNull()
   }
 })
@@ -123,6 +136,46 @@ test('the bright copy of a mark covers all of it', () => {
     expect(value('x') + value('width')).toBeGreaterThan(x + width)
     expect(value('y') + value('height')).toBeGreaterThan(y + height)
   }
+})
+
+test('the work of a company is in the card of that company', () => {
+  const cards = Array.from(home.querySelectorAll('#work article'))
+  const cardOf = (text: string) =>
+    cards.filter((card) => card.textContent?.includes(text))
+  expect(cards).toHaveLength(JOBS.length)
+  for (const { detail } of [...JOBS, ARTICLE, RECOVERY])
+    expect(cardOf(detail)).toHaveLength(1)
+  expect(cardOf(ARTICLE.detail)).toEqual(cardOf(JOB.detail))
+  const fireblocks = JOBS.find(({ name }) => name === 'Fireblocks')
+  expect(cardOf(RECOVERY.detail)).toEqual(cardOf(fireblocks?.detail ?? ''))
+})
+
+test('the artists are in alphabetical order', () => {
+  const names = ARTISTS.map(({ name }) => name)
+  const sorted = names.toSorted((a, b) => a.localeCompare(b, 'en'))
+  expect(names).toEqual(sorted)
+})
+
+test('every place is in the list of its map, and has a name on the globe', () => {
+  const globe = home.querySelectorAll('[data-globe] [data-place]')
+  expect(Array.from(globe, (label) => label.textContent)).toEqual(
+    ATLASES.flatMap(({ places }) => places).map(({ name }) => name)
+  )
+  for (const { id, places } of ATLASES) {
+    const list = home.querySelectorAll(`#${id} li`)
+    expect(Array.from(list, (item) => item.textContent)).toEqual(
+      places.map(({ name }) => name)
+    )
+  }
+})
+
+test('the page has every section, in the order of the menu', () => {
+  const ids = Array.from(
+    home.querySelectorAll('main section[id]'),
+    ({ id }) => id
+  )
+  const menu: string[] = SECTIONS.map(({ id }) => id)
+  expect(ids.filter((id) => menu.includes(id))).toEqual(menu)
 })
 
 test('every award has a trophy with a description', () => {
