@@ -1,0 +1,63 @@
+/// The smaller islands: the button that copies the key, and the letters that unfold a slide.
+namespace page
+
+pub struct Copy { priv status: str }
+
+pub enum CopyMsg { Press, Said(str), Reset }
+
+priv const COPY: str = "flex h-20 grow items-center justify-center px-6 font-heading text-xl font-semibold tracking-tight transition-colors duration-150 not-hover:hdr-white hover:bg-primary bg-white text-black"
+
+priv fn draw_copy(s: Copy, mut v: web.View<CopyMsg>) {
+    v.button("copy", match s.status { "copied" => "Copied", "failed" => "Copy failed", _ => "Copy key" }, .Press, class: COPY)
+    v.p(class: "sr-only", role: "status") { v =>
+        v.text(match s.status { "copied" => "Key copied", "failed" => "The browser refused clipboard access", _ => "" })
+    }
+}
+
+priv fn on_copy(mut s: Copy, move msg: CopyMsg, mut c: web.Cmds<CopyMsg>) {
+    match move msg {
+        // The key is in the page. Having it in here as well would cost more than the rest of this.
+        .Press => say(mut c, "copy"),
+        .Said(text) => s.status = move text,
+        .Reset => s.status = "",
+    }
+}
+
+priv fn listen_copy(s: Copy, mut sub: web.Subs<CopyMsg>) {
+    sub.audio_msg { move text => .Said(move text) }
+    if !s.status.is_empty() { sub.after("reset", std.time.millis(2500), .Reset) }
+}
+
+priv fn new_copy(move _props: ()) -> Copy { Copy { status: "" } }
+
+pub fn copy_app() -> web.App<Copy, CopyMsg, ()> {
+    web.App.from("copy", new_copy, draw_copy, on_copy).listen(listen_copy)
+}
+
+@derive(Copy, Default)
+pub struct Unfold { priv open: bool }
+
+@derive(Copy)
+pub enum UnfoldMsg { Press }
+
+priv fn draw_unfold(s: Unfold, mut v: web.View<UnfoldMsg>) {
+    v.button_with("letters", .Press, title: "See my graduation slide", class: "decoration-primary hover:text-primary text-white underline decoration-2 underline-offset-4 aria-expanded:text-primary inline cursor-pointer") { v =>
+        if s.open { v.class("text-primary") }
+        v.attr("aria-expanded", if s.open { "true" } else { "false" })
+        v.attr("aria-controls", "slide")
+        v.text(content.SCHOOL_DETAIL[1])
+    }
+}
+
+priv fn on_unfold(mut s: Unfold, move _msg: UnfoldMsg, mut c: web.Cmds<UnfoldMsg>) {
+    s.open = !s.open
+    if s.open {
+        c.set_attr(.Doc("#slide"), "data-open", "")
+        c.remove_attr(.Doc("#slide"), "inert")
+    } else {
+        c.remove_attr(.Doc("#slide"), "data-open")
+        c.set_attr(.Doc("#slide"), "inert", "")
+    }
+}
+
+pub fn unfold_app() -> web.App<Unfold, UnfoldMsg, ()> { web.App.new("unfold", draw_unfold, on_unfold) }

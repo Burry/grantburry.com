@@ -1,0 +1,86 @@
+namespace wordmark
+
+priv fn area(pose: Pose) -> f64 {
+    let sum: f64 = 0.0
+    for b in pose.blocks { sum += b.w * b.h }
+    sum
+}
+
+priv fn right(pose: Pose) -> f64 {
+    let most: f64 = 0.0
+    for b in pose.blocks { most = most.max(b.x + b.w) }
+    pose.x + most
+}
+
+/// How many letters have something to show.
+priv fn shown(poses: [Pose]) -> u64 {
+    let count: u64 = 0
+    for pose in poses { if pose.blocks.len() > 0 { count += 1 } }
+    count
+}
+
+test "the letters fill the width they claim" {
+    let all = letters()
+    assert all.len() == 10
+    for word in 0u8..2 {
+        let end: f64 = 0.0
+        for letter in all { if letter.word == word { end = letter.x + letter.width } }
+        assert end == WORD_WIDTH
+    }
+}
+
+test "expanding starts as the gb logo and ends with every letter whole" {
+    let all = letters()
+    for stacked in [false, true] {
+        let start = expand(all, 0.0, stacked)
+        assert shown(start) == 2
+        assert start[5].x == 90.0 && start[5].y == 0.0
+        let end = expand(all, 1.0, stacked)
+        assert shown(end) == 10
+        let width: f64 = 0.0
+        for i in 0..end.len() {
+            width = width.max(right(end[i]))
+            for j in 0..end[i].blocks.len() { assert end[i].blocks[j] == all[i].bars[j].block }
+        }
+        assert width == (if stacked { WORD_WIDTH } else { LINE_WIDTH })
+    }
+}
+
+test "no letter shrinks on the way, and none touches the b as it slides past" {
+    let all = letters()
+    let before = expand(all, 0.0, false)
+    for step in 1u64..101 {
+        let now = expand(all, step.to_f64() / 100.0, false)
+        for i in 0..now.len() {
+            assert area(now[i]) >= area(before[i])
+            if i > 0 && i < 5 && now[i].blocks.len() > 0 { assert right(now[i]) <= now[5].x }
+        }
+        before = move now
+    }
+}
+
+test "the wordmark spans its home, and docks as the logo after scrolling" {
+    let home = Seat { x: 40.0, y: 40.0, width: 1360.0 }
+    let dock: Option<Seat> = .Some(Seat { x: 40.0, y: 32.0, width: 102.0 })
+    let open = place(home, dock, false, 0.0, 1.0)
+    assert open.scale * LINE_WIDTH == 1360.0 && open.progress == 1.0
+    let docked = place(home, dock, false, folded_at(900.0, 900.0), 1.0)
+    assert (docked.scale * LOGO_WIDTH - 102.0).abs() < 1e-9 && docked.progress == 0.0
+    let alone = place(home, .None, false, 1.0, 1.0)
+    assert alone.scale * LINE_WIDTH == 1360.0 && alone.progress == 0.0
+}
+
+test "a flick still plays the whole fold, in small steps" {
+    let follower = Follower {}
+    let _ = follower.jump(0.0)
+    let targets: [f64; 5] = [0.0, 0.3, 0.3, 0.8, 1.0]
+    let before: f64 = 0.0
+    for i in 0u64..45 {
+        let now = follower.step(targets[if i < 5 { i } else { 4 }], 1.0 / 60.0)
+        assert now - before < 0.1 && now >= before
+        before = now
+    }
+    assert before == 1.0
+    let fresh = Follower {}
+    assert fresh.step(0.7, 1.0 / 60.0) == 0.7
+}

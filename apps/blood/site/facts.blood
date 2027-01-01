@@ -1,0 +1,70 @@
+/// The same facts for search engines, as schema.org describes them.
+namespace site
+
+/// One JSON object, from names and values that are JSON already.
+priv fn object(fields: [(str, str)]) -> str {
+    let out: Vec<str> = []
+    for (key, value) in fields { out.push("${quote(key)}:${value}") }
+    "{${std.text.join(out, ",")}}"
+}
+priv fn list(items: Vec<str>) -> str { "[${std.text.join(items, ",")}]" }
+priv fn quote(text: str) -> str { std.json.encode(text) }
+priv fn id(name: str) -> str { quote("${content.URL}/#${name}") }
+priv fn ref(name: str) -> str { object([("@id", id(name))]) }
+
+priv fn graph(image: str, alt: str) -> str {
+    let home = quote("${content.URL}/")
+    let name = quote(content.NAME)
+    let summary = quote(content.SUMMARY)
+    let language = quote("en-US")
+    let job = content.job()
+    let awards: Vec<str> = []
+    for award in content.awards() { awards.push(quote("${award.name} ${award.detail}")) }
+    let topics: Vec<str> = []
+    for topic in content.TOPICS { topics.push(quote(topic)) }
+    let same: Vec<str> = []
+    for link in content.links() { if link.id == "linkedin" || link.id == "github" || link.id == "x" { same.push(quote(link.href)) } }
+    let site = object([
+        ("@type", quote("WebSite")), ("@id", id("website")), ("url", home.clone()), ("name", name.clone()),
+        ("description", summary.clone()), ("inLanguage", language.clone()), ("publisher", ref("person")),
+    ])
+    let picture = object([
+        ("@type", quote("ImageObject")), ("url", quote(image)), ("width", "1200"), ("height", "630"), ("caption", quote(alt)),
+    ])
+    let page = object([
+        ("@type", quote("ProfilePage")), ("@id", id("page")), ("url", home.clone()), ("name", name.clone()), ("description", summary.clone()),
+        ("inLanguage", language.clone()), ("isPartOf", ref("website")), ("mainEntity", ref("person")), ("primaryImageOfPage", picture),
+    ])
+    let person = object([
+        ("@type", quote("Person")), ("@id", id("person")), ("name", name.clone()), ("givenName", quote("Grant")), ("familyName", quote("Burry")),
+        ("url", home.clone()), ("description", quote(content.DESCRIPTION)),
+        ("worksFor", object([("@type", quote("Organization")), ("name", quote(job.name)), ("url", quote(job.href ?? ""))])),
+        ("alumniOf", object([("@type", quote("CollegeOrUniversity")), ("name", quote(content.SCHOOL)), ("url", quote(content.SCHOOL_HREF))])),
+        ("award", list(awards)), ("knowsAbout", list(topics)), ("sameAs", list(same)),
+    ])
+    object([("@context", quote("https://schema.org")), ("@graph", list([site, page, person]))])
+}
+
+@derive(std.Json)
+priv struct Icon { priv src: str, priv sizes: str, priv r#type: str }
+
+@derive(std.Json)
+priv struct Manifest {
+    priv name: str
+    priv short_name: str
+    priv description: str
+    priv start_url: str
+    priv display: str
+    priv background_color: str
+    priv theme_color: str
+    priv icons: Vec<Icon>
+}
+
+priv fn manifest() -> str {
+    let icons: Vec<Icon> = []
+    for size in ["192", "512"] { icons.push(Icon { src: "/android-chrome-${size}x${size}.png", sizes: "${size}x${size}", r#type: "image/png" }) }
+    std.json.encode(Manifest {
+        name: content.NAME, short_name: content.NAME, description: content.SUMMARY, start_url: "/", display: "standalone",
+        background_color: "#000000", theme_color: "#000000", icons,
+    })
+}

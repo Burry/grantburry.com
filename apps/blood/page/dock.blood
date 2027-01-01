@@ -1,0 +1,311 @@
+/// The box in the corner: navigation, settings, and the terminal. The terminal itself is JavaScript
+/// from others, which `web/bridge.ts` starts when this says so.
+namespace page
+
+/// What the links start with. Empty on the page that has the sections.
+@derive(Default, web.Wire)
+pub struct Home { pub path: str }
+
+pub struct Dock {
+    priv home: str
+    priv section: Option<u64> = .None
+    priv menu: bool = false
+    priv motion: bool = true
+    priv open: bool = false
+    /// The terminal takes the whole screen here.
+    priv full: bool = false
+    /// It has stopped growing, so nothing else can be seen.
+    priv covered: bool = false
+    priv folder: str
+    /// The item of the menu that has the focus.
+    priv item: u64 = 0
+    /// Where the box was before it changed.
+    priv from: Option<web.Rect> = .None
+}
+
+pub enum DockMsg {
+    Toggle
+    Key(web.WindowKeyEvent)
+    From(Option<web.Rect>)
+    To(Option<web.Rect>)
+    Grown
+    Full(bool)
+    Load
+    Motion
+    Saved(Option<str>)
+    Menu(bool)
+    Arrow(str)
+    Chosen
+    Crossed
+    Sections(Vec<web.MeasuredRect>)
+    /// Something that JavaScript has to say.
+    Said(str)
+    Nothing
+}
+
+/// How far down the screen a section has to start to be the current one.
+priv const LINE: f32 = 0.4
+/// Where the terminal takes the whole screen. The `full` variant in CSS is the same.
+priv const FULL: str = "(pointer: coarse) or (width < 48rem) or (height < 30rem)"
+
+priv fn new_dock(move home: Home) -> Dock { Dock { home: move home.path, folder: "~" } }
+
+/// Everything JavaScript hears starts with the name of the island.
+priv fn say<M>(mut c: web.Cmds<M>, text: str) { c.audio(std.bytes.of_str(text)) }
+
+// ── What it looks like ───────────────────────────────────────────────────────
+
+priv const BUTTON: str = "text-muted-foreground flex h-14 min-w-14 shrink-0 items-center justify-center gap-3 hover:bg-white hover:text-black [&_svg]:size-5"
+priv const ITEM: str = "text-muted-foreground aria-[current]:text-foreground aria-[current]:before:bg-primary flex h-12 items-center gap-3 border-b px-4 text-sm outline-none before:size-2 last:border-b-0 focus:bg-white focus:text-black hover:bg-white hover:text-black"
+
+priv fn glyph(mut v: web.View<DockMsg>, id: str) {
+    v.cls("svg", "fill-current") { v =>
+        v.attr("aria-hidden", "true")
+        v.el("use") { v => v.attr("href", id) }
+    }
+}
+
+priv fn draw_dock(s: Dock, mut v: web.View<DockMsg>) {
+    v.p(class: "dock-title text-muted-foreground min-w-0 grow items-center truncate text-sm") { v => v.text("guest@burry ${s.folder}") }
+    draw_sections(s, mut v)
+    v.button_with("terminal", .Toggle, label: "Terminal", title: if s.open { "Close the terminal" } else { "Open the terminal (⌘K)" }) { v =>
+        v.class(BUTTON)
+        v.class("text-sm md:px-5")
+        v.attr("aria-keyshortcuts", "Meta+K Control+K")
+        v.attr("aria-controls", "terminal")
+        v.attr("aria-expanded", if s.open { "true" } else { "false" })
+        v.on(web.POINTER_ENTER) { _ => .Some(.Load) }
+        v.on(web.FOCUS_IN) { _ => .Some(.Load) }
+        glyph(mut v, if s.open { "#icon-close" } else { "#icon-terminal" })
+        v.cls_text("span", "hidden md:inline", "Terminal")
+    }
+    v.nav(class: "dock-pages", label: "Main") { v => v.cls("ul", "flex h-14") { v =>
+        for i in 0..content.SECTIONS.len() { v.cls("li", "border-l") { v =>
+            v.link("${s.home}#${content.SECTIONS[i].id}", class: "text-muted-foreground aria-[current]:text-foreground grid h-full place-items-center px-5 text-sm hover:bg-white hover:text-black") { v =>
+                if s.section == .Some(i) { v.attr("aria-current", "location") }
+                v.text(content.SECTIONS[i].name)
+            }
+        } }
+    } }
+    v.button_with("motion", .Motion, label: "Motion", title: "Motion") { v =>
+        v.class(BUTTON)
+        v.class("border-l data-pressed:text-white data-pressed:hover:text-black")
+        v.attr("aria-pressed", if s.motion { "true" } else { "false" })
+        if s.motion { v.attr("data-pressed", "") }
+        glyph(mut v, if s.motion { "#icon-pause" } else { "#icon-play" })
+    }
+}
+
+/// The same navigation for phones, where only the current section fits. The browser opens and closes
+/// the list, because it knows best when someone taps outside of it.
+priv fn draw_sections(s: Dock, mut v: web.View<DockMsg>) {
+    let elsewhere = !s.home.is_empty()
+    let here = if elsewhere { "Menu" } else if s.section is .Some(i) { content.SECTIONS[i].name } else { "Home" }
+    v.el("button", key: "choose", class: if s.menu { "dock-sections bg-white text-black" } else { "dock-sections text-foreground" }) { v =>
+        v.attr("type", "button")
+        v.attr("popovertarget", sections().dom_id())
+        v.attr("aria-haspopup", "menu")
+        v.attr("aria-expanded", if s.menu { "true" } else { "false" })
+        v.el("span") { v =>
+            v.cls_text("span", "sr-only", "Section: ")
+            v.text(here)
+        }
+        glyph(mut v, if s.menu { "#icon-down" } else { "#icon-up" })
+    }
+    v.el("div", key: "sections", class: "sections frosted border", role: "menu", label: "Sections") { v =>
+        v.attr("id", sections().dom_id())
+        v.attr("popover", "auto")
+        v.on(web.TOGGLE) { e => .Some(.Menu(e.open)) }
+        v.on(web.KEY_DOWN) { e => .Some(.Arrow(e.key.clone())) }
+        for i in 0..content.SECTIONS.len() + 1 {
+            let href = if i > 0 { "${s.home}#${content.SECTIONS[i - 1].id}" } else if elsewhere { s.home.clone() } else { "#top" }
+            let key = "item${i}"
+            v.link(href, key: key, class: ITEM, role: "menuitem") { v =>
+                v.attr("id", item(i).dom_id())
+                v.attr("tabindex", "-1")
+                let current = if i == 0 { s.section.is_none() } else { s.section == .Some(i - 1) }
+                if current && !elsewhere { v.attr("aria-current", "location") }
+                v.on_click(.Chosen)
+                v.text(if i == 0 { "Home" } else { content.SECTIONS[i - 1].name })
+            }
+        }
+    }
+}
+
+// ── What it does ─────────────────────────────────────────────────────────────
+
+priv fn here(key: str) -> web.Target { .Id(web.Id.root().child(key)) }
+priv fn sections() -> web.Id { web.Id.root().child("sections") }
+priv fn item(at: u64) -> web.Id { sections().child("item${at}") }
+
+priv fn Dock.set_motion(mut s: Dock, on: bool, mut c: web.Cmds<DockMsg>) {
+    s.motion = on
+    let word = if on { "on" } else { "off" }
+    c.set_doc_attr("data-motion", word)
+    c.broadcast("motion", word, sticky: true)
+    say(mut c, "motion ${word}")
+}
+
+/// Takes the page out of the way while nothing of it can be seen, or brings it back.
+priv fn Dock.cover(mut s: Dock, on: bool, mut c: web.Cmds<DockMsg>) {
+    if s.covered == on { return }
+    s.covered = on
+    if on {
+        c.set_doc_attr("data-covered", "")
+        c.set_attr_all("#root > :not(.dock)", "inert", "", doc: true)
+    } else {
+        c.remove_doc_attr("data-covered")
+        c.remove_attr_all("#root > :not(.dock)", "inert", doc: true)
+        say(mut c, "uncover")
+    }
+}
+
+priv fn px(x: f32) -> str { "${std.text.fmt_f32_fixed(x, 1)}px" }
+
+priv fn on_dock(mut s: Dock, move msg: DockMsg, mut c: web.Cmds<DockMsg>) {
+    match move msg {
+        .Toggle => {
+            c.skip_draw()
+            c.measure("from", .Doc("#dock"))
+        },
+        .Key(e) => {
+            // Inside the terminal, Ctrl+K erases the rest of the line.
+            c.skip_draw()
+            if s.open && !e.key.meta { return }
+            c.prevent_default()
+            c.stop_propagation()
+            c.measure("from", .Doc("#dock"))
+        },
+        .From(rect) => {
+            s.from = rect
+            s.open = !s.open
+            if !s.open { s.cover(false, mut c) }
+            c.set_doc_attr("data-terminal", if s.open { "on" } else { "off" })
+            c.measure("to", .Doc("#dock"))
+            // JavaScript focuses the terminal once it is there.
+            say(mut c, if s.open { "terminal on" } else { "terminal off" })
+            if !s.open { c.focus_target(here("terminal"), prevent_scroll: true) }
+        },
+        .To(rect) => {
+            c.skip_draw()
+            if !s.motion {
+                if s.open && s.full { s.cover(true, mut c) }
+                return
+            }
+            // Grows the box from where it was to where it is, or shrinks it.
+            if s.from is .Some(a) && rect is .Some(b) {
+                let inset = "${px(a.top - b.top)} ${px(b.left + b.width - a.left - a.width)} ${px(b.top + b.height - a.top - a.height)} ${px(a.left - b.left)}"
+                c.set_style(.Doc("#dock"), "--from", inset)
+                c.set_attr(.Doc("#dock"), "data-grow", if s.open { "up" } else { "down" })
+            }
+        },
+        .Grown => {
+            c.skip_draw()
+            if s.open && s.full { s.cover(true, mut c) }
+        },
+        .Full(full) => {
+            c.skip_draw()
+            s.full = full
+            if !s.open { return }
+            s.cover(full, mut c)
+            say(mut c, "terminal on")
+        },
+        .Load => {
+            c.skip_draw()
+            say(mut c, "load")
+        },
+        .Motion => {
+            let on = !s.motion
+            s.set_motion(on, mut c)
+            c.storage_set("settings", "{\"motion\":${on}}")
+        },
+        .Saved(saved) => {
+            if saved is .Some(text) { s.motion = if s.motion { !text.contains("\"motion\":false") } else { text.contains("\"motion\":true") } }
+            c.broadcast("motion", if s.motion { "on" } else { "off" }, sticky: true)
+        },
+        .Menu(open) => {
+            s.menu = open
+            s.item = if s.section is .Some(i) { i + 1 } else { 0 }
+            if open { c.focus_target(.Id(item(s.item))) }
+        },
+        .Arrow(key) => s.arrow(key, mut c),
+        .Chosen => c.hide_popover(sections()),
+        .Crossed => {
+            c.skip_draw()
+            c.measure_all("sections", "#window, main > section", doc: true)
+        },
+        .Sections(all) => {
+            let line = LINE * window_height(all)
+            let now: Option<u64> = .None
+            for m in all { for i in 0..content.SECTIONS.len() {
+                if m.id == content.SECTIONS[i].id && m.rect.top <= line { now = .Some(i) }
+            } }
+            if now == s.section { c.skip_draw() }
+            s.section = now
+        },
+        .Said(text) => s.hear(text, mut c),
+        .Nothing => c.skip_draw(),
+    }
+}
+
+/// The element that the line is drawn on is as tall as the window, and only there for that.
+priv fn window_height(all: [web.MeasuredRect]) -> f32 {
+    for m in all { if m.id == "window" { return m.rect.height } }
+    0.0
+}
+
+priv fn Dock.hear(mut s: Dock, text: str, mut c: web.Cmds<DockMsg>) {
+    if text.starts_with("folder ") { s.folder = text["folder ".len()..text.len()].clone() }
+    match text {
+        "motion on" | "motion off" => if s.motion != (text == "motion on") { c.send(.Motion) },
+        "exit" => if s.open { c.send(.Toggle) },
+        "show page" => if s.open && s.full { c.send(.Toggle) },
+        _ => {},
+    }
+}
+
+priv fn Dock.arrow(mut s: Dock, key: str, mut c: web.Cmds<DockMsg>) {
+    c.skip_draw()
+    // The browser knows which item has the focus, and this only where it started.
+    let count = content.SECTIONS.len() + 1
+    let at = s.item
+    let next = match key {
+        "ArrowDown" => (at + 1) % count,
+        "ArrowUp" => (at + count - 1) % count,
+        "Home" => 0,
+        "End" => count - 1,
+        _ => return,
+    }
+    s.item = next
+    c.prevent_default()
+    c.focus_target(.Id(item(next)))
+}
+
+priv fn listen_dock(s: Dock, mut sub: web.Subs<DockMsg>) {
+    sub.media(FULL) { full => .Full(full) }
+    sub.window_key("open", capture: true) { move e =>
+        if e.key.key == "k" && (e.key.meta || e.key.ctrl) { .Key(move e) } else { .Nothing }
+    }
+    sub.measured("from") { rect => .From(rect) }
+    sub.measured("to") { rect => .To(rect) }
+    if s.open && !s.covered { sub.after("grown", std.time.millis(400), .Grown) }
+    sub.storage("settings") { move saved => .Saved(move saved) }
+    sub.measured_all("sections") { move all => .Sections(move all) }
+    sub.audio_msg { move text => .Said(move text) }
+    if !s.home.is_empty() { return }
+    // It calls when the start of a section crosses the line, either way.
+    for i in 0..content.SECTIONS.len() {
+        let id = content.SECTIONS[i].id
+        sub.intersect("at-${id}", .Doc("#${id}"), root_margin: "0px 0px -60% 0px") { _ => .Crossed }
+    }
+}
+
+priv fn mount_dock(mut s: Dock, env: web.Env, mut c: web.Cmds<DockMsg>) {
+    s.motion = env.motion != .Reduced
+    c.storage_get("settings")
+    say(mut c, "dock")
+}
+
+pub fn dock_app() -> web.App<Dock, DockMsg, Home> {
+    web.App.from("dock", new_dock, draw_dock, on_dock).listen(listen_dock).on_mount(mount_dock)
+}

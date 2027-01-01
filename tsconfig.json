@@ -2,6 +2,7 @@
   "files": [],
   "references": [
     { "path": "./apps/web" },
+    { "path": "./apps/blood" },
     { "path": "./apps/web/worker" },
     { "path": "./packages/ui" }
   ]

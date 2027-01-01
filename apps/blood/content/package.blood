@@ -1,0 +1,7 @@
+/// All copy, links, logos, the stack and the PGP key. Change words here first.
+Package {
+    name: "content"
+    src: "."
+    caps: []
+    test_caps: []
+}

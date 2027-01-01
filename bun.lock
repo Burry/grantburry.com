@@ -14,6 +14,26 @@
         "typescript": "catalog:",
       },
     },
+    "apps/blood": {
+      "name": "web-blood",
+      "version": "0.0.0",
+      "dependencies": {
+        "@workspace/ui": "workspace:*",
+        "@wterm/dom": "0.6.2",
+        "@wterm/just-bash": "0.6.2",
+        "just-bash": "3.6.5",
+        "number-flow": "0.6.2",
+        "vgpu": "0.7.1",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "catalog:",
+        "@types/bun": "catalog:",
+        "@vgpu/wgsl": "0.7.1",
+        "@webgpu/types": "^0.1.74",
+        "typescript": "catalog:",
+        "vite": "^8.4.6",
+      },
+    },
     "apps/web": {
       "name": "web",
       "version": "3.0.0",
@@ -875,6 +895,8 @@
     "vite": ["vite@8.4.6", "", { "dependencies": { "lightningcss": "^1.33.0", "picomatch": "^4.0.7", "postcss": "^8.5.35", "rolldown": "~1.6.0", "tinyglobby": "^0.2.17" }, "optionalDependencies": { "fsevents": "~2.3.3", "napi-windows-process-start-time": "^0.1.0" }, "peerDependencies": { "@types/node": "^20.19.0 || >=22.12.0", "@vitejs/devtools": "^0.7.1 || ^0.8.0 || ^0.9.0", "esbuild": "^0.27.0 || ^0.28.0", "jiti": ">=1.21.0", "less": "^4.0.0", "sass": "^1.70.0", "sass-embedded": "^1.70.0", "stylus": ">=0.54.8", "sugarss": "^5.0.0", "terser": "^5.16.0", "tsx": "^4.8.1", "yaml": "^2.4.2" }, "optionalPeers": ["@types/node", "@vitejs/devtools", "esbuild", "jiti", "less", "sass", "sass-embedded", "stylus", "sugarss", "terser", "tsx", "yaml"], "bin": { "vite": "bin/vite.js" } }, "sha512-b1z0zEJbkB03Zew5iB1JBhEDjfukt/W8pSMyfe+nkXt6H5Etws8QMNrupnu2+sbvy8zwHmW7He47DrYXSgpdAw=="],
 
     "web": ["web@workspace:apps/web"],
+
+    "web-blood": ["web-blood@workspace:apps/blood"],
 
     "webgpu": ["webgpu@0.4.0", "", { "dependencies": { "@webgpu/types": "^0.1.69", "debug": "^4.4.0" }, "hasInstallScript": true }, "sha512-F5pimn3Aoi0zWjuRdiVs5TnrUwSzD2lESBohsIUsqyitWkGRQlXU2fhV6ycXlQTa1bvAf3sjqiUpBEpmSQ5ptA=="],
 

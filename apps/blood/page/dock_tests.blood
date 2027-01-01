@@ -1,0 +1,58 @@
+namespace page
+
+priv fn press(key: str, ctrl: bool, meta: bool) -> web.WindowKeyEvent {
+    web.WindowKeyEvent { key: web.KeyEvent { key: key.clone(), ctrl, meta } }
+}
+
+test "the terminal covers the page only once it has grown, and only where it is full" {
+    let s = new_dock(Home { path: "" })
+    let c = web.Cmds.new<DockMsg>()
+    on_dock(mut s, .Full(true), mut c)
+    on_dock(mut s, .From(.None), mut c)
+    assert s.open && !s.covered
+    on_dock(mut s, .Grown, mut c)
+    assert s.covered
+    on_dock(mut s, .Full(false), mut c)
+    assert s.open && !s.covered
+    on_dock(mut s, .From(.None), mut c)
+    assert !s.open
+    on_dock(mut s, .Grown, mut c)
+    assert !s.covered
+}
+
+test "arrows walk around the menu" {
+    let s = new_dock(Home { path: "" })
+    let c = web.Cmds.new<DockMsg>()
+    on_dock(mut s, .Menu(true), mut c)
+    assert s.item == 0
+    on_dock(mut s, .Arrow("ArrowUp"), mut c)
+    assert s.item == content.SECTIONS.len()
+    on_dock(mut s, .Arrow("ArrowDown"), mut c)
+    assert s.item == 0
+    on_dock(mut s, .Arrow("End"), mut c)
+    assert s.item == content.SECTIONS.len()
+}
+
+test "a saved choice wins over the system" {
+    let s = new_dock(Home { path: "" })
+    let c = web.Cmds.new<DockMsg>()
+    on_dock(mut s, .Saved(.Some("{\"motion\":false}")), mut c)
+    assert !s.motion
+    on_dock(mut s, .Motion, mut c)
+    assert s.motion
+    on_dock(mut s, .Saved(.None), mut c)
+    assert s.motion
+}
+
+test "the section that crosses the line is the current one" {
+    let s = new_dock(Home { path: "" })
+    let c = web.Cmds.new<DockMsg>()
+    let all: Vec<web.MeasuredRect> = [
+        web.MeasuredRect { rect: web.Rect { height: 1000.0 }, id: "window" },
+        web.MeasuredRect { rect: web.Rect { top: -900.0, height: 1000.0 }, id: "work" },
+        web.MeasuredRect { rect: web.Rect { top: 399.0, height: 1000.0 }, id: "stack" },
+        web.MeasuredRect { rect: web.Rect { top: 1500.0, height: 1000.0 }, id: "projects" },
+    ]
+    on_dock(mut s, .Sections(move all), mut c)
+    assert s.section == .Some(1)
+}

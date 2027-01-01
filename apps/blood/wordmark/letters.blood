@@ -1,0 +1,110 @@
+namespace wordmark
+
+pub const STROKE: f64 = 20.0
+pub const LOGO_WIDTH: f64 = 170.0
+pub const WORD_WIDTH: f64 = 380.0
+pub const LINE_WIDTH: f64 = 800.0
+pub const STACK_OFFSET: f64 = 116.0
+/// When the words sit on two lines. The `line` variant in CSS is the opposite.
+pub const STACKED: str = "(max-width: 47.99rem) and (orientation: portrait)"
+priv const GAP: f64 = 10.0
+
+@derive(Copy, Eq, Show)
+pub enum Edge { Left, Right, Top, Bottom }
+
+@derive(Copy, Eq, Show)
+pub struct Block {
+    pub x: f64
+    pub y: f64
+    pub w: f64
+    pub h: f64
+}
+
+/// A block, and the edge that it grows out of.
+@derive(Copy, Eq, Show)
+pub struct Bar {
+    pub block: Block
+    pub from: Edge
+}
+
+pub struct Letter {
+    pub char: u8
+    /// 0 for grant, 1 for burry.
+    pub word: u8
+    /// Offset inside its word.
+    pub x: f64
+    pub width: f64
+    pub bars: Vec<Bar>
+}
+
+priv fn bar(x: f64, y: f64, w: f64, h: f64, from: Edge) -> Bar {
+    Bar { block: Block { x, y, w, h }, from }
+}
+
+/// Every glyph sits on the grid of the original gb logo: 20-unit strokes, a 10-unit counter, x-height 20
+/// to 70, ascender 0, descender 100. Bars are listed in drawing order, each starting inside the end of
+/// the one before.
+priv fn glyph(char: u8) -> Vec<Bar> {
+    match char {
+        'g' => [
+            bar(0.0, 20.0, 20.0, 50.0, .Bottom),
+            bar(0.0, 20.0, 80.0, 20.0, .Left),
+            bar(60.0, 20.0, 20.0, 80.0, .Top),
+            bar(0.0, 50.0, 80.0, 20.0, .Right),
+            bar(40.0, 80.0, 40.0, 20.0, .Right),
+        ],
+        'r' => [bar(0.0, 20.0, 20.0, 50.0, .Bottom), bar(0.0, 20.0, 50.0, 20.0, .Left)],
+        'a' => [
+            bar(10.0, 20.0, 70.0, 20.0, .Left),
+            bar(60.0, 20.0, 20.0, 50.0, .Top),
+            bar(0.0, 50.0, 80.0, 20.0, .Right),
+            bar(0.0, 45.0, 20.0, 25.0, .Bottom),
+        ],
+        'n' => [
+            bar(0.0, 20.0, 20.0, 50.0, .Bottom),
+            bar(0.0, 20.0, 80.0, 20.0, .Left),
+            bar(60.0, 20.0, 20.0, 50.0, .Top),
+        ],
+        't' => [
+            bar(10.0, 0.0, 20.0, 70.0, .Top),
+            bar(0.0, 20.0, 50.0, 20.0, .Left),
+            bar(10.0, 50.0, 40.0, 20.0, .Left),
+        ],
+        'b' => [
+            bar(0.0, 0.0, 20.0, 70.0, .Top),
+            bar(0.0, 50.0, 80.0, 20.0, .Left),
+            bar(60.0, 20.0, 20.0, 50.0, .Bottom),
+            bar(0.0, 20.0, 80.0, 20.0, .Right),
+        ],
+        'u' => [
+            bar(0.0, 20.0, 20.0, 50.0, .Top),
+            bar(0.0, 50.0, 80.0, 20.0, .Left),
+            bar(60.0, 20.0, 20.0, 50.0, .Bottom),
+        ],
+        'y' => [
+            bar(0.0, 20.0, 20.0, 50.0, .Top),
+            bar(0.0, 50.0, 80.0, 20.0, .Left),
+            bar(60.0, 20.0, 20.0, 80.0, .Top),
+            bar(40.0, 80.0, 40.0, 20.0, .Right),
+        ],
+        _ => [],
+    }
+}
+
+priv fn set_word(text: [u8], word: u8, mut out: Vec<Letter>) {
+    let x: f64 = 0.0
+    for char in text {
+        let bars = glyph(char)
+        let width: f64 = 0.0
+        for b in bars { width = width.max(b.block.x + b.block.w) }
+        out.push(Letter { char, word, x, width, bars })
+        x += width + GAP
+    }
+}
+
+pub fn letters() -> Vec<Letter> {
+    let out: Vec<Letter> = []
+    set_word(b"grant", 0, mut out)
+    set_word(b"burry", 1, mut out)
+    out
+}

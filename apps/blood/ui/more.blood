@@ -1,0 +1,189 @@
+/// Side quests, awards, links and the key.
+namespace ui
+
+priv fn quest(mut v: web.View<()>, a: Assets, project: content.Project) {
+    let linked = project.href.is_some()
+    v.cls("span", "flex grow flex-col gap-5 p-(--pad)${if project.pictured { " lg:justify-between" } else { "" }}") { v =>
+        v.cls("span", "flex items-start justify-between gap-6") { v =>
+            v.cls("span", if project.pictured { "display trim text-3xl md:text-4xl" } else { "display trim text-xl" }) { v => ink(mut v, project.name) }
+            if linked { arrow(mut v, true) }
+        }
+        v.cls("span", "${if linked { QUIET } else { "text-muted-foreground" }} trim max-w-[54ch] text-sm leading-relaxed text-pretty") { v => numbers(mut v, project.detail) }
+    }
+    if project.pictured { shot(mut v, a, .Veil) }
+}
+
+/// One project with something to look at, and a short entry for the others.
+pub fn projects(mut v: web.View<()>, a: Assets) {
+    section(mut v, "projects", "Side quests") { v =>
+        v.cls("ul", "grid gap-px border bg-white/20 md:grid-cols-2 xl:grid-cols-3") { v =>
+            let all = content.projects()
+            for pictured in [true, false] { for project in all {
+                if project.pictured != pictured { continue }
+                let layout = if pictured { "grid lg:grid-cols-2" } else { "flex h-full" }
+                v.cls("li", if pictured { "bg-black col-span-full" } else { "bg-black md:last:col-span-2" }) { v =>
+                    if project.href is .Some(href) {
+                        external(mut v, href, "$PANEL ${layout}") { v => quest(mut v, a, project) }
+                    } else {
+                        v.cls("div", "bg-black/85 ${layout}") { v => quest(mut v, a, project) }
+                    }
+                }
+            } }
+        }
+        v.cls("p", "scrim text-muted-foreground mt-8 w-fit") { v =>
+            v.text("This site and the rest of my open source work are ")
+            external(mut v, content.SOURCE.replace("/grantburry.com", ""), INLINE_LINK) { v => v.text("on GitHub") }
+            v.text(".")
+        }
+    }
+}
+
+priv fn polygons(mut v: web.View<()>, solids: [content.Solid], red: bool) {
+    for solid in solids {
+        if solid.red != red { continue }
+        let points: Vec<str> = []
+        for point in solid.points { points.push("${short(point.0)},${short(point.1)}") }
+        v.el("polygon") { v => v.attr("points", std.text.join(points, " ")) }
+    }
+}
+
+/// The planes behind the edges of a shape. Each starts at the end of its edge and runs back along it,
+/// because every shape goes round clockwise and only that leaves the outside of the plane facing out.
+priv fn sides_of(mut v: web.View<()>, solid: content.Solid) {
+    let count = solid.points.len()
+    for i in 0..count {
+        let to = solid.points[i]
+        let from = solid.points[(i + 1) % count]
+        let (x, y) = (to.0 - from.0, to.1 - from.1)
+        let angle = y.atan2(x) * 180.0 / std.f64.PI
+        v.el("span") { v =>
+            if solid.red { v.attr("data-red", "true") }
+            v.attr("style", "--from-x:${short(from.0)};--from-y:${short(from.1)};--length:${short(x.hypot(y))};--angle:${short(angle)}deg")
+        }
+    }
+}
+
+/// An award of solid light, standing in the same corridor as the rest.
+priv fn trophy(mut v: web.View<()>, a: Assets, name: content.TrophyName) {
+    let t = content.trophy(name)
+    let id = content.slug("$name")
+    v.cls("div", "trophy") { v =>
+        v.attr("id", "${id}-place")
+        v.cls("div", "opacity-55 transition-opacity duration-300 group-hover/award:opacity-100 group-hover/award:duration-100") { v =>
+            v.attr("aria-hidden", "true")
+            v.cls("div", "trophy-sides") { v => for solid in t.solids { sides_of(mut v, solid) } }
+        }
+        v.cls("svg", "absolute inset-0 overflow-visible") { v =>
+            v.attr("role", "img")
+            v.attr("aria-label", t.label)
+            v.attr("viewBox", "0 -6 200 194")
+            v.cls("g", "fill-white") { v => lit(mut v, a, id, "0 -6 200 194", false) { v => polygons(mut v, t.solids, false) } }
+            v.cls("g", "fill-primary") { v => lit(mut v, a, "${id}-red", "0 -6 200 194", true) { v => polygons(mut v, t.solids, true) } }
+            if t.mark is .Some(mark) {
+                let scale = mark.size / mark.width
+                v.el("g") { v =>
+                    v.attr("fill-rule", "evenodd")
+                    v.attr("transform", "translate(${short(mark.x - mark.size / 2.0)} ${short(mark.y - mark.height * scale / 2.0)}) scale(${std.text.fmt_f64_fixed(scale, 4)})")
+                    paths(mut v, mark.paths)
+                }
+            }
+        }
+    }
+}
+
+pub fn awards(mut v: web.View<()>, a: Assets) {
+    section(mut v, "awards", "Awards") { v => v.cls("ul", "grid auto-rows-auto grid-cols-2 gap-px border bg-white/20 md:grid-cols-3") { v =>
+        for award in content.awards() {
+            v.cls("li", "group/award row-span-2 grid grid-rows-subgrid gap-0 bg-black px-3 py-(--pad) text-center") { v =>
+                v.cls("div", "grid items-end justify-items-center pb-(--pad)") { v => trophy(mut v, a, award.trophy) }
+                v.cls("h3", "relative flex flex-col gap-4") { v =>
+                    v.cls("span", "display trim block text-xl md:text-2xl") { v => ink(mut v, award.name) }
+                    v.text(" ")
+                    v.cls_text("span", "text-muted-foreground trim block text-sm text-balance", award.detail)
+                }
+            }
+        }
+    } }
+}
+
+/// Lets a long address break after a slash, and nowhere else.
+priv fn handle(mut v: web.View<()>, text: str) {
+    let parts = text.split("/")
+    v.text(parts[0])
+    for i in 1..parts.len() {
+        v.el("span") { v =>
+            v.text("/")
+            v.void_tag("wbr")
+            v.text(parts[i])
+        }
+    }
+}
+
+/// Email takes a row of its own, or four places next to six equal cards.
+pub fn links(mut v: web.View<()>, a: Assets) {
+    section(mut v, "links", "Links") { v => v.cls("ul", "grid grid-cols-2 gap-px border bg-white/20 md:grid-cols-3 xl:grid-cols-5") { v =>
+        for link in content.links() {
+            let email = link.id == "email"
+            let mark = content.link_mark(link.id)
+            let card = if email { "not-hover:hdr-red bg-primary text-black hover:bg-white" } else { PANEL }
+            v.cls("li", if email { "bg-black col-span-full xl:col-span-2 xl:row-span-2" } else { "bg-black" }) { v =>
+                external(mut v, link.href, "flex h-full flex-col justify-between gap-12 p-(--pad) md:gap-20 ${card}") { v =>
+                    v.cls("span", "flex h-[1.1em] items-start ${if email { "text-6xl md:text-8xl" } else { "text-4xl" }}") { v =>
+                        v.cls("svg", "w-auto fill-current") { v =>
+                            v.attr("aria-hidden", "true")
+                            v.attr("viewBox", mark.view_box)
+                            v.attr("fill-rule", "evenodd")
+                            v.attr("style", "height:${mark.size}em")
+                            if email { paths(mut v, mark.paths) } else { lit_mark(mut v, a, "link-${link.id}", mark) }
+                        }
+                    }
+                    v.cls("span", "flex flex-col gap-4") { v =>
+                        v.cls("span", if email { "display trim block -ml-[0.06em] text-[clamp(3rem,1.5rem+6vw,7rem)]" } else { "display trim block text-2xl md:text-3xl" }) { v =>
+                            if email { v.text(link.name) } else { ink(mut v, link.name) }
+                        }
+                        v.cls("span", "trim block text-xs tracking-tight sm:text-sm sm:tracking-normal${if email { "" } else { " $QUIET" }}") { v => handle(mut v, link.handle) }
+                    }
+                }
+            }
+        }
+    } }
+}
+
+pub const ACTION: str = "flex h-20 grow items-center justify-center px-6 font-heading text-xl font-semibold tracking-tight transition-colors duration-150"
+
+/// `copy` draws the button that copies the key, which is an island.
+pub fn public_key(mut v: web.View<()>, copy: (mut web.View<()>) -> ()) {
+    section(mut v, "key", "PGP key") { v => v.cls("div", "grid border lg:grid-cols-[1fr_1.15fr]") { v =>
+        v.cls("div", "flex flex-col justify-between gap-16 bg-black/85 p-(--pad)") { v =>
+            v.cls("p", "display trim max-w-[20ch] text-3xl md:text-4xl") { v => ink(mut v, "I don’t need this but it really completes the hacker aesthetic") }
+            v.el("div") { v =>
+                v.cls_text("p", "text-muted-foreground trim text-sm", "Fingerprint")
+                v.cls("p", "display mt-5 grid w-fit grid-cols-5 gap-x-[0.6em] gap-y-[0.55em] text-[clamp(1.1rem,0.45rem+3vw,2.25rem)] tracking-normal lg:text-[clamp(1.1rem,0.2rem+1.5vw,2.25rem)]") { v =>
+                    for at in 0u64..10 {
+                        v.cls("span", "trim block") { v =>
+                            v.cls_text("span", "hdr-ink", content.FINGERPRINT[at * 4..at * 4 + 4])
+                            v.text(" ")
+                        }
+                    }
+                }
+            }
+        }
+        v.cls("div", "@container flex flex-col border-t bg-black/85 lg:border-t-0 lg:border-l") { v =>
+            v.cls("pre", "h-96 grow overflow-auto p-(--pad) font-mono text-[clamp(0.45rem,calc((100cqw-2*var(--pad))/39.5),0.9rem)] leading-relaxed text-[#ccc] lg:h-0") { v =>
+                v.attr("id", "pgp-key")
+                v.attr("tabindex", "0")
+                v.attr("role", "region")
+                v.attr("aria-label", "PGP public key")
+                v.text(content.PGP_KEY.trim())
+            }
+            v.cls("div", "flex flex-col sm:flex-row") { v =>
+                copy(mut v)
+                let style = "$ACTION border-t hover:bg-white hover:text-black sm:border-l"
+                v.link("/key.asc", class: style) { v =>
+                    v.attr("download", "grantburry.asc")
+                    v.text("Download key.asc")
+                }
+            }
+        }
+    } }
+}

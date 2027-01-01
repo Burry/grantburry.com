@@ -1,0 +1,126 @@
+/// What the scene needs from the page and the page from the scene. It shows nothing itself.
+namespace page
+
+pub struct Light {
+    priv letters: Vec<wordmark.Letter>
+    priv stacked: bool = false
+    /// The scene runs, and docks the logo itself.
+    priv scene: bool = false
+    priv docked: bool = false
+    priv tall: f32 = 0.0
+    /// How far the intro is, in seconds, while it plays on the flat wordmark.
+    priv intro: Option<f64> = .None
+}
+
+pub enum LightMsg {
+    Resized
+    Blocks(Vec<web.MeasuredRect>)
+    Scrolled(f32)
+    Window(web.Viewport)
+    Stacked(bool)
+    Said(str)
+    Frame(f64)
+}
+
+priv const INTRO: f64 = 1.9
+
+priv fn on_light(mut s: Light, move msg: LightMsg, mut c: web.Cmds<LightMsg>) {
+    c.skip_draw()
+    match move msg {
+        .Resized => {
+            c.measure_viewport("window")
+            c.measure_all("blocks", "html, .slab, .trophy", doc: true)
+        },
+        .Blocks(all) => place_blocks(all, mut c),
+        .Scrolled(top) => s.dock(top, mut c),
+        .Window(v) => {
+            s.tall = v.height
+            s.dock(v.scroll_y, mut c)
+        },
+        .Stacked(stacked) => s.stacked = stacked,
+        .Said(text) => match text {
+            "scene" => {
+                s.scene = true
+                s.intro = .None
+            },
+            "play" => if !s.scene {
+                s.intro = .Some(0.0)
+                // Without a command, a message that skips the drawing starts no subscriptions either.
+                s.play(0.0, mut c)
+            },
+            _ => {},
+        },
+        .Frame(dt) => {
+            let .Some(was) = s.intro else { return }
+            let now = was + dt
+            s.intro = if now < INTRO { .Some(now) } else { .None }
+            s.play(now / INTRO, mut c)
+        },
+    }
+}
+
+/// Tells blocks of light where the middle of the screen is, seen from their top left corner. Scrolling
+/// only changes their vertical angle, and CSS does that.
+priv fn place_blocks(all: [web.MeasuredRect], mut c: web.Cmds<LightMsg>) {
+    let page = web.Rect {}
+    for m in all { if m.id.is_empty() { page = m.rect } }
+    for m in all {
+        if m.id.is_empty() { continue }
+        let block: web.Target = .Doc("#${m.id}")
+        c.set_style(block, "--x", px(page.width / 2.0 - m.rect.left))
+        // The corridor is as tall as 100vh, whatever Safari's controls do.
+        c.set_style(block, "--y", "calc(50vh - ${px(m.rect.top - page.top)})")
+        c.set_style(block, "--width", px(m.rect.width))
+    }
+    c.set_attr_all("[data-slabs], #awards ul", "data-measured", "", doc: true)
+}
+
+priv fn Light.dock(mut s: Light, top: f32, mut c: web.Cmds<LightMsg>) {
+    let docked = top > s.tall * 0.62
+    if s.scene || docked == s.docked || s.tall == 0.0 { return }
+    s.docked = docked
+    c.set_doc_attr("data-docked", if docked { "yes" } else { "no" })
+}
+
+/// Plays the intro on the flat wordmark, for machines without the scene.
+priv fn Light.play(s: Light, progress: f64, mut c: web.Cmds<LightMsg>) {
+    let poses = wordmark.expand(s.letters, progress, s.stacked)
+    for i in 0..poses.len() {
+        let letter = s.letters.get_view(i) ?? continue
+        // The second word has a drawing of its own.
+        let second = letter.word != 0
+        let x: f64 = if second && !s.stacked { wordmark.LINE_WIDTH - wordmark.WORD_WIDTH } else { 0.0 }
+        let y: f64 = if second && s.stacked { wordmark.STACK_OFFSET } else { 0.0 }
+        let d = ""
+        for b in poses[i].blocks {
+            d.push("M${px2(poses[i].x - x + b.x)} ${px2(poses[i].y - y + b.y)}h${px2(b.w)}v${px2(b.h)}h-${px2(b.w)}z")
+        }
+        c.set_attr(.Doc("#letter${i}"), "d", d)
+    }
+    c.set_doc_attr("data-intro", "done")
+}
+
+priv fn px2(x: f64) -> str { std.text.fmt_f64_fixed(x, 2) }
+
+priv fn listen_light(s: Light, mut sub: web.Subs<LightMsg>) {
+    sub.resize("page", .Doc("body")) { _ => .Resized }
+    sub.window_resize { _ => .Resized }
+    sub.measured_all("blocks") { move all => .Blocks(move all) }
+    sub.viewport("window") { v => .Window(v) }
+    sub.media(wordmark.STACKED) { on => .Stacked(on) }
+    sub.audio_msg { move text => .Said(move text) }
+    if !s.scene { sub.window_scroll { e => .Scrolled(e.top) } }
+    if s.intro.is_some() { sub.animation_frame { e => .Frame(e.dt_ms.to_f64() / 1000.0) } }
+}
+
+priv fn new_light(move _props: ()) -> Light { Light { letters: wordmark.letters() } }
+priv fn draw_light(_s: Light, mut _v: web.View<LightMsg>) {}
+
+pub fn light_app() -> web.App<Light, LightMsg, ()> {
+    web.App.from("light", new_light, draw_light, on_light)
+        .listen(listen_light)
+        .on_mount({ _, _, c =>
+            say(mut c, "light")
+            c.send(.Resized)
+        })
+}

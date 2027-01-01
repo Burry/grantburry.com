@@ -1,6 +1,14 @@
 [lint]
 typeAware = true
-ignorePatterns = [".agents", ".claude/skills", "apps/web/dist"]
+ignorePatterns = [
+  ".agents",
+  ".claude/skills",
+  "apps/web/dist",
+  "apps/blood/dist",
+  "apps/blood/plain/dist",
+  "apps/blood/target",
+  "apps/blood/web/vendor"
+]
 
 [lint.rules]
 "no-console" = ["error", { allow = ["warn", "error"] }]
@@ -20,6 +28,10 @@ ignorePatterns = [
   ".agents",
   ".claude/skills",
   "apps/web/dist",
+  "apps/blood/dist",
+  "apps/blood/plain/dist",
+  "apps/blood/target",
+  "apps/blood/web/vendor",
   "skills-lock.json"
 ]
 

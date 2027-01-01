@@ -1,0 +1,12 @@
+namespace page
+
+test "the intro plays when there is no scene" {
+    let s = new_light(())
+    let c = web.Cmds.new<LightMsg>()
+    on_light(mut s, .Said("play"), mut c)
+    assert s.intro == .Some(0.0)
+    on_light(mut s, .Frame(0.5), mut c)
+    assert s.intro == .Some(0.5)
+    on_light(mut s, .Frame(1.5), mut c)
+    assert s.intro.is_none()
+}

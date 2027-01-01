@@ -1,0 +1,14 @@
+namespace page
+
+priv fn islands(mut m: web.Mounts) {
+    m.mount_prod(stack_app())
+    m.mount_prod(dock_app())
+    m.mount_prod(light_app())
+    m.mount_prod(copy_app())
+    m.mount_prod(unfold_app())
+}
+
+@export("bw_call")
+pub fn bw_call(op: u32, h: u64, arg: u32, input: [u8], mut out: [u8]) -> u64 {
+    web.host.dispatch_all_prod(islands, op, h, arg, input, mut out)
+}

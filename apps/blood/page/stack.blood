@@ -1,0 +1,413 @@
+/// The blocks of the stack. The browser draws each as a button, so that they stay sharp and accessible.
+/// A canvas under them has their sides, and `pile` decides where they are.
+namespace page
+
+@derive(Default, web.Wire)
+pub struct Shelf {
+    pub name: str
+    pub tools: Vec<str>
+    /// These are picked up together, and share one diagram.
+    pub together: bool
+}
+
+@derive(Default, web.Wire)
+pub struct Shelves { pub all: Vec<Shelf> }
+
+/// In pixels, from the top left of the page.
+@derive(Copy)
+priv struct Box {
+    priv x: f64 = 0.0
+    priv y: f64 = 0.0
+    priv width: f64 = 0.0
+    priv height: f64 = 0.0
+}
+
+pub struct Stack {
+    priv shelves: Vec<Shelf>
+    /// From the top of the pile to the bottom.
+    priv names: Vec<str>
+    priv together: (u64, u64)
+    priv pile: pile.Pile
+    priv open: Option<u64> = .None
+    /// The block that Tab goes to.
+    priv focus: u64 = 0
+    priv motion: bool = true
+    priv seen: bool = false
+    priv running: bool = false
+    /// One block, in pixels.
+    priv unit: f64 = 1.0
+    priv frame: Box = Box {}
+    /// The size of the window.
+    priv wide: f64 = 0.0
+    priv tall: f64 = 0.0
+    priv scroll: f64 = 0.0
+    priv pointer: Option<(f64, f64)> = .None
+    priv moved: Option<(f64, f64)> = .None
+    /// How long it has been where it is, in seconds.
+    priv idle: f64 = 0.0
+    /// What the page shows already.
+    priv drawn: Vec<(pile.Body, f64, bool)>
+}
+
+pub enum StackMsg {
+    Press(u64)
+    Turn(u64)
+    Close
+    Key(str)
+    Sized
+    Measured(Vec<web.MeasuredRect>)
+    Seats(Vec<web.MeasuredRect>)
+    Seen(bool)
+    Enough(bool)
+    Scrolled(f64)
+    Moved((f64, f64))
+    Frame(web.FrameEvent)
+    Motion(bool)
+}
+
+priv fn new_stack(move props: Shelves) -> Stack {
+    let names: Vec<str> = []
+    let together: (u64, u64) = (0, 0)
+    for shelf in props.all {
+        if shelf.together { together = (names.len(), names.len() + shelf.tools.len()) }
+        for tool in shelf.tools { names.push(tool.clone()) }
+    }
+    let pile = pile.Pile.new(names.len())
+    Stack { shelves: move props.all, names, together, pile, drawn: [] }
+}
+
+/// Everything that is picked up along with a tool.
+priv fn Stack.related(s: Stack, tool: u64) -> (u64, u64) {
+    if tool >= s.together.0 && tool < s.together.1 { s.together } else { (tool, tool + 1) }
+}
+
+// ── What it looks like ───────────────────────────────────────────────────────
+
+priv const BAR: str = "flex h-full shrink-0 items-center gap-3 px-(--pad) transition-colors hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black"
+
+priv fn symbol(mut v: web.View<StackMsg>, id: str, class: str) {
+    v.cls("svg", class) { v =>
+        v.attr("aria-hidden", "true")
+        v.el("use") { v => v.attr("href", id) }
+    }
+}
+
+priv fn draw_stack(s: Stack, mut v: web.View<StackMsg>) {
+    v.cls("div", if s.open.is_some() { "blocks blocks-held" } else { "blocks" }) { v =>
+        v.attr("role", "group")
+        v.attr("aria-label", "Stack")
+        v.on(web.POINTER_MOVE) { e => .Some(.Moved((e.x.to_f64(), e.y.to_f64()))) }
+        v.on(web.KEY_DOWN) { e => .Some(.Key(e.key.clone())) }
+        let places = pile.spots(s.names.len())
+        let tool: u64 = 0
+        for shelf in s.shelves { v.cls("ul", "contents") { v =>
+            v.attr("aria-label", shelf.name)
+            for name in shelf.tools {
+                // In a tidy pile, until there is some gravity. The last one is at the bottom.
+                let place = places[s.names.len() - 1 - tool]
+                let pressed = s.open == .Some(tool)
+                v.cls("li", "contents") { v => v.button_with(name, .Press(tool), class: "group block-face", label: name) { v =>
+                    v.attr("aria-pressed", if pressed { "true" } else { "false" })
+                    if pressed { v.attr("data-pressed", "") }
+                    v.attr("tabindex", if tool == s.focus { "0" } else { "-1" })
+                    v.attr("style", "--column:${place.column};--level:${place.level}")
+                    symbol(mut v, "#mark-${content.slug(name)}", "fill-current")
+                } }
+                tool += 1
+            }
+        } }
+        if s.open.is_none() { return }
+        v.cls("div", "absolute inset-x-0 bottom-0 flex h-14 border-t bg-black text-sm pointer-events-auto") { v =>
+            v.button_with("back", .Close, class: BAR, label: "Back to the stack") { v =>
+                symbol(mut v, "#icon-back", "size-4")
+                v.text("Back")
+            }
+            let side = "$BAR border-l"
+            v.button_with("previous", .Turn(s.names.len() - 1), class: side, label: "Previous tool") { v =>
+                v.class("ml-auto")
+                symbol(mut v, "#icon-left", "size-4")
+            }
+            v.button_with("next", .Turn(1), class: side, label: "Next tool") { v => symbol(mut v, "#icon-right", "size-4") }
+        }
+    }
+}
+
+// ── What it does ─────────────────────────────────────────────────────────────
+
+priv fn block_id(s: Stack, tool: u64) -> web.Target { .Id(web.Id.root().child(s.names[tool])) }
+
+priv const PILE: str = "#pile"
+
+priv fn Stack.show(mut s: Stack, tool: Option<u64>, mut c: web.Cmds<StackMsg>) {
+    let was = s.open
+    if was == tool { return }
+    s.open = tool
+    c.remove_attr_all(".pile-detail[data-open]", "data-open", doc: true)
+    if tool is .Some(t) {
+        s.focus = t
+        let both = s.related(t)
+        let about = if both.1 - both.0 > 1 { "harnesses" } else { content.slug(s.names[t]) }
+        c.set_attr(.Doc("#about-${about}"), "data-open", "")
+        c.set_attr(.Doc(PILE), "data-picked", "")
+    } else {
+        c.remove_attr(.Doc(PILE), "data-picked")
+    }
+    // The places are part of the detail view, so that has to be there first.
+    measure(mut c)
+    c.measure_all("seats", "[data-seat]", doc: true)
+}
+
+priv fn measure(mut c: web.Cmds<StackMsg>) { c.measure_all("sizes", "html, #pile-sides, #pile-unit", doc: true) }
+
+priv fn Stack.hold(mut s: Stack, seats: [web.MeasuredRect], mut c: web.Cmds<StackMsg>) {
+    let count = s.names.len()
+    let all: Vec<Option<pile.Seat>> = Vec.filled(count, .None)
+    let lead: u64 = 0
+    if s.open is .Some(open) {
+        let (first, end) = s.related(open)
+        lead = count - 1 - open
+        for tool in first..end {
+            let id = "seat-${content.slug(s.names[tool])}"
+            for seat in seats { if seat.id == id {
+                let box = seat.rect
+                let (x, y) = (box.left.to_f64() + box.width.to_f64() / 2.0, box.top.to_f64() + s.scroll + box.height.to_f64() / 2.0)
+                all[count - 1 - tool] = .Some(pile.Seat {
+                    x: (x - s.frame.x - s.frame.width / 2.0) / s.unit,
+                    y: (y - s.frame.y - s.frame.height) / s.unit,
+                    size: box.width.to_f64() / s.unit,
+                })
+            } }
+        }
+    }
+    s.pile.hold(lead, all, s.motion)
+    c.remove_attr(.Doc(PILE), "data-waiting")
+    s.run(mut c)
+}
+
+/// Asks for frames, as long as there is something to see.
+priv fn Stack.run(mut s: Stack, mut c: web.Cmds<StackMsg>) {
+    if s.running || !s.seen { return }
+    s.running = true
+    c.set_attr(.Doc(PILE), "data-moving", "")
+}
+
+priv fn Stack.paint(mut s: Stack, dpr: f32, mut c: web.Cmds<StackMsg>) {
+    let count = s.names.len()
+    if s.pile.begun {
+        let fresh = s.drawn.is_empty()
+        for i in 0..count {
+            let now = (s.pile.world.bodies[i], s.pile.blocks[i].size, s.pile.hidden(i))
+            let id = block_id(s, count - 1 - i)
+            let before = if fresh { now } else { s.drawn[i] }
+            let (b, size, hidden) = now
+            if fresh || b.x != before.0.x || b.y != before.0.y || b.sin != before.0.sin {
+                let (cos, sin) = (fixed(b.cos), fixed(b.sin))
+                c.set_style(id, "transform", "translate(${fixed(b.x)}em,${fixed(b.y)}em) matrix(${cos},${sin},${fixed(0.0 - b.sin)},${cos},0,0)")
+            }
+            if size != before.1 || (fresh && size != 1.0) { c.set_style(id, "--size", fixed(size)) }
+            if hidden && (fresh || !before.2) { c.set_attr(id, "data-gone", "") }
+            if !hidden && !fresh && before.2 { c.remove_attr(id, "data-gone") }
+            if fresh { s.drawn.push(now) } else { s.drawn[i] = now }
+        }
+    }
+    s.paint_sides(dpr, mut c)
+}
+
+priv fn mid(a: (f64, f64), b: (f64, f64)) -> (f32, f32) { (((a.0 + b.0) / 2.0).to_f32(), ((a.1 + b.1) / 2.0).to_f32()) }
+priv fn fixed(x: f64) -> str { std.text.fmt_f64_fixed(x, 4) }
+
+/// The sides go back to the vanishing point of the corridor.
+priv fn Stack.paint_sides(s: Stack, dpr: f32, mut c: web.Cmds<StackMsg>) {
+    let Box { x, y, width, height } = s.frame
+    let eye = (
+        s.wide / 2.0 - x,
+        if s.motion { s.tall / 2.0 - (y - s.scroll) } else { 0.0 - height / 4.0 },
+        s.wide.max(s.tall) * 0.75,
+    )
+    let g = web.Canvas2d.new()
+    g.size(width.to_f32(), height.to_f32(), dpr)
+    g.clear_rect(0.0, 0.0, width.to_f32(), height.to_f32())
+    let pressed = if s.open is .Some(t) { s.names.len() - 1 - t } else { s.names.len() }
+    for side in s.pile.sides(width, height, s.unit, eye) {
+        let (x0, y0) = mid(side.from, side.to)
+        let (x1, y1) = mid(side.start, side.end)
+        g.begin_path()
+        g.move_to(side.from.0.to_f32(), side.from.1.to_f32())
+        g.line_to(side.to.0.to_f32(), side.to.1.to_f32())
+        g.line_to(side.end.0.to_f32(), side.end.1.to_f32())
+        g.line_to(side.start.0.to_f32(), side.start.1.to_f32())
+        g.close_path()
+        g.fill_style("#000")
+        g.fill()
+        if side.block == pressed {
+            g.linear_grad_fill(x0, y0, x1, y1, "rgb(255 255 255/.75)", "rgb(255 255 255/.06)")
+        } else {
+            g.linear_grad_fill(x0, y0, x1, y1, "rgb(255 255 255/.42)", "rgb(255 255 255/.034)")
+        }
+        g.fill()
+    }
+    c.canvas2d("#pile-sides", g.to_vec())
+}
+
+priv fn Stack.resize(mut s: Stack, all: [web.MeasuredRect], mut c: web.Cmds<StackMsg>) {
+    for m in all { if m.id.is_empty() {
+        s.wide = m.rect.width.to_f64()
+        s.scroll = 0.0 - m.rect.top.to_f64()
+    } }
+    for m in all {
+        if m.id == "pile-unit" { s.unit = m.rect.width.to_f64().max(1.0) }
+        if m.id == "pile-sides" {
+            s.frame = Box { x: m.rect.left.to_f64(), y: m.rect.top.to_f64() + s.scroll, width: m.rect.width.to_f64(), height: m.rect.height.to_f64() }
+        }
+    }
+    s.pile.resize(s.frame.width / s.unit, s.frame.height / s.unit, s.motion)
+    s.run(mut c)
+}
+
+/// Goes to another tool. A diagram counts as one.
+priv fn Stack.turn(s: Stack, by: u64) -> u64 {
+    let open = s.open ?? 0
+    let (first, end) = s.related(open)
+    let next = open
+    loop {
+        next = (next + by) % s.names.len()
+        if next < first || next >= end { return next }
+    }
+}
+
+priv fn on_stack(mut s: Stack, move msg: StackMsg, mut c: web.Cmds<StackMsg>) {
+    match move msg {
+        .Press(tool) => {
+            s.focus = tool
+            let next: Option<u64> = if s.open == .Some(tool) { .None } else { .Some(tool) }
+            s.show(next, mut c)
+        },
+        .Turn(by) => {
+            let next = s.turn(by)
+            s.show(.Some(next), mut c)
+        },
+        .Close => {
+            if s.open is .Some(tool) { c.focus_target(block_id(s, tool), prevent_scroll: true) }
+            s.show(.None, mut c)
+        },
+        .Key(key) => s.key(key, mut c),
+        .Sized => {
+            c.skip_draw()
+            measure(mut c)
+            if s.open.is_some() { c.measure_all("seats", "[data-seat]", doc: true) }
+        },
+        .Measured(all) => {
+            c.skip_draw()
+            s.resize(all, mut c)
+        },
+        .Seats(all) => {
+            c.skip_draw()
+            s.hold(all, mut c)
+        },
+        .Seen(seen) => {
+            c.skip_draw()
+            s.seen = seen
+            if seen { s.run(mut c) }
+        },
+        .Enough(enough) => {
+            c.skip_draw()
+            // Something has to be there to see them land.
+            if !enough || s.pile.begun { return }
+            c.remove_attr(.Doc(PILE), "data-waiting")
+            s.pile.begin(s.motion)
+            s.run(mut c)
+        },
+        .Scrolled(top) => {
+            c.skip_draw()
+            s.scroll = top
+            s.run(mut c)
+        },
+        .Moved(at) => {
+            c.skip_draw()
+            s.moved = .Some(at)
+            if s.open.is_none() && s.motion { s.run(mut c) }
+        },
+        .Frame(e) => {
+            c.skip_draw()
+            s.scroll = e.scroll_y.to_f64()
+            s.tall = e.vh.to_f64()
+            let dt = e.dt_ms.to_f64() / 1000.0
+            let busy = s.point(dt)
+            if s.motion && s.pile.frame(dt) { busy = true }
+            s.paint(e.dpr, mut c)
+            if busy && s.seen { return }
+            s.running = false
+            c.remove_attr(.Doc(PILE), "data-moving")
+        },
+        .Motion(on) => {
+            c.skip_draw()
+            if on == s.motion { return }
+            s.motion = on
+            if !on && s.pile.begun { s.pile.settle() }
+            s.run(mut c)
+        },
+    }
+}
+
+/// A pointer is as fast as the way since the last frame that had one. Says whether to wait for more.
+priv fn Stack.point(mut s: Stack, dt: f64) -> bool {
+    s.idle += dt
+    let .Some(now) = s.moved else {
+        if s.idle > 0.1 { s.pointer = .None }
+        return s.pointer.is_some()
+    }
+    s.moved = .None
+    let at = ((now.0 - s.frame.x - s.frame.width / 2.0) / s.unit, (now.1 + s.scroll - s.frame.y - s.frame.height) / s.unit)
+    if s.pointer is .Some(from) && s.motion { let _ = s.pile.poke(from, at, s.idle) }
+    s.pointer = .Some(at)
+    s.idle = 0.0
+    true
+}
+
+priv fn Stack.key(mut s: Stack, key: str, mut c: web.Cmds<StackMsg>) {
+    let count = s.names.len()
+    let next = match key {
+        "Escape" => {
+            let .Some(tool) = s.open else { return }
+            c.stop_propagation()
+            c.focus_target(block_id(s, tool), prevent_scroll: true)
+            s.show(.None, mut c)
+            return
+        },
+        "ArrowRight" | "ArrowDown" => (s.focus + 1) % count,
+        "ArrowLeft" | "ArrowUp" => (s.focus + count - 1) % count,
+        "Home" => 0,
+        "End" => count - 1,
+        _ => {
+            c.skip_draw()
+            return
+        },
+    }
+    c.prevent_default()
+    s.focus = next
+    c.focus_target(block_id(s, next))
+    if s.open.is_some() { s.show(.Some(next), mut c) }
+}
+
+priv fn listen_stack(s: Stack, mut sub: web.Subs<StackMsg>) {
+    sub.resize("size", .Root) { _ => .Sized }
+    sub.intersect("seen", .Root) { e => .Seen(e.visible) }
+    sub.intersect("enough", .Root, threshold: 0.3) { e => .Enough(e.ratio > 0.29) }
+    sub.measured_all("sizes") { move all => .Measured(move all) }
+    sub.measured_all("seats") { move all => .Seats(move all) }
+    sub.broadcast("motion") { move value => .Motion(value == "on") }
+    if s.seen { sub.window_scroll { e => .Scrolled(e.top.to_f64()) } }
+    if s.running { sub.animation_frame { e => .Frame(e) } }
+}
+
+pub fn stack_app() -> web.App<Stack, StackMsg, Shelves> {
+    web.App.from("stack", new_stack, draw_stack, on_stack)
+        .listen(listen_stack)
+        .on_mount(mount_stack)
+}
+
+priv fn mount_stack(mut s: Stack, env: web.Env, mut c: web.Cmds<StackMsg>) {
+    s.motion = env.motion != .Reduced
+    if s.motion { c.set_attr(.Doc(PILE), "data-waiting", "") }
+    measure(mut c)
+}

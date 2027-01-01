@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "types": ["vite/client", "bun", "@webgpu/types", "@vgpu/wgsl/wgsl-types"],
+    "paths": {
+      "@/*": ["../web/src/*"],
+      "@workspace/ui/*": ["../../packages/ui/src/*"]
+    }
+  },
+  "include": ["web", "plain", "build.ts"]
+}
