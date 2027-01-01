@@ -71,6 +71,7 @@ export function trackReach(corridor: HTMLElement) {
     'scroll',
     () => {
       if (scrollX <= 0 || !('rail' in root.dataset)) return
+      if (zoomedIn(window.visualViewport)) return
       scrollTo({ left: 0, top: scrollY, behavior: 'instant' })
     },
     { signal, passive: true }
@@ -86,17 +87,60 @@ export function trackReach(corridor: HTMLElement) {
   }
 }
 
+/** Rounding errors are smaller than this. */
+const zoomedIn = (view: VisualViewport | null) => (view?.scale ?? 1) > 1.01
+
 /**
- * Safari on iOS ignores a viewport that forbids zooming. The corridor and the
- * logo only line up at the natural size, so this stops the gesture itself.
+ * Keeps the page at 100% on iOS, where Safari ignores a viewport that forbids
+ * zooming. Stopping the gesture is not enough, because Safari also zooms by
+ * itself: after any pinch it remembers the zoom for the next visit, and makes
+ * it stronger whenever a page that is wider than the screen changes size.
+ *
+ * A page that sits at its smallest zoom stays there when that changes, since
+ * Safari 26.4. So this calls the current zoom the smallest, and then takes it
+ * back to 1. Both happen before the next frame.
  */
 export function holdZoom() {
-  if (!CSS.supports('-webkit-touch-callout: none')) return
-  const stop = (event: Event) => event.preventDefault()
-  const gestures = ['gesturestart', 'gesturechange']
-  for (const name of gestures) document.addEventListener(name, stop)
+  const view = window.visualViewport
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+  if (!view || !meta || !CSS.supports('-webkit-touch-callout: none')) return
+  const root = document.documentElement
+  const events = new AbortController()
+  const { signal } = events
+  const { content } = meta
+  let pinching = false
+
+  const reset = () => {
+    const zoomed = zoomedIn(view)
+    // Should a later Safari ignore all this, people can still zoom out.
+    root.toggleAttribute('data-zoomed', zoomed)
+    if (!zoomed || pinching) return
+    const smallest = Math.ceil(view.scale * 1000) / 1000
+    meta.content = content.replace(
+      /minimum-scale=[\d.]+/,
+      `minimum-scale=${smallest}`
+    )
+    meta.content = content
+  }
+  const pinch = (event: Event) => {
+    pinching = zoomedIn(view)
+    if (!pinching) event.preventDefault()
+  }
+  const release = () => {
+    pinching = false
+    reset()
+  }
+
+  reset()
+  view.addEventListener('resize', reset, { signal })
+  addEventListener('pageshow', reset, { signal })
+  document.addEventListener('visibilitychange', reset, { signal })
+  document.addEventListener('gesturestart', pinch, { signal })
+  document.addEventListener('gesturechange', pinch, { signal })
+  document.addEventListener('gestureend', release, { signal })
   return () => {
-    for (const name of gestures) document.removeEventListener(name, stop)
+    events.abort()
+    delete root.dataset.zoomed
   }
 }
 

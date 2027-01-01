@@ -25,9 +25,11 @@
 }
 
 /* The scene only lines up with the page at its natural size. */
-html,
-body {
-  touch-action: pan-x pan-y;
+html:not([data-zoomed]) {
+  &,
+  body {
+    touch-action: pan-x pan-y;
+  }
 }
 
 /* The intro opens on the gb logo: everything but g and b is hidden, and the b
@@ -299,8 +301,8 @@ body {
     content: none;
   }
 
-  &,
-  body {
+  &:not([data-zoomed]),
+  &:not([data-zoomed]) body {
     touch-action: pan-y;
   }
 }

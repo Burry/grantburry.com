@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { avoidKeyboard, reachOf, trackReach } from '@/lib/viewport'
+import { avoidKeyboard, holdZoom, reachOf, trackReach } from '@/lib/viewport'
 
 const size = (width: number, height: number) => ({ width, height })
 
@@ -74,6 +74,99 @@ describe('tracking', () => {
   test('leaves every other browser alone', () => {
     expect(trackReach(document.createElement('div'))).toBeUndefined()
     expect(root.dataset).not.toHaveProperty('reach')
+  })
+})
+
+describe('holding the zoom at 100%', () => {
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'visualViewport')
+  const root = document.documentElement
+  const natural =
+    'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'
+  let undo: (() => void)[] = []
+
+  /**
+   * Safari, as far as zooming goes: `viewportConfigurationChanged` from
+   * WebPageIOS.mm, with the limit of 5 that it uses for pages that forbid
+   * zooming. Versions before 26.4 don't follow the smallest zoom down.
+   */
+  function safari(scale: number, { follows = true } = {}) {
+    const view = Object.assign(new EventTarget(), { scale })
+    Object.defineProperty(globalThis, 'visualViewport', {
+      value: view,
+      configurable: true
+    })
+    const supports = spyOn(
+      Object.getPrototypeOf(CSS) as typeof CSS,
+      'supports'
+    ).mockReturnValue(true)
+    const meta = document.createElement('meta')
+    meta.name = 'viewport'
+    let content = natural
+    let before = 1
+    Object.defineProperty(meta, 'content', {
+      get: () => content,
+      set(value: string) {
+        content = value
+        const smallest = Number(/minimum-scale=([\d.]+)/.exec(value)?.[1])
+        const atSmallest = Math.abs(view.scale - before) < 0.001
+        view.scale =
+          follows && atSmallest
+            ? smallest
+            : Math.max(Math.min(view.scale, 5), smallest)
+        before = smallest
+      }
+    })
+    document.head.append(meta)
+    const stop = holdZoom()
+    undo = [() => stop?.(), () => meta.remove(), () => supports.mockRestore()]
+    const zoomTo = (next: number) => {
+      view.scale = next
+      view.dispatchEvent(new Event('resize'))
+    }
+    const pinch = () => {
+      const event = new Event('gesturestart', { cancelable: true })
+      document.dispatchEvent(event)
+      return !event.defaultPrevented
+    }
+    return { view, meta, zoomTo, pinch }
+  }
+
+  afterEach(() => {
+    for (const step of undo) step()
+    undo = []
+    if (real) Object.defineProperty(globalThis, 'visualViewport', real)
+    else Reflect.deleteProperty(globalThis, 'visualViewport')
+  })
+
+  test('undoes the zoom that Safari remembers', () => {
+    const { view, meta } = safari(1.4294117)
+    expect(view.scale).toBe(1)
+    expect(meta.content).toBe(natural)
+  })
+
+  test('undoes the zoom that comes from folding the phone', () => {
+    const { view, zoomTo, pinch } = safari(1)
+    for (const scale of [1.0926, 1.22, 4.9]) {
+      zoomTo(scale)
+      expect(view.scale).toBe(1)
+    }
+    zoomTo(1)
+    expect(root.dataset).not.toHaveProperty('zoomed')
+    expect(pinch()).toBe(false)
+  })
+
+  test('lets people zoom out when Safari can’t', () => {
+    const { pinch, zoomTo } = safari(1.43, { follows: false })
+    expect(root.dataset).toHaveProperty('zoomed')
+    expect(pinch()).toBe(true)
+    zoomTo(1)
+    expect(root.dataset).not.toHaveProperty('zoomed')
+    expect(pinch()).toBe(false)
+  })
+
+  test('starts from a viewport that it knows how to change', async () => {
+    const page = await Bun.file(`${import.meta.dir}/../index.html`).text()
+    expect(page).toContain(natural)
   })
 })
 
