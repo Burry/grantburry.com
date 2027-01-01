@@ -26,3 +26,121 @@
     transform: translate(-330px, 0);
   }
 }
+
+/*
+ * A block of light with the same vanishing point as the scene. The front is
+ * ordinary HTML. Behind it are a top and a bottom that lie flat in perspective,
+ * and only the one facing the middle of the screen shows. Their angle follows
+ * the scroll position on the compositor, so they never trail the page.
+ */
+.slab {
+  --height: 5rem;
+  --eye: max(75vw, 75vh);
+  --depth: calc(var(--eye) * 0.16);
+  --light: 255 0 0;
+
+  position: relative;
+  isolation: isolate;
+  height: var(--height);
+  transition: scale 0.2s ease-out;
+  view-timeline: --slab block;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0;
+    height: var(--depth);
+    transform-origin: 50% 0;
+    background:
+      linear-gradient(
+        90deg,
+        rgb(var(--light)) 2px,
+        transparent 2px calc(100% - 2px),
+        rgb(var(--light)) calc(100% - 2px)
+      ),
+      linear-gradient(rgb(var(--light) / 80%), rgb(var(--light) / 25%) 60%);
+    mask: linear-gradient(#000, transparent);
+    transition: filter 0.2s;
+  }
+
+  &::before {
+    top: 0;
+    transform: translateY(-25vh) perspective(var(--eye)) translateY(25vh)
+      rotateX(-90deg);
+  }
+
+  &::after {
+    top: 100%;
+    visibility: hidden;
+  }
+
+  &:is(:hover, :focus-visible) {
+    scale: 1.03;
+  }
+
+  &:active {
+    scale: 0.985;
+  }
+
+  @supports (animation-timeline: view()) {
+    &::before,
+    &::after {
+      visibility: visible;
+      animation: slab-top linear both;
+      animation-timeline: --slab;
+    }
+
+    &::after {
+      animation-name: slab-bottom;
+    }
+  }
+
+  @media (forced-colors: active) {
+    border: 1px solid;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}
+
+@keyframes slab-top {
+  from {
+    transform: translateY(-50vh) perspective(var(--eye)) translateY(50vh)
+      rotateX(-90deg);
+  }
+
+  to {
+    transform: translateY(calc(50vh + var(--height))) perspective(var(--eye))
+      translateY(calc(-50vh - var(--height))) rotateX(-90deg);
+  }
+}
+
+@keyframes slab-bottom {
+  from {
+    transform: translateY(calc(-50vh - var(--height))) perspective(var(--eye))
+      translateY(calc(50vh + var(--height))) rotateX(-90deg);
+  }
+
+  to {
+    transform: translateY(50vh) perspective(var(--eye)) translateY(-50vh)
+      rotateX(-90deg);
+  }
+}
+
+/* One fixed angle, and no movement. */
+[data-motion='off'] .slab {
+  scale: none;
+  transition: none;
+
+  &::before {
+    animation: none;
+  }
+
+  &::after {
+    display: none;
+  }
+}

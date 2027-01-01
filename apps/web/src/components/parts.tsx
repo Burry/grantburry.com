@@ -23,7 +23,7 @@ export function Section({ id, title, children }: SectionProps) {
     <section id={id} aria-labelledby={`${id}-title`} className="pt-40 md:pt-64">
       <h2
         id={`${id}-title`}
-        className="display display-outline relative z-10 -mb-[0.16em] -ml-[0.04em] text-[clamp(4.5rem,2.5rem+10vw,11rem)] select-none"
+        className="display display-outline relative z-10 -mb-[0.16em] -ml-[0.04em] text-[clamp(4rem,2.2rem+9vw,10rem)] select-none"
       >
         {title}
       </h2>
@@ -32,11 +32,22 @@ export function Section({ id, title, children }: SectionProps) {
   )
 }
 
+/** A panel that turns white under the pointer, text and all. */
+export const PANEL =
+  'group bg-black/85 transition-colors duration-150 hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black'
+
+/** Quieter text that stays readable when its panel turns white. */
+export const QUIET =
+  'text-muted-foreground group-hover:text-black group-focus-visible:text-black'
+
+export const INLINE_LINK =
+  'decoration-primary hover:text-primary text-white underline decoration-2 underline-offset-4'
+
 export function Arrow() {
   return (
     <ArrowUpRightIcon
       aria-hidden="true"
-      className="text-muted-foreground group-hover:text-primary group-focus-visible:text-primary size-6 shrink-0 transition group-hover:translate-x-1 group-hover:-translate-y-1 motion-reduce:transform-none md:size-8"
+      className={`${QUIET} size-6 shrink-0 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1 motion-reduce:transform-none md:size-8`}
     />
   )
 }

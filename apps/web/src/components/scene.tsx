@@ -2,12 +2,17 @@ import { useEffect, useRef } from 'react'
 
 import { getSettings } from '@/lib/settings'
 import { on } from '@/lib/signals'
+import type { Canvases } from '@/scene/mount'
 import { playFallback } from '@/wordmark/fallback'
 
 const PATIENCE = 2500
 
+const canvas =
+  'gpu:opacity-100 pointer-events-none -z-10 w-full opacity-0 transition-opacity duration-300'
+
 export function Scene() {
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const grid = useRef<HTMLCanvasElement>(null)
+  const wordmark = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const root = document.documentElement
@@ -35,11 +40,11 @@ export function Scene() {
       if (!dispose && getSettings().motion) playFallback(gone.signal)
     })
 
-    async function start(element: HTMLCanvasElement) {
+    async function start(canvases: Canvases) {
       const force = new URLSearchParams(location.search).has('software')
       try {
         const { mountScene } = await import('@/scene/mount')
-        const end = await mountScene(element, { settled: !waiting, force })
+        const end = await mountScene(canvases, { settled: !waiting, force })
         if (!end) return fallBack()
         if (gone.signal.aborted) return end()
         dispose = end
@@ -52,7 +57,9 @@ export function Scene() {
         clearTimeout(timer)
       }
     }
-    if (canvas.current) void start(canvas.current)
+    if (grid.current && wordmark.current) {
+      void start({ grid: grid.current, wordmark: wordmark.current })
+    }
 
     return () => {
       gone.abort()
@@ -63,10 +70,12 @@ export function Scene() {
   }, [])
 
   return (
-    <canvas
-      ref={canvas}
-      aria-hidden="true"
-      className="gpu:opacity-100 pointer-events-none fixed inset-0 -z-10 size-full opacity-0 transition-opacity duration-300 print:hidden forced-colors:hidden"
-    />
+    <div aria-hidden="true" className="print:hidden forced-colors:hidden">
+      <canvas ref={grid} className={`${canvas} fixed inset-0 h-full`} />
+      <canvas
+        ref={wordmark}
+        className={`${canvas} absolute inset-x-0 top-0 lg:fixed`}
+      />
+    </div>
   )
 }

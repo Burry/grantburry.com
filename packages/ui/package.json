@@ -10,8 +10,8 @@
     "./hooks/*": "./src/hooks/*.ts"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^6.0.2",
     "@fontsource-variable/geist-mono": "^6.0.2",
+    "@fontsource/chakra-petch": "^6.0.3",
     "@phosphor-icons/react": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",

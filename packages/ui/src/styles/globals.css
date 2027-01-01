@@ -3,7 +3,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/geist';
+@import '@fontsource/chakra-petch/500.css';
+@import '@fontsource/chakra-petch/600.css';
 @import '@fontsource-variable/geist-mono';
 
 @custom-variant dark (&:is(.dark *));
@@ -11,8 +12,8 @@
 @source '../**/*.{ts,tsx}';
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-mono);
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -85,7 +86,8 @@
   }
 
   body {
-    @apply font-sans antialiased;
+    @apply font-mono antialiased;
+    font-variant-ligatures: none;
   }
 
   ::selection {
@@ -104,11 +106,12 @@
   }
 }
 
-/* Oversized, tight and medium weight. */
+/* Oversized, tight and angular. */
 @utility display {
-  font-weight: 450;
-  letter-spacing: -0.05em;
-  line-height: 0.98;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
   text-wrap: balance;
 }
 
@@ -121,6 +124,12 @@
     color: CanvasText;
     -webkit-text-stroke: 0;
   }
+}
+
+/* A soft shadow behind copy, so the grid can pass behind it. */
+@utility scrim {
+  background: rgb(0 0 0 / 85%);
+  box-shadow: 0 0 2.5rem 1.75rem rgb(0 0 0 / 85%);
 }
 
 /*

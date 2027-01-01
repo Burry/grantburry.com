@@ -1,36 +1,15 @@
-import {
-  draw,
-  effect,
-  type Frame,
-  type Gpu,
-  sampler,
-  type Surface,
-  type Target,
-  target
-} from 'vgpu'
+import { draw, type Frame, type Gpu, type Surface, type Target } from 'vgpu'
 
-import { createPyramidBloom } from './bloom/pyramid-bloom'
-import armorShader from './shaders/armor.wgsl'
-import backdropShader from './shaders/backdrop.wgsl'
-import presentShader from './shaders/present.wgsl'
-import {
-  type Eye,
-  MAX_SLABS,
-  packSlabs,
-  type Rect,
-  type Slab,
-  SLAB_FLOATS
-} from './slabs'
-
-export const QUIET_ZONES = 4
+import { BAR_FLOATS, MAX_BARS, type packBars } from './bars'
+import gridShader from './shaders/grid.wgsl'
+import ribbonShader from './shaders/ribbon.wgsl'
+import wordmarkShader from './shaders/wordmark.wgsl'
 
 export interface View {
   time: number
   width: number
   height: number
-  /** Device pixels per CSS pixel. */
-  density: number
-  eye: Eye
+  eye: { x: number; y: number; z: number }
   brightness: number
   pointer: { x: number; y: number; pull: number }
   energy: number
@@ -45,91 +24,118 @@ export interface View {
   }
   /** Brightest output, where 1 is SDR white. */
   peak: number
-  fade: number
-  slabs: readonly Slab[]
-  /** Screen rectangles of copy the grid should stay dark behind. */
-  quiet: readonly Rect[]
 }
 
-/** Everything between the numbers in `View` and pixels. Knows no DOM. */
-export function createScene(gpu: Gpu, size: readonly [number, number]) {
-  const samp = sampler(gpu, { magFilter: 'linear', minFilter: 'linear' })
-  const light = target(gpu, { size, format: 'rgba16float' })
-  const bloom = createPyramidBloom(gpu, { size, levels: 5, radius: 0.8 })
-  const slabs = gpu.gpu.createBuffer({
-    label: 'slabs',
-    size: MAX_SLABS * SLAB_FLOATS * 4,
+/** The part of the viewport a canvas shows, in CSS pixels. */
+export interface Crop {
+  x: number
+  y: number
+  width: number
+  height: number
+  /** Canvas pixels per CSS pixel. */
+  density: number
+}
+
+const WALLS = 4
+const WALL_SEGMENTS = 128
+const WALL_COLUMNS = 16
+const RIBBONS = 5
+const RIBBON_LEGS = 3
+const RIBBON_SEGMENTS = 24
+
+const stageOf = (view: View, crop: Crop) => ({
+  eye: [view.eye.x, view.eye.y, view.eye.z],
+  time: view.time,
+  view: [view.width, view.height],
+  origin: [crop.x, crop.y],
+  size: [crop.width, crop.height],
+  density: crop.density,
+  peak: view.peak,
+  pointer: [view.pointer.x, view.pointer.y],
+  pull: view.pointer.pull,
+  energy: view.energy,
+  travel: view.travel,
+  twist: view.twist,
+  pulseAge: view.pulse.age,
+  brightness: view.brightness,
+  pulse: [view.pulse.x, view.pulse.y, view.pulse.z],
+  pulseColor: view.pulse.color
+})
+
+/**
+ * Everything between the numbers in `View` and pixels. Knows no DOM. Each of
+ * the two drawings is one pass straight into its canvas.
+ */
+export function createScene(gpu: Gpu) {
+  const buffer = gpu.gpu.createBuffer({
+    label: 'bars',
+    size: MAX_BARS * BAR_FLOATS * 4,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
   })
-
-  const backdrop = effect(gpu, backdropShader)
-  const armor = draw(gpu, {
-    shader: armorShader,
-    geometry: { topology: 'triangle-strip', vertexCount: 4 },
+  const walls = draw(gpu, {
+    shader: gridShader,
+    vertices: WALLS * WALL_SEGMENTS * WALL_COLUMNS * 6
+  })
+  const ribbons = draw(gpu, {
+    shader: ribbonShader,
+    vertices: RIBBON_LEGS * RIBBON_SEGMENTS * 6,
+    // Once for the ribbon and once for its reflection.
+    instances: RIBBONS * 2,
+    blend: 'premultiplied'
+  })
+  const halo = draw(gpu, {
+    shader: wordmarkShader,
+    entry: { vertex: 'vs_halo', fragment: 'fs_halo' },
+    vertices: 6,
     blend: 'premultiplied',
-    set: { slabs }
+    depth: false,
+    set: { bars: buffer }
   })
-  const present = effect(gpu, presentShader, {
-    set: { scene: light, bloom: bloom.texture, samp }
+  const letters = draw(gpu, {
+    shader: wordmarkShader,
+    // A front and four sides. Nobody sees the back.
+    vertices: 30,
+    set: { bars: buffer }
   })
-
-  function setView(view: View) {
-    const stage = {
-      eye: [view.eye.x, view.eye.y, view.eye.z],
-      time: view.time,
-      view: [view.width, view.height],
-      density: view.density,
-      brightness: view.brightness,
-      pointer: [view.pointer.x, view.pointer.y],
-      pull: view.pointer.pull,
-      energy: view.energy,
-      travel: view.travel,
-      twist: view.twist,
-      pulseAge: view.pulse.age,
-      pad: 0,
-      pulse: [view.pulse.x, view.pulse.y, view.pulse.z],
-      pulseColor: view.pulse.color,
-      quiet: Array.from({ length: QUIET_ZONES }, (_, i) => {
-        const zone = view.quiet[i]
-        return zone ? [zone.x, zone.y, zone.width, zone.height] : [0, 0, 0, 0]
-      })
-    }
-    backdrop.set({ stage })
-    armor.set({ stage })
-    present.set({
-      present: {
-        peak: view.peak,
-        bloom: bloom.scale * 0.13,
-        time: view.time,
-        fade: view.fade
-      }
-    })
-  }
 
   return {
-    light,
-    async compile(output: Target | Surface) {
+    async compile(grid: Target | Surface, wordmark: Target | Surface) {
       await Promise.all([
-        backdrop.compile(light),
-        armor.compile(light),
-        present.compile(output)
+        walls.compile(grid),
+        ribbons.compile(grid),
+        halo.compile(wordmark),
+        letters.compile(wordmark)
       ])
     },
-    resize(next: readonly [number, number]) {
-      light.resize(next)
-      bloom.resize(next)
-      present.set({ bloom: bloom.texture })
-    },
-    render(frame: Frame, output: Target | Surface, view: View) {
-      const packed = packSlabs(view.slabs, view.eye)
-      gpu.gpu.queue.writeBuffer(slabs, 0, packed.data)
-      setView(view)
-      frame.pass({ target: light }, (pass) => {
-        pass.draw(backdrop)
-        if (packed.count) pass.draw(armor, { instances: packed.count })
+
+    /** The corridor. Opaque, and as large as the viewport. */
+    grid(frame: Frame, target: Target | Surface, view: View, density: number) {
+      const { width, height } = view
+      const stage = stageOf(view, { x: 0, y: 0, width, height, density })
+      walls.set({ stage })
+      ribbons.set({ stage })
+      frame.pass({ target }, (pass) => {
+        pass.draw(walls)
+        pass.draw(ribbons)
       })
-      bloom.encodeBloom(frame, light)
-      frame.pass({ target: output }, (pass) => pass.draw(present))
+    },
+
+    /** The letters, over a transparent background. */
+    wordmark(
+      frame: Frame,
+      target: Target | Surface,
+      view: View,
+      crop: Crop,
+      { data, count }: ReturnType<typeof packBars>
+    ) {
+      const stage = stageOf(view, crop)
+      gpu.gpu.queue.writeBuffer(buffer, 0, data)
+      halo.set({ stage })
+      letters.set({ stage })
+      frame.pass({ target, clear: [0, 0, 0, 0] }, (pass) => {
+        pass.draw(halo, { instances: count })
+        pass.draw(letters, { instances: count })
+      })
     }
   }
 }

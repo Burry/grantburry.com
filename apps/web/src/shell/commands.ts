@@ -57,8 +57,8 @@ export const COMMANDS: Record<string, Command> = {
     about: 'Where Grant works and has worked',
     run: () => ({
       lines: [
-        ...JOBS.map((job) => pad(job.name) + job.role),
-        ...PREVIOUS_JOBS.map((job) => pad(job.name) + 'Previously')
+        ...JOBS.map((job) => pad(job.name) + job.when),
+        ...PREVIOUS_JOBS.map((job) => pad(job.name) + job.when)
       ],
       effect: { type: 'go', id: 'work' }
     })

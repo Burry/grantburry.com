@@ -1,15 +1,16 @@
-import { frame, init, surface } from 'vgpu'
+import { frame, init, type Surface, surface } from 'vgpu'
 
 import { getSettings, onSettings } from '@/lib/settings'
 import { on } from '@/lib/signals'
 import { expand } from '@/wordmark/expand'
+import { LOGO_WIDTH } from '@/wordmark/letters'
 import { placeWordmark } from '@/wordmark/place'
 
-import { createScene, QUIET_ZONES } from './scene'
-import { elementSlab, letterSlabs, type Slab, type SlabKind } from './slabs'
+import { packBars, type Placement } from './bars'
+import { createScene } from './scene'
 
-const MAX_PIXELS = 3_000_000
-const MIN_DENSITY = 0.5
+/** Enough for a 4K display. Anything larger gets slightly fewer pixels. */
+const MAX_PIXELS = 9_000_000
 const SLOW_FRAME = 24
 const HDR_PEAK = 4
 const POWER_ON = 0.55
@@ -22,13 +23,18 @@ const damp = (from: number, to: number, rate: number, dt: number) =>
 export interface SceneOptions {
   /** Skip straight to the finished wordmark. */
   settled: boolean
-  /** Also run on software renderers, which draw about a frame a second. */
+  /** Also run on software renderers, which draw a few frames a second. */
   force: boolean
+}
+
+export interface Canvases {
+  grid: HTMLCanvasElement
+  wordmark: HTMLCanvasElement
 }
 
 /** Starts the scene, or returns nothing when this machine has no GPU for it. */
 export async function mountScene(
-  canvas: HTMLCanvasElement,
+  canvases: Canvases,
   { settled, force }: SceneOptions
 ) {
   const root = document.documentElement
@@ -36,47 +42,99 @@ export async function mountScene(
   if (!adapter || (adapter.info.isFallbackAdapter && !force)) return
 
   const gpu = await init({ powerPreference: 'high-performance' })
+  const scene = createScene(gpu)
   const bright = matchMedia('(dynamic-range: high)')
   const narrow = matchMedia('(max-width: 47.99rem)')
   const docks = matchMedia('(min-width: 64rem)')
-  const fit = () =>
-    Math.min(
-      devicePixelRatio,
-      2,
-      Math.sqrt(MAX_PIXELS / (innerWidth * innerHeight))
-    )
 
-  let density = force ? MIN_DENSITY : fit()
   let width = innerWidth
   let height = innerHeight
-  const pixels = () =>
+  let ratio = devicePixelRatio
+  let peak = 1
+  let density = 1
+  let strip = { top: 0, height: 1, density: 1 }
+  let grid: Surface | undefined
+  let wordmark: Surface | undefined
+  let drawn = ''
+
+  /** One canvas pixel per device pixel, until that is more than a 4K screen. */
+  const native = () => Math.min(ratio, Math.sqrt(MAX_PIXELS / (width * height)))
+
+  const size = (w: number, h: number, scale: number) =>
     [
-      Math.max(1, Math.round(width * density)),
-      Math.max(1, Math.round(height * density))
+      Math.max(1, Math.round(w * scale)),
+      Math.max(1, Math.round(h * scale))
     ] as const
 
-  const output = surface(gpu, canvas, {
-    format: 'rgba16float',
-    alphaMode: 'opaque',
-    autoResize: false,
-    size: pixels()
-  })
-  const scene = createScene(gpu, pixels())
+  function measure() {
+    width = innerWidth
+    height = innerHeight
+    ratio = devicePixelRatio
+    density = native()
+    const home = document
+      .querySelector('[data-wordmark], [data-logo]')
+      ?.getBoundingClientRect()
+    // Room under the letters for their depth and their glow.
+    const room = 40 + (home?.height ?? 0) * 0.9
+    strip = {
+      top: 0,
+      height: Math.ceil((home ? home.bottom + scrollY : 0) + room),
+      // Ordinary displays get four pixels for every one of their own.
+      density: ratio < 2 ? ratio * 2 : ratio
+    }
+    canvases.wordmark.style.height = `${strip.height}px`
+  }
 
-  let peak = 1
-  function configure() {
+  function resize() {
+    grid?.resize(size(width, height, density))
+    wordmark?.resize(size(width, strip.height, strip.density))
+    drawn = ''
+  }
+
+  function open() {
     const hdr = getSettings().hdr && bright.matches
     peak = hdr ? HDR_PEAK : 1
-    output.context.configure({
-      device: gpu.gpu,
-      format: 'rgba16float',
-      colorSpace: 'srgb',
+    grid?.dispose()
+    wordmark?.dispose()
+    // Half floats can go past white. Without HDR they only cost bandwidth.
+    const format = hdr
+      ? 'rgba16float'
+      : navigator.gpu.getPreferredCanvasFormat()
+    grid = surface(gpu, canvases.grid, {
+      format,
       alphaMode: 'opaque',
-      toneMapping: { mode: hdr ? 'extended' : 'standard' }
+      autoResize: false,
+      size: size(width, height, density)
     })
+    wordmark = surface(gpu, canvases.wordmark, {
+      format,
+      alphaMode: 'premultiplied',
+      autoResize: false,
+      size: size(width, strip.height, strip.density),
+      depth: true,
+      msaa: true
+    })
+    if (hdr) {
+      for (const { context, output } of [
+        { context: grid.context, output: 'opaque' },
+        { context: wordmark.context, output: 'premultiplied' }
+      ] as const) {
+        context.configure({
+          device: gpu.gpu,
+          format,
+          colorSpace: 'srgb',
+          alphaMode: output,
+          toneMapping: { mode: 'extended' }
+        })
+      }
+    }
+    drawn = ''
+    return { grid, wordmark }
   }
-  configure()
-  await scene.compile(output)
+
+  measure()
+  const first = open()
+  await scene.compile(first.grid, first.wordmark)
 
   let disposed = false
   let request = 0
@@ -89,89 +147,52 @@ export async function mountScene(
   const pointer = { x: width / 2, y: height / 2, pull: 0, seen: false }
   const eye = { x: width / 2, y: height / 2 }
   const pulse = { age: 99, color: [1, 1, 1] as [number, number, number] }
-  const activity = new WeakMap<Element, number>()
-
-  function resize() {
-    output.resize(pixels())
-    scene.resize(pixels())
-  }
 
   function trackSpeed(ms: number) {
     if (document.hidden || ms > 1000) return
     slow = damp(slow, ms, 2, ms / 1000)
     frames += 1
-    if (frames < 40 || slow < SLOW_FRAME || density <= MIN_DENSITY) return
-    density = Math.max(MIN_DENSITY, density * 0.8)
+    const floor = Math.min(1, native())
+    if (frames < 40 || slow < SLOW_FRAME || density <= floor) return
+    density = Math.max(floor, density * 0.8)
     frames = 0
-    resize()
+    grid?.resize(size(width, height, density))
   }
 
-  function wordmark(): Slab[] {
+  /** Where the letters are in the viewport, and how much is spelled out. */
+  function letters(): { place: Placement; progress: number } | undefined {
     const logo = document.querySelector('[data-logo]')?.getBoundingClientRect()
-    const solid = 1 - clamp(introTime / POWER_ON)
     if (logo) {
-      const scale = logo.width / 170
-      return letterSlabs(
-        expand(0, false),
-        { x: logo.x, y: logo.y, scale },
-        solid
-      )
+      const scale = logo.width / LOGO_WIDTH
+      return { place: { x: logo.x, y: logo.y, scale }, progress: 0 }
     }
-
     const box = document
       .querySelector('[data-wordmark]')
       ?.getBoundingClientRect()
-    if (!box) return []
-    const dock = docks.matches
-      ? document.querySelector('[data-dock]')?.getBoundingClientRect()
-      : undefined
+    if (!box) return
     const place = placeWordmark({
       home: { x: box.x, y: box.y + scrollY, width: box.width },
-      dock,
+      dock: docks.matches
+        ? document.querySelector('[data-dock]')?.getBoundingClientRect()
+        : undefined,
       stacked: narrow.matches,
       scroll: Math.max(0, scrollY),
       viewportHeight: height,
       grown: clamp((introTime - POWER_ON) / GROW)
     })
     root.dataset.docked = place.folded >= 1 ? 'yes' : 'no'
-    return letterSlabs(expand(place.progress, narrow.matches), place, solid)
-  }
-
-  function elements(dt: number): Slab[] {
-    const slabs: Slab[] = []
-    for (const element of document.querySelectorAll<HTMLElement>(
-      '[data-slab]'
-    )) {
-      const rect = element.getBoundingClientRect()
-      if (rect.bottom < -80 || rect.top > height + 80) continue
-      const hot = element.matches(':hover, :focus-visible') ? 1 : 0
-      const goal = element.matches(':active') ? hot * 0.35 : hot
-      const active = damp(activity.get(element) ?? 0, goal, 14, dt)
-      activity.set(element, active)
-      const kind = element.dataset.slab as SlabKind
-      if (kind === 'row' && active < 0.01) continue
-      slabs.push(elementSlab(kind, rect, active, time))
-    }
-    return slabs
-  }
-
-  function copy(): DOMRect[] {
-    return Array.from(document.querySelectorAll('[data-quiet]'), (element) =>
-      element.getBoundingClientRect()
-    )
-      .filter((rect) => rect.bottom > 0 && rect.top < height)
-      .slice(0, QUIET_ZONES)
+    return { place, progress: place.progress }
   }
 
   function draw(now: number) {
     request = 0
-    if (disposed) return
+    if (disposed || !grid || !wordmark) return
     const ms = now - last
     const { motion } = getSettings()
-    const dt = motion ? Math.min(ms / 1000, 0.05) : 10
+    const dt = Math.min(ms / 1000, 0.05)
     last = now
     if (motion) {
-      trackSpeed(ms)
+      if (!force) trackSpeed(ms)
       time += dt
       introTime += force ? Math.min(ms / 1000, 0.25) : dt
       pulse.age += dt
@@ -188,32 +209,48 @@ export async function mountScene(
     }
 
     const page = scrollY / height
-    const slabs = [...wordmark(), ...elements(dt)]
-    frame(gpu, (encoder) =>
-      scene.render(encoder, output, {
-        time: time + 12,
-        width,
-        height,
-        density,
-        eye: { ...eye, z: Math.max(width, height) * 0.75 },
-        brightness: 1 - 0.35 * clamp(page),
-        pointer,
-        energy,
-        travel: time * 26 + scrollY * 1.4,
-        twist: 0.26 * Math.sin(page * 1.15),
-        pulse: {
-          x: width / 2,
-          y: height,
-          z: 0,
-          age: pulse.age,
-          color: pulse.color
-        },
-        peak,
-        fade: 1,
-        slabs,
-        quiet: copy()
-      })
+    const view = {
+      time: time + 12,
+      width,
+      height,
+      eye: { ...eye, z: Math.max(width, height) * 0.75 },
+      brightness: 1 - 0.35 * clamp(page),
+      pointer,
+      energy,
+      travel: time * 26 + scrollY * 1.4,
+      twist: 0.26 * Math.sin(page * 1.15),
+      pulse: { x: width / 2, y: height, z: 0, ...pulse },
+      peak
+    }
+
+    // On small screens the letters scroll with the page, and so does their
+    // canvas, which keeps the two together whatever the frame rate.
+    const top = docks.matches ? 0 : -scrollY
+    const spelled = letters()
+    const gone = top + strip.height < 0
+    const flat = 1 - clamp(introTime / POWER_ON)
+    const state = JSON.stringify(
+      [spelled, flat, top, eye.x, eye.y],
+      (_, value: unknown) =>
+        typeof value === 'number' ? Math.round(value * 1000) / 1000 : value
     )
+    const moved = state !== drawn && !gone
+    if (moved) drawn = state
+
+    const targets = { grid, wordmark }
+    frame(gpu, (encoder) => {
+      scene.grid(encoder, targets.grid, view, density)
+      if (!moved) return
+      const bars = spelled
+        ? packBars(
+            expand(spelled.progress, narrow.matches),
+            spelled.place,
+            flat
+          )
+        : packBars([], { x: 0, y: 0, scale: 1 })
+      const crop = { x: 0, y: top, width, ...strip }
+      scene.wordmark(encoder, targets.wordmark, view, crop, bars)
+    })
     root.dataset.gpu = 'on'
     if (motion) invalidate()
   }
@@ -224,17 +261,12 @@ export async function mountScene(
 
   const events = new AbortController()
   const { signal } = events
-  window.addEventListener(
-    'resize',
-    () => {
-      width = innerWidth
-      height = innerHeight
-      density = Math.min(density, fit())
-      resize()
-      invalidate()
-    },
-    { signal }
-  )
+  const relayout = () => {
+    measure()
+    resize()
+    invalidate()
+  }
+  window.addEventListener('resize', relayout, { signal })
   window.addEventListener('scroll', invalidate, { signal, passive: true })
   window.addEventListener(
     'pointermove',
@@ -255,20 +287,18 @@ export async function mountScene(
     },
     { signal }
   )
-  for (const type of ['focusin', 'focusout', 'pointerdown', 'pointerup']) {
-    window.addEventListener(type, invalidate, { signal })
+  const reopen = () => {
+    open()
+    last = performance.now()
+    invalidate()
   }
-  bright.addEventListener('change', configure, { signal })
+  bright.addEventListener('change', reopen, { signal })
 
   const stops = [
-    onSettings(() => {
-      configure()
-      last = performance.now()
-      invalidate()
-    }),
+    onSettings(reopen),
     on('pulse', ({ color }) => {
       pulse.age = 0
-      pulse.color = color === 'red' ? [2.4, 0, 0] : [1, 1, 1]
+      pulse.color = color === 'red' ? [1, 0, 0] : [1, 1, 1]
       invalidate()
     }),
     on('key', () => {
@@ -288,7 +318,8 @@ export async function mountScene(
     cancelAnimationFrame(request)
     for (const stop of stops) stop()
     delete root.dataset.gpu
-    output.dispose()
+    grid?.dispose()
+    wordmark?.dispose()
     gpu.dispose()
   }
   void gpu.lost.then(({ reason, message }) => {

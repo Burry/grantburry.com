@@ -7,7 +7,7 @@ import { emit } from '@/lib/signals'
 import { Section } from './parts'
 
 const action =
-  'flex h-20 grow items-center justify-center px-6 text-xl font-medium'
+  'flex h-20 grow items-center justify-center px-6 font-heading text-xl font-semibold tracking-tight transition-colors duration-150'
 
 export function PublicKey() {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -27,24 +27,16 @@ export function PublicKey() {
   return (
     <Section id="key" title="PGP key">
       <div className="grid border lg:grid-cols-[1fr_1.15fr]">
-        <div className="flex flex-col justify-between gap-14 p-6 md:p-10">
-          <p
-            data-quiet
-            className="max-w-[24ch] text-2xl/snug text-balance md:text-3xl/snug"
-          >
+        <div className="flex flex-col justify-between gap-24 bg-black/85 p-6 pt-14 md:p-10 md:pt-20">
+          <p className="display max-w-[20ch] text-3xl md:text-4xl">
             I have no real use for a PGP key, but they look cool.
           </p>
-          <div
-            aria-hidden="true"
-            data-slab="disc"
-            className="gpu:border-transparent gpu:shadow-none mx-auto aspect-square w-full max-w-96 rounded-full border-[1.5rem] border-white shadow-[inset_0_0_0_0.5rem_#000,inset_0_0_0_0.75rem_#f00]"
-          />
-          <div data-quiet>
-            <p className="text-muted-foreground font-mono text-sm">
-              Fingerprint
-            </p>
-            <p className="mt-2 font-mono text-base break-words">
-              {PGP_FINGERPRINT.match(/.{4}/g)?.join(' ')}
+          <div>
+            <p className="text-muted-foreground text-sm">Fingerprint</p>
+            <p className="display mt-4 grid w-fit grid-cols-5 gap-x-[0.6em] gap-y-2 text-[clamp(1.1rem,0.45rem+3vw,2.25rem)] tracking-normal lg:text-[clamp(1.1rem,0.2rem+1.5vw,2.25rem)]">
+              {PGP_FINGERPRINT.match(/.{4}/g)?.map((group, index) => (
+                <span key={group + index}>{group} </span>
+              ))}
             </p>
           </div>
         </div>
@@ -59,8 +51,7 @@ export function PublicKey() {
           <div className="flex flex-col sm:flex-row">
             <Button
               onClick={copy}
-              data-slab="white"
-              className={`${action} bg-white text-black`}
+              className={`${action} hover:bg-primary bg-white text-black`}
             >
               {
                 { idle: 'Copy key', copied: 'Copied', failed: 'Copy failed' }[
@@ -71,8 +62,7 @@ export function PublicKey() {
             <a
               href="/key.asc"
               download="grantburry.asc"
-              data-slab="row"
-              className={`${action} hover:text-primary border-t sm:border-l`}
+              className={`${action} border-t hover:bg-white hover:text-black sm:border-l`}
             >
               Download key.asc
             </a>

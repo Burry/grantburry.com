@@ -32,12 +32,12 @@ Run `bun run verify` and `bun run build` before pushing.
 
 | Path                          | What is there                                                                     |
 | ----------------------------- | --------------------------------------------------------------------------------- |
-| `apps/web/src/content/`       | All copy, links and the PGP key. Change words here first.                         |
+| `apps/web/src/content/`       | All copy, links, company logos and the PGP key. Change words here first.          |
 | `apps/web/src/wordmark/`      | The letters and the timeline that grows gb into grant burry. Plain geometry.      |
 | `apps/web/src/scene/scene.ts` | Turns a `View` (numbers only) into a frame. Knows nothing about the DOM.          |
 | `apps/web/src/scene/mount.ts` | Connects the scene to the page: scroll, pointer, settings, HDR, adaptive density. |
-| `apps/web/src/scene/slabs.ts` | Describes the armour panels and packs them for the GPU.                           |
-| `apps/web/src/scene/shaders/` | `grid` (corridor and ribbons), `backdrop`, `armor`, `present`, shared `stage`.    |
+| `apps/web/src/scene/bars.ts`  | Packs the blocks of the letters for the GPU.                                      |
+| `apps/web/src/scene/shaders/` | `grid` (the corridor), `ribbon`, `wordmark` and the shared `stage`.               |
 | `apps/web/src/shell/`         | The terminal. `commands.ts` is pure and returns effects for `terminal.tsx`.       |
 | `apps/web/worker/sw.ts`       | The service worker, in its own TypeScript project.                                |
 | `packages/ui/src/styles/`     | Theme tokens and shared utilities.                                                |
@@ -46,17 +46,27 @@ Run `bun run verify` and `bun run build` before pushing.
 ## Design rules
 
 - Dark only. Black is `#000`, white is `#fff`, and the one accent is pure red, `#f00`. Text on red is black, which is the only choice with enough contrast.
-- The look is Tron Legacy and Ares: satin black armour, inset light strips, red seams, polished black panels, light ribbons. No glass, no haze, no falling glyphs.
+- The theme is Tron, without copying its props. That means a dark polished grid, lines of light, and solid white or red faces that light their own sides. No glass, no haze, no identity discs, no black bevels around lit faces.
+- Chakra Petch for headings and controls, Geist Mono for everything else.
 - Square corners, hairline borders, large tight headlines.
-- Keep jokes to the copy that already has them.
+- Write in full, flowing sentences. Don't give Grant a job title. Keep jokes to a few places.
+- Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title.
 
 ## How the scene and the page fit together
 
 - The page works without the scene. It is real HTML, and the flat SVG wordmark plays the same intro from `expand()`.
 - When the scene starts, it sets `data-gpu="on"` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
-- `data-slab="white|red|row|disc"` puts an armour panel under an element. White and red elements keep their CSS face, so their colour and text never depend on the GPU.
-- `data-quiet` dims the grid behind copy. At most four visible elements get it, in document order.
-- Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws about a frame a second.
+- There are two canvases. The corridor fills the viewport and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
+- Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.
+- The hero buttons are therefore CSS. `.slab` adds a top and a bottom in real perspective, with the same eye distance as the scene, and a view timeline turns them with the scroll position.
+- `scrim` puts a soft shadow behind copy that sits straight on the grid. Use it on a block, not on inline text.
+- Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws a few frames a second.
+
+### Keeping edges smooth
+
+- Both canvases use the full device pixel ratio. The corridor may drop to one pixel per CSS pixel if the GPU can't keep up, but never below.
+- Grid lines are box filtered by the size of a pixel, taken from screen derivatives. Cap a light at the brightest value the display can show before filtering it, or its edges turn jagged.
+- The walls twist, so they need segments in both directions. Wide quads fold along their diagonals and make the lines zigzag.
 
 ## HDR
 
@@ -80,7 +90,7 @@ Run `bun run verify` and `bun run build` before pushing.
 
 - Imported modules may export functions, structs and constants, but not bindings.
 - `from` and `cast` are reserved words. Flat varyings need `@interpolate(flat, either)`.
-- Vertex shaders cannot read storage buffers in compatibility mode, so slabs live in a uniform buffer. `MAX_SLABS` and `SLAB_FLOATS` must match `armor.wgsl`.
+- Vertex shaders cannot read storage buffers in compatibility mode, so the blocks of the letters live in a uniform buffer. `MAX_BARS` and `BAR_FLOATS` must match `wordmark.wgsl`, and the segment counts in `scene.ts` must match `grid.wgsl` and `ribbon.wgsl`.
 
 ## Skills
 

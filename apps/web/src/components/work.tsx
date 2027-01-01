@@ -1,9 +1,46 @@
-import { JOBS, PREVIOUS_JOBS, SITE } from '@/content/site'
+import { ARTICLE, JOBS, PREVIOUS_JOBS, SITE } from '@/content/site'
 
-import { Arrow, External, Section } from './parts'
+import { CompanyLogo } from './company-logo'
+import { Arrow, External, INLINE_LINK, PANEL, QUIET, Section } from './parts'
 
-const row =
-  'group relative bg-black/75 transition-colors hover:bg-transparent focus-visible:bg-transparent max-lg:hover:bg-black'
+function Article() {
+  return (
+    <External
+      href={ARTICLE.href}
+      className={`${PANEL} grid gap-x-12 gap-y-10 border-t px-6 py-8 md:px-10 md:py-10 xl:grid-cols-[1.15fr_1fr]`}
+    >
+      <span className="flex flex-col gap-4">
+        <span className="display flex items-start justify-between gap-6 text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)]">
+          {ARTICLE.title}
+          <span className="xl:hidden">
+            <Arrow />
+          </span>
+        </span>
+        <span className={`${QUIET} max-w-[62ch] leading-relaxed text-pretty`}>
+          {ARTICLE.detail}
+        </span>
+      </span>
+      <span className="flex items-start justify-between gap-6">
+        <span className="flex flex-col gap-4">
+          {ARTICLE.results.map(([value, label]) => (
+            <span
+              key={value}
+              className="grid items-baseline gap-x-6 sm:grid-cols-[9.5rem_1fr]"
+            >
+              <span className="display text-3xl whitespace-nowrap">
+                {value}
+              </span>
+              <span className={`${QUIET} text-sm`}>{label}</span>
+            </span>
+          ))}
+        </span>
+        <span className="hidden xl:block">
+          <Arrow />
+        </span>
+      </span>
+    </External>
+  )
+}
 
 export function Work() {
   return (
@@ -13,56 +50,57 @@ export function Work() {
           <li key={job.name} className="border-b last:border-b-0">
             <External
               href={job.href}
-              data-slab="row"
-              className={`${row} grid items-end gap-x-10 gap-y-6 px-6 pt-16 pb-8 md:grid-cols-[1.3fr_1fr] md:px-10 md:pt-24 md:pb-10`}
+              className={`${PANEL} grid items-end gap-x-12 gap-y-10 px-6 pt-20 pb-8 md:px-10 md:pt-28 md:pb-10 xl:grid-cols-[1.15fr_1fr]`}
             >
-              <span className="display text-[clamp(3rem,1.5rem+6vw,7rem)]">
-                {job.name}
-              </span>
+              <CompanyLogo
+                name={job.name}
+                className="text-[clamp(3.5rem,2rem+5vw,6.5rem)]"
+              />
               <span className="flex items-end justify-between gap-6">
-                <span className="max-w-[34ch] text-lg/snug text-pretty md:text-xl/snug">
-                  <span className="text-muted-foreground mb-2 block font-mono text-sm">
-                    {job.role}
+                <span className="max-w-[62ch] leading-relaxed text-pretty">
+                  <span className={`${QUIET} mb-2 block text-sm`}>
+                    {job.when}
                   </span>
                   {job.detail}
                 </span>
                 <Arrow />
               </span>
             </External>
+            {job.name === 'Evolve' && <Article />}
           </li>
         ))}
       </ul>
 
-      <h3
-        data-quiet
-        className="text-muted-foreground mt-20 mb-6 text-2xl md:text-3xl"
-      >
-        Before that, software roles at
-      </h3>
-      <ul className="grid border md:grid-cols-3">
+      <h3 className="display mt-20 mb-6 text-3xl md:text-4xl">Before that</h3>
+      <ul className="grid gap-px border bg-white/20 md:grid-cols-2">
         {PREVIOUS_JOBS.map((job) => (
-          <li
-            key={job.name}
-            className="border-b last:border-b-0 md:border-r md:border-b-0 md:last:border-r-0"
-          >
+          <li key={job.name} className="bg-black">
             <External
               href={job.href}
-              data-slab="row"
-              className={`${row} flex items-end justify-between gap-4 px-6 pt-16 pb-6 md:h-56 md:px-8`}
+              className={`${PANEL} flex h-full flex-col justify-between gap-16 px-6 pt-10 pb-8 md:px-10`}
             >
-              <span className="display text-[clamp(2rem,1.2rem+1.8vw,3.25rem)]">
-                {job.name}
+              <span className="flex items-start justify-between gap-6">
+                <CompanyLogo
+                  name={job.name}
+                  className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
+                />
+                <Arrow />
               </span>
-              <Arrow />
+              <span className="max-w-[54ch] leading-relaxed text-pretty">
+                <span className={`${QUIET} mb-2 block text-sm`}>
+                  {job.when}
+                </span>
+                {job.detail}
+              </span>
             </External>
           </li>
         ))}
       </ul>
-      <p data-quiet className="text-muted-foreground mt-6 text-lg">
-        This site and a few other projects are{' '}
+      <p className="scrim text-muted-foreground mt-8 w-fit">
+        This site and the rest of my open source work are{' '}
         <External
           href={SITE.source.replace('/grantburry.com', '')}
-          className="decoration-primary hover:text-primary text-white underline decoration-2 underline-offset-4"
+          className={INLINE_LINK}
         >
           on GitHub
         </External>

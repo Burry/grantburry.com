@@ -1,0 +1,37 @@
+import { type LogoName, LOGOS } from '@/content/logos'
+
+// Heights in em that make marks of different shapes look the same size.
+const HEIGHT: Record<LogoName, number> = {
+  Evolve: 1,
+  Me4U: 0.72,
+  Fireblocks: 0.86,
+  BigSpring: 0.86,
+  VMware: 0.66,
+  Pallet: 1.15
+}
+
+export function CompanyLogo({
+  name,
+  className
+}: {
+  name: LogoName
+  className?: string
+}) {
+  const { width, paths } = LOGOS[name]
+  return (
+    <span className={`flex h-[1.15em] items-center ${className ?? ''}`}>
+      <svg
+        role="img"
+        aria-label={name}
+        viewBox={`0 0 ${width} 100`}
+        className="max-w-full fill-current"
+        style={{ height: `${HEIGHT[name]}em` }}
+      >
+        <title>{name}</title>
+        {paths.map((path) => (
+          <path key={path} d={path} />
+        ))}
+      </svg>
+    </span>
+  )
+}

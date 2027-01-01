@@ -1,4 +1,4 @@
-import { LINE_WIDTH, WORD_WIDTH } from './letters'
+import { LINE_WIDTH, LOGO_WIDTH, WORD_WIDTH } from './letters'
 
 interface Input {
   /** Where the wordmark sits in the page, in CSS pixels. */
@@ -12,7 +12,6 @@ interface Input {
   grown: number
 }
 
-const LOGO_WIDTH = 170
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const smooth = (t: number) => t * t * (3 - 2 * t)

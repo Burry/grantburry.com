@@ -1,4 +1,5 @@
 export const STROKE = 20
+export const LOGO_WIDTH = 170
 export const WORD_WIDTH = 380
 export const LINE_WIDTH = 800
 export const GLYPH_HEIGHT = 100

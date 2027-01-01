@@ -1,7 +1,9 @@
+import { Agents } from '@/components/agents'
 import { Dock } from '@/components/dock'
 import { Hero } from '@/components/hero'
 import { Links } from '@/components/links'
-import { External } from '@/components/parts'
+import { External, INLINE_LINK } from '@/components/parts'
+import { Projects } from '@/components/projects'
 import { PublicKey } from '@/components/public-key'
 import { Scene } from '@/components/scene'
 import { Work } from '@/components/work'
@@ -30,22 +32,18 @@ function Home() {
       <Hero />
       <main className="px-5 md:px-10 lg:pl-66">
         <Work />
+        <Agents />
+        <Projects />
         <Links />
         <PublicKey />
       </main>
       <footer className="px-5 pt-40 pb-40 md:px-10 md:pt-64 lg:pl-66">
-        <p
-          data-quiet
-          className="display max-w-[17ch] text-[clamp(2.25rem,1.4rem+3.4vw,4.75rem)]"
-        >
+        <p className="display max-w-[22ch] text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)]">
           In my free time I let AI write code I don’t understand and ship it
           straight to prod.
         </p>
-        <p data-quiet className="text-muted-foreground mt-8 text-lg">
-          <External
-            href={SITE.source}
-            className="decoration-primary hover:text-primary text-white underline decoration-2 underline-offset-4"
-          >
+        <p className="mt-10">
+          <External href={SITE.source} className={`${INLINE_LINK} scrim`}>
             Here is the code
           </External>
         </p>
@@ -61,13 +59,10 @@ function NotFound() {
         <Logo className="gpu:opacity-0 w-full" />
       </a>
       <div className="lg:pl-56">
-        <h1 data-quiet className="display text-[clamp(3rem,1.6rem+5.6vw,7rem)]">
+        <h1 className="display relative z-10 text-[clamp(3rem,1.6rem+5.6vw,7rem)]">
           This page isn’t a thing.
         </h1>
-        <p
-          data-quiet
-          className="mt-10 max-w-[44ch] text-xl/snug text-pretty md:text-2xl/snug"
-        >
+        <p className="scrim mt-10 max-w-[52ch] text-base/relaxed text-pretty md:text-lg/relaxed">
           You clicked on a bad link or fat-fingered your keyboard. Please
           consider the life choices that brought you here and then don’t do them
           again.

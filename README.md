@@ -30,4 +30,4 @@ Then open [localhost:3000](http://localhost:3000).
 
 ## License
 
-[MIT](LICENSE). The bloom in `apps/web/src/scene/bloom` is from Vercel and has its own license.
+[MIT](LICENSE). The company logos belong to their owners.

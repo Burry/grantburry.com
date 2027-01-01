@@ -121,10 +121,12 @@ export function prerender(): Plugin {
       }
     }),
 
-    // The headline is on screen before the stylesheet asks for its font.
+    // The headline is on screen before the stylesheet asks for its fonts.
     transformIndexHtml(_html, { bundle }) {
       return Object.keys(bundle ?? {})
-        .filter((file) => /\/geist-latin-wght-normal/.test(file))
+        .filter((file) =>
+          /\/(chakra-petch-latin-600|geist-mono-latin-wght)-normal/.test(file)
+        )
         .map((file) => ({
           tag: 'link',
           attrs: {
@@ -148,7 +150,9 @@ export function prerender(): Plugin {
     configurePreviewServer(server) {
       const { root, build } = server.config
       return () => {
-        server.middlewares.use((_request, response, next) => {
+        server.middlewares.use((request, response, next) => {
+          // Vite has already turned / into /index.html, and serves it next.
+          if (request.url?.startsWith('/index.html')) return next()
           Bun.file(join(root, build.outDir, '404.html'))
             .text()
             .then((html) => send(response, 404, html), next)

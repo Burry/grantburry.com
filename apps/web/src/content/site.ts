@@ -1,38 +1,140 @@
+import type { LogoName } from './logos'
+
 export const SITE = {
   name: 'Grant Burry',
   url: 'https://grantburry.com',
-  description: 'I make things with computers, and sometimes they work.',
+  description: 'I build products, agentic systems, and other liabilities.',
   source: 'https://github.com/Burry/grantburry.com'
 }
 
+export const RESUME = 'https://burry.link/resume'
+
 export interface Job {
-  name: string
+  name: LogoName
   href: string
-  role: string
-  detail?: string
+  when: string
+  detail: string
 }
 
-export const JOBS: readonly Job[] = [
+export const JOBS = [
   {
     name: 'Evolve',
     href: 'https://evolve.com',
-    role: 'Now',
+    when: 'Since 2024',
     detail:
-      'Helping build software that makes vacation rentals easy for everyone.'
+      'I build the platform Evolve’s internal AI agents run on, with the tools, memory, evals, and tracing it takes to trust one with real work. I also rebuilt the acquisition funnel and the onboarding flow behind it, which together added about $8.5M in annualized booking revenue.'
   },
   {
     name: 'Me4U',
-    href: 'https://app.me4u.ai/home/me4u_grant',
-    role: 'Co-founder',
+    href: 'https://me4u.ai',
+    when: 'Co-founder, 2023 to 2024',
     detail:
-      'Using AI to build meaningful connections between creators and their fans.'
+      'I co-founded an AI platform for creators and led its engineering through pre-seed, which meant multimodal chat with a memory, voices that could talk back, and billing for the thousands of people who showed up.'
   }
-]
+] as const satisfies readonly Job[]
 
-export const PREVIOUS_JOBS: readonly Job[] = [
-  { name: 'Fireblocks', href: 'https://fireblocks.com', role: 'Software' },
-  { name: 'BigSpring', href: 'https://www.bigspring.io', role: 'Software' },
-  { name: 'VMware', href: 'https://www.vmware.com', role: 'Software' }
+/** The write-up that sits under Evolve. */
+export const ARTICLE = {
+  title: 'How a hackathon rebuilt Evolve’s front door',
+  href: 'https://burry.blog',
+  detail:
+    'Evolve’s RFI (request for information) flow is the top of its acquisition funnel, where visitors turn into leads. I wrote about rebuilding it at a hackathon and then spending a year on experimentation, Web Vitals, and reliability to raise the lead conversion rate.',
+  results: [
+    ['+250 bps', 'cumulative lift in leads'],
+    ['20%', 'peak conversion rate, a two-year record'],
+    ['+$3M', 'annualized booking revenue']
+  ]
+} as const
+
+export const PREVIOUS_JOBS = [
+  {
+    name: 'Fireblocks',
+    href: 'https://www.fireblocks.com',
+    when: '2022 to 2023',
+    detail:
+      'Custody integrations for institutions, and an airgapped key recovery system that secures billions of dollars in digital assets.'
+  },
+  {
+    name: 'BigSpring',
+    // BigSpring is called Reps now, and its old domain no longer answers.
+    href: 'https://reps.ai',
+    when: '2021 to 2022',
+    detail:
+      'A work-readiness platform for customers like Google, Uber, and AXA, from video streaming to the CMS behind it.'
+  },
+  {
+    name: 'VMware',
+    href: 'https://www.vmware.com',
+    when: '2017 to 2021',
+    detail:
+      'The partner program’s web apps, and integrations with Slack, Intercom, and Salesforce that sped up frontline support.'
+  },
+  {
+    name: 'Pallet',
+    href: 'https://pallet.click',
+    when: 'Co-founder, 2018 to 2020',
+    detail:
+      'Pallet was a procurement marketplace for construction that I co-founded in college, and there is a patent application to show for it.'
+  }
+] as const satisfies readonly Job[]
+
+export const PROCESS = [
+  {
+    name: 'Vibe',
+    detail:
+      'The first version of almost everything I make starts as a prompt, because a working prototype settles an argument faster than a document ever has.'
+  },
+  {
+    name: 'Swarm',
+    detail:
+      'When an idea holds up, I hand it to a swarm of agents that plan, build, and review each other’s work in parallel while I do my best impression of a supervisor.'
+  },
+  {
+    name: 'Ship',
+    detail:
+      'Evals, traces, and real users decide what survives. When that goes well it goes quickly, like the booking calendar sync that went from idea to production in one week and now serves thousands of homeowners.'
+  }
+] as const
+
+export const TOOLS = [
+  'Claude',
+  'Codex',
+  'MCP',
+  'AI SDK',
+  'Mastra',
+  'RAG',
+  'Evals',
+  'LLM tracing',
+  'A/B testing',
+  'TypeScript',
+  'Next.js',
+  'Bun'
+] as const
+
+export interface Project {
+  name: string
+  href?: string
+  detail: string
+}
+
+export const PROJECTS: readonly Project[] = [
+  {
+    name: 'BRRR.money',
+    href: 'https://brrr.money',
+    detail:
+      'An experimental trading system run by agents, which grew out of a viral novelty site that more than a million people visited for some reason.'
+  },
+  {
+    name: 'Panic Button',
+    detail:
+      'An obnoxious alerting system that reports urgent problems through the speakers, the lights, the HVAC, and the telephone.'
+  },
+  {
+    name: 'homebridge-smartrent',
+    href: 'https://github.com/Burry/homebridge-smartrent',
+    detail:
+      'A plugin that connects the locks, switches, and sensors in SmartRent apartments to Apple HomeKit.'
+  }
 ]
 
 export const LINKS = [
@@ -67,6 +169,12 @@ export const LINKS = [
     href: 'https://cash.app/$grant'
   },
   {
+    id: 'resume',
+    name: 'Résumé',
+    handle: 'burry.link/resume',
+    href: RESUME
+  },
+  {
     id: 'fbi',
     name: 'Arrest me',
     handle: 'tips.fbi.gov',
@@ -77,8 +185,10 @@ export const LINKS = [
 export type LinkId = (typeof LINKS)[number]['id']
 
 export const DESCRIPTORS = [
+  'Middle manager of agents',
   'Datacenter arsonist',
-  'Spaghetti programmer',
+  'Spaghetti prompter',
+  'Reluctant human in the loop',
   'Middle school science fair winner',
   'Involuntary IT specialist',
   'Proud cube-earther',

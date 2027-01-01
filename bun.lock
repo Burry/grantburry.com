@@ -42,8 +42,8 @@
       "name": "@workspace/ui",
       "version": "0.0.0",
       "dependencies": {
-        "@fontsource-variable/geist": "^6.0.2",
         "@fontsource-variable/geist-mono": "^6.0.2",
+        "@fontsource/chakra-petch": "^6.0.3",
         "@phosphor-icons/react": "catalog:",
         "@ui-sdk/core": "catalog:",
         "@ui-sdk/react": "catalog:",
@@ -145,9 +145,9 @@
 
     "@dotenvx/primitives": ["@dotenvx/primitives@0.8.0", "", {}, "sha512-VYJy0uhFm9zTJ1TxBaW/pA8bjbOM/OttaNMwZ1RHG4JKyRG7DhSdiqD1ipQoAyoD22olUtxbP78W9xY3Wd11bg=="],
 
-    "@fontsource-variable/geist": ["@fontsource-variable/geist@6.0.2", "", {}, "sha512-3yIXCMJPy8zaLUpfw8CryHR5iM+QsVJ56BkYwpU603p3d/9m8IigayEo14uWswYzgs13+pZ3Z22BHyWCj/AdXA=="],
-
     "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.2", "", {}, "sha512-RP9ishAvx0A6oybL9Xw+r/BmeQH7uxGfstap9KNO9UkXc4Ces+yRRoO8vW+GgFl3juKSOE0rqUGarwi07ymJPw=="],
+
+    "@fontsource/chakra-petch": ["@fontsource/chakra-petch@6.0.3", "", {}, "sha512-UIvy/Cs++o5UO6sWdx2iOHEZDOMUpEbUr0VniEKRl+nZcd0hzxpuaVZ19XUWuYnM5eE1owCY6qVzyAvlrg98CA=="],
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.15", "", {}, "sha512-k5L4bTNYePBv0vodIwXOLYyhJRHKI+V0imNgqVNZSAPf7m7Lsrt+4LwmiPAUAkFeNl/d5/V9c59S/IPSreedNg=="],
 

@@ -6,8 +6,9 @@ import { Terminal } from '@/shell/terminal'
 
 const PAGES = [
   ['#work', 'Work'],
-  ['#links', 'Links'],
-  ['#key', 'Key']
+  ['#agents', 'Agents'],
+  ['#projects', 'Projects'],
+  ['#links', 'Links']
 ] as const
 
 const toggle =
@@ -25,7 +26,7 @@ export function Dock({ home = '' }: { home?: string }) {
             <li key={href} className="border-l">
               <a
                 href={home + href}
-                className="text-muted-foreground grid h-full place-items-center px-6 text-sm hover:bg-white hover:text-black"
+                className="text-muted-foreground grid h-full place-items-center px-5 text-sm hover:bg-white hover:text-black"
               >
                 {label}
               </a>
