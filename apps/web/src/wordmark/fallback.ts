@@ -1,11 +1,12 @@
 import { expand } from './expand'
+import { STACKED } from './letters'
 
 const SECONDS = 1.9
 
 /** Plays the intro on the flat wordmark, for machines without the scene. */
 export function playFallback(signal: AbortSignal) {
   const root = document.documentElement
-  const stacked = matchMedia('(max-width: 47.99rem)').matches
+  const stacked = matchMedia(STACKED).matches
   const paths = new Map(
     Array.from(
       document.querySelectorAll<SVGPathElement>('[data-letter]'),

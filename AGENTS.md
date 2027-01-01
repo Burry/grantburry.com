@@ -79,6 +79,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Safari on iOS lays its controls over the page, and on an iPhone Duo they take a strip down the side of the outer screen. The strip reports no inset, ignores `viewport-fit=cover` and cuts off anything fixed. It only shows a page that is wider than the viewport.
 - So on Safari 26.4 and later, `lib/viewport.ts` measures how far the screen goes past the page and sets `data-reach`, and `data-rail` when there is a strip. The corridor then moves into the page, as wide as the screen, and a scroll timeline keeps it in place. Everywhere else it is fixed.
 - Safari fills the area past a fixed bar with the colour of that bar. The open prompt relies on that. When it is folded, its wrapper is hidden so that Safari skips it, and below 48rem it starts folded.
+- Phones on their side are short, so the wordmark goes on one line there. `STACKED` in `letters.ts` and the `line` variant in `app.css` are opposites and must stay that way.
 - iOS zooms in on fields with text under 16px. Fields may only be smaller for `pointer-fine`.
 - There is no Safari here to test with. `viewport.test.ts` checks the sizes that WebKit published, and Chromium can pretend by overriding `CSS.supports` and `screen`. Look at a real device before changing any of this.
 

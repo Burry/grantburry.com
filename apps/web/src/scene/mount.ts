@@ -4,7 +4,7 @@ import { frame, init, type Surface, surface } from 'vgpu'
 import { getSettings, onSettings } from '@/lib/settings'
 import { on } from '@/lib/signals'
 import { expand } from '@/wordmark/expand'
-import { LOGO_WIDTH } from '@/wordmark/letters'
+import { LOGO_WIDTH, STACKED } from '@/wordmark/letters'
 import { placeWordmark } from '@/wordmark/place'
 
 import { packBars, type Placement } from './bars'
@@ -46,7 +46,7 @@ export async function mountScene(
   const gpu = await init({ powerPreference: 'high-performance' })
   const scene = createScene(gpu)
   const bright = matchMedia('(dynamic-range: high)')
-  const narrow = matchMedia('(max-width: 47.99rem)')
+  const stacked = matchMedia(STACKED)
   const docks = matchMedia('(min-width: 64rem)')
 
   // The box the corridor stands in is as large as the page's viewport. Unlike
@@ -195,7 +195,7 @@ export async function mountScene(
       dock: docks.matches
         ? document.querySelector('[data-dock]')?.getBoundingClientRect()
         : undefined,
-      stacked: narrow.matches,
+      stacked: stacked.matches,
       scroll: Math.max(0, scrollY),
       viewportHeight: height,
       grown: clamp((introTime - POWER_ON) / GROW)
@@ -276,7 +276,7 @@ export async function mountScene(
       if (!moved) return
       const bars = spelled
         ? packBars(
-            expand(spelled.progress, narrow.matches),
+            expand(spelled.progress, stacked.matches),
             spelled.place,
             flat
           )

@@ -4,6 +4,8 @@ export const WORD_WIDTH = 380
 export const LINE_WIDTH = 800
 export const GLYPH_HEIGHT = 100
 export const STACK_OFFSET = 116
+/** When the words sit on two lines. The `line` variant in CSS is the opposite. */
+export const STACKED = '(max-width: 47.99rem) and (orientation: portrait)'
 
 export type Edge = 'left' | 'right' | 'top' | 'bottom'
 

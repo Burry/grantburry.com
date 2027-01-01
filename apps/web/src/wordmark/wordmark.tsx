@@ -27,10 +27,10 @@ export function Wordmark() {
     <div
       aria-hidden="true"
       data-wordmark
-      className="gpu:opacity-0 forced-colors:gpu:opacity-100 grid transition-opacity duration-300 md:grid-cols-2 md:gap-x-[5%]"
+      className="gpu:opacity-0 forced-colors:gpu:opacity-100 line:grid-cols-2 line:gap-x-[5%] grid transition-opacity duration-300"
     >
       <Word word={0} className="" />
-      <Word word={1} className="mt-[4.2105%] md:mt-0" />
+      <Word word={1} className="line:mt-0 mt-[4.2105%]" />
     </div>
   )
 }
