@@ -1,8 +1,0 @@
-namespace bench
-
-/// Drops the whole pile and waits until it rests. Returns where that left the top block.
-@export("bench_rest")
-pub fn bench_rest(count: u64, width: f64) -> f64 {
-    let world = pile.rest(count, width)
-    world.bodies[count - 1].x + world.bodies[count - 1].y
-}

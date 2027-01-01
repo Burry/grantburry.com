@@ -1,7 +1,0 @@
-/// The letters, and the timeline that grows gb into grant burry. Plain geometry.
-Package {
-    name: "wordmark"
-    src: "."
-    caps: []
-    test_caps: []
-}

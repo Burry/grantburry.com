@@ -1,7 +1,0 @@
-/// The physics of the stack, and the order in which it falls. Knows nothing about the page.
-Package {
-    name: "pile"
-    src: "."
-    caps: []
-    test_caps: []
-}

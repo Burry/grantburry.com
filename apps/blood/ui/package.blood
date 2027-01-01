@@ -1,8 +1,0 @@
-/// Every view of the page, as plain HTML.
-Package {
-    name: "ui"
-    src: "."
-    caps: []
-    test_caps: []
-    deps: [Dep { name: "content" }, Dep { name: "pile" }, Dep { name: "wordmark" }, Dep { name: "web", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "3d09b9d3a2099c84f9745422fa05c2d1a091cdfa", path: "pkg/web" } }]
-}
