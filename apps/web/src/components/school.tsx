@@ -19,7 +19,7 @@ export function School() {
       <div className="grid items-end gap-x-12 gap-y-16 px-6 pt-10 pb-8 md:px-10 xl:grid-cols-[1.15fr_1fr]">
         <External
           href={SCHOOL.href}
-          className="hover:text-primary w-fit max-w-full transition-colors duration-150"
+          className="group hover:text-primary w-fit max-w-full transition-colors duration-150"
         >
           <CompanyLogo
             name={SCHOOL.name}

@@ -22,6 +22,7 @@ bun check              # types only
 bun lint --type-aware  # lint only, add --fix to fix
 bun fmt                # format in place
 bun test               # tests only
+bun run --cwd apps/web open-graph  # retake the OpenGraph picture
 ```
 
 Never name a package script `check`, `lint`, `fmt` or `compile`. It would shadow Bun's built-in command.
@@ -40,6 +41,7 @@ Run `bun run verify` and `bun run build` before pushing.
 | `apps/web/src/scene/shaders/` | `grid` (the corridor), `ribbon`, `wordmark` and the shared `stage`.               |
 | `apps/web/src/shell/`         | The terminal. `commands.ts` is pure and returns effects for `terminal.tsx`.       |
 | `apps/web/worker/sw.ts`       | The service worker, in its own TypeScript project.                                |
+| `apps/web/scripts/`           | `open-graph.ts` photographs the page that link previews show.                     |
 | `packages/ui/src/styles/`     | Theme tokens and shared utilities.                                                |
 | `packages/ui/scripts/`        | `hdr-swatches.ts` writes the HDR images. Run it after changing a brightness.      |
 
@@ -53,6 +55,8 @@ Run `bun run verify` and `bun run build` before pushing.
 - Keep six tools on each shelf of the stack, so that every row is full at one, two and three columns.
 - Don't state where Grant lives.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data and no internal tools.
+- Recordings go through `Demo`, which plays a silent loop over a `Shot` of the same size. Keep them under 15 seconds and 1 MB, with one wide and one narrow cut. Remove addresses, payment details, notifications and the names of coworkers first.
+- Private projects share one entry in the side quests. Don't name them.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide in `school.tsx`.
 - Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title.
@@ -78,6 +82,23 @@ Run `bun run verify` and `bun run build` before pushing.
 - The canvas is `rgba16float` with extended tone mapping when the display allows it. `View.peak` is the brightest output, where 1 is SDR white.
 - CSS cannot name a colour brighter than white, so `hdr-white` and `hdr-red` use PQ images behind a `dynamic-range: high` query.
 - Keep SDR white at exactly 255. A test checks it.
+- `HDR_PEAK` in `packages/ui/src/lib/hdr.ts` sets the brightness of both the scene and the swatches, so they match. Run `hdr-swatches.ts` after changing it.
+- Bright things make everything around them look dim, so the whole page shares the range. Headings, logos and icons go above white with `Ink` (text), `Lit` (SVG) or `hdr-outline` (section titles). Running text stays at white, and the corridor fades to SDR below the hero.
+- `hdr-ink` and `hdr-outline` paint text with a clipped background, so they need a `<span>` of their own. Inside a `.group` they step aside on hover, when the text turns black.
+- Headless Chromium matches `dynamic-range: high` with `--force-color-profile=scrgb-linear`, which is enough to check layout. Its screenshots stop at white, so judge brightness on a real HDR display.
+
+## The prompt
+
+- `dock.tsx` is a UI SDK `Collapsible` around the terminal. ⌘K or Ctrl+K opens it, and the button or the `exit` command folds it away.
+- The choice is a setting like motion and HDR. An inline script in `index.html` applies all three before the first paint.
+- `.frosted` is the blurred black behind it and its output. Keep it on a layer of its own, because a backdrop filter inside another one sees nothing.
+
+## Link previews
+
+- `/open-graph` exists only in the dev server. It is made of `Logo`, `Headline` and the scene, at 1200 by 630.
+- `bun run --cwd apps/web open-graph` photographs it with `Bun.WebView` and writes `public/open-graph.jpg`. Run it after changing the hero, and look at the result before committing it.
+- It needs Chrome. On a machine without a GPU, set `BUN_CHROME_PATH` to a `chrome-headless-shell`. Bun starts Chrome with `--disable-gpu`, which kills the scene, so the script starts its own.
+- `head()` in `build/prerender.ts` writes every meta tag from `content/site.ts`. Previews on Vercel point to their own copy of the picture.
 
 ## Accessibility
 

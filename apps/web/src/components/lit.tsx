@@ -1,0 +1,41 @@
+import swatch from '@workspace/ui/assets/hdr-white.png'
+import { type ReactNode, useId } from 'react'
+
+/** Text that is brighter than white, on displays that can show it. */
+export function Ink({ children }: { children: ReactNode }) {
+  return <span className="hdr-ink">{children}</span>
+}
+
+interface LitProps {
+  width: number
+  height: number
+  children: ReactNode
+}
+
+/**
+ * The same for the shapes of an SVG. They are drawn once in the current colour,
+ * and once as a mask over a bright swatch, which takes over where it can.
+ */
+export function Lit({ width, height, children }: LitProps) {
+  const id = useId()
+  return (
+    <>
+      <g className="hdr-unlit">
+        <g id={`${id}shape`}>{children}</g>
+      </g>
+      <mask id={id} style={{ maskType: 'alpha' }}>
+        <use href={`#${id}shape`} />
+      </mask>
+      <image
+        href={swatch}
+        x={width * -0.05}
+        y={height * -0.05}
+        width={width * 1.1}
+        height={height * 1.1}
+        preserveAspectRatio="none"
+        mask={`url(#${id})`}
+        className="hdr-lit"
+      />
+    </>
+  )
+}

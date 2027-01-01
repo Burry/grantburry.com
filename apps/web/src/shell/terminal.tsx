@@ -1,5 +1,11 @@
 import { Input } from '@ui-sdk/react/input'
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState
+} from 'react'
 
 import { PGP_KEY } from '@/content/pgp-key'
 import { LINKS } from '@/content/site'
@@ -47,28 +53,23 @@ async function perform(effect: Effect): Promise<string | undefined> {
       emit('replay')
       return
     case 'clear':
+    case 'exit':
   }
 }
 
-export function Terminal() {
+interface TerminalProps {
+  field: RefObject<HTMLInputElement | null>
+  onExit: () => void
+}
+
+export function Terminal({ field, onExit }: TerminalProps) {
   const [input, setInput] = useState('')
   const [entries, setEntries] = useState<readonly Entry[]>([])
   const [open, setOpen] = useState(false)
   const [recall, setRecall] = useState(0)
-  const field = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const nextId = useRef(0)
   const ghost = suggest(input)
-
-  useEffect(() => {
-    const focus = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'k' || !(event.metaKey || event.ctrlKey)) return
-      event.preventDefault()
-      field.current?.focus()
-    }
-    addEventListener('keydown', focus)
-    return () => removeEventListener('keydown', focus)
-  }, [])
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight })
@@ -86,6 +87,10 @@ export function Terminal() {
       setEntries([])
       setOpen(false)
       return
+    }
+    if (result.effect?.type === 'exit') {
+      setOpen(false)
+      return onExit()
     }
     const note = result.effect && (await perform(result.effect))
     const lines = note ? [...result.lines, note] : result.lines
@@ -115,7 +120,7 @@ export function Terminal() {
 
   return (
     <section
-      className="min-w-0 grow font-mono text-sm has-[input:focus-visible]:shadow-[inset_0_2px_0_0_#fff]"
+      className="min-w-0 font-mono text-sm has-[input:focus-visible]:shadow-[inset_0_2px_0_0_#fff]"
       aria-label="Terminal"
     >
       <div
@@ -123,7 +128,7 @@ export function Terminal() {
         role="log"
         aria-label="Terminal output"
         tabIndex={open ? 0 : -1}
-        className={`absolute inset-x-0 bottom-full max-h-[50svh] overflow-y-auto border-t bg-black px-5 py-4 md:px-10 ${open ? '' : 'hidden'}`}
+        className={`frosted absolute inset-x-0 bottom-full max-h-[50svh] overflow-y-auto border-t px-5 py-4 md:px-7 ${open ? '' : 'hidden'}`}
       >
         {entries.map((entry) => (
           <div key={entry.id} className="py-1">
@@ -142,7 +147,7 @@ export function Terminal() {
         ))}
       </div>
       <form
-        className="flex h-14 items-center gap-2"
+        className="flex h-14 items-center gap-2 overflow-hidden pl-5"
         onSubmit={(event) => {
           event.preventDefault()
           void submit()

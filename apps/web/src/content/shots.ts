@@ -1,15 +1,24 @@
+import bigspringNarrow from '@/assets/work/bigspring-narrow.avif'
+import bigspringNarrowClip from '@/assets/work/bigspring-narrow.mp4'
+import bigspringWide from '@/assets/work/bigspring-wide.avif'
+import bigspringWideClip from '@/assets/work/bigspring-wide.mp4'
 import evolveNarrow from '@/assets/work/evolve-rfi-narrow.avif'
 import evolveWide from '@/assets/work/evolve-rfi-wide.avif'
 import fireblocksNarrow from '@/assets/work/fireblocks-relay-narrow.avif'
 import fireblocksWide from '@/assets/work/fireblocks-relay-wide.avif'
 import graduation from '@/assets/work/graduation-slide.avif'
 import veil from '@/assets/work/mark-of-the-veil.avif'
-import slopulator from '@/assets/work/slopulator.avif'
+import me4uNarrow from '@/assets/work/me4u-narrow.avif'
+import me4uNarrowClip from '@/assets/work/me4u-narrow.mp4'
+import me4uWide from '@/assets/work/me4u-wide.avif'
+import me4uWideClip from '@/assets/work/me4u-wide.mp4'
 
 interface Source {
   src: string
   width: number
   height: number
+  /** A silent recording of the same screens, at the same size. */
+  clip?: string
 }
 
 export interface Shot extends Source {
@@ -34,11 +43,31 @@ export const SHOTS = {
     narrow: { src: fireblocksNarrow, width: 1100, height: 897 },
     alt: 'Recovery Relay and the offline Recovery Utility side by side. Each shows a QR code for the other to scan, next to a camera view of someone making a peace sign, and a banner in the Utility asks them to disconnect from the network.'
   },
-  slopulator: {
-    src: slopulator,
-    width: 1200,
-    height: 600,
-    alt: 'Slopulator. Artisanal Arithmetic. The frontier intelligence, real money, and electricity it takes to work out 2 + 2.'
+  me4u: {
+    src: me4uWide,
+    width: 1776,
+    height: 816,
+    clip: me4uWideClip,
+    narrow: {
+      src: me4uNarrow,
+      width: 592,
+      height: 816,
+      clip: me4uNarrowClip
+    },
+    alt: 'Three screens of the Me4U app. Creators to browse, a chat that remembers what it was told about skiing and EDM, and an upgrade to Me4U Premium with a 100% employee discount.'
+  },
+  bigspring: {
+    src: bigspringWide,
+    width: 2368,
+    height: 900,
+    clip: bigspringWideClip,
+    narrow: {
+      src: bigspringNarrow,
+      width: 592,
+      height: 900,
+      clip: bigspringNarrowClip
+    },
+    alt: 'Four screens of the BigSpring app. A home page with a ProScore of 14 and a skill called “How to not run a central bank”, a lesson on SQL, a survey about it, and a short video on tables.'
   },
   veil: {
     src: veil,

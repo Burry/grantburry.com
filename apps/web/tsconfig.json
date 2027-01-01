@@ -7,5 +7,5 @@
       "@workspace/ui/*": ["../../packages/ui/src/*"]
     }
   },
-  "include": ["src", "build", "test", "vite.config.ts"]
+  "include": ["src", "build", "scripts", "test", "vite.config.ts"]
 }

@@ -42,6 +42,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== location.origin) return
+  // Videos arrive in pieces, which the cache refuses to keep.
+  if (request.headers.has('range')) return
 
   if (request.mode === 'navigate') {
     event.respondWith(

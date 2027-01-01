@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { PGP_FINGERPRINT, PGP_KEY } from '@/content/pgp-key'
 import { emit } from '@/lib/signals'
 
+import { Ink } from './lit'
 import { Section } from './parts'
 
 const action =
@@ -29,13 +30,15 @@ export function PublicKey() {
       <div className="grid border lg:grid-cols-[1fr_1.15fr]">
         <div className="flex flex-col justify-between gap-24 bg-black/85 p-6 pt-14 md:p-10 md:pt-20">
           <p className="display max-w-[20ch] text-3xl md:text-4xl">
-            I have no real use for a PGP key, but they look cool.
+            <Ink>I have no real use for a PGP key, but they look cool.</Ink>
           </p>
           <div>
             <p className="text-muted-foreground text-sm">Fingerprint</p>
             <p className="display mt-4 grid w-fit grid-cols-5 gap-x-[0.6em] gap-y-2 text-[clamp(1.1rem,0.45rem+3vw,2.25rem)] tracking-normal lg:text-[clamp(1.1rem,0.2rem+1.5vw,2.25rem)]">
               {PGP_FINGERPRINT.match(/.{4}/g)?.map((group, index) => (
-                <span key={group + index}>{group} </span>
+                <span key={group + index}>
+                  <Ink>{group}</Ink>{' '}
+                </span>
               ))}
             </p>
           </div>
@@ -51,7 +54,7 @@ export function PublicKey() {
           <div className="flex flex-col sm:flex-row">
             <Button
               onClick={copy}
-              className={`${action} hover:bg-primary bg-white text-black`}
+              className={`${action} not-hover:hdr-white hover:bg-primary bg-white text-black`}
             >
               {
                 { idle: 'Copy key', copied: 'Copied', failed: 'Copy failed' }[

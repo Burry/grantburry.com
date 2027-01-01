@@ -1,5 +1,7 @@
 import { type Logo, type LogoName, LOGOS } from '@/content/logos'
 
+import { Lit } from './lit'
+
 // Heights in em that make marks of different shapes look the same size.
 const HEIGHT: Record<LogoName, number> = {
   Evolve: 1,
@@ -30,9 +32,11 @@ export function CompanyLogo({
         {...(seam && { stroke: 'currentColor', strokeWidth: seam })}
       >
         <title>{name}</title>
-        {paths.map((path) => (
-          <path key={path} d={path} />
-        ))}
+        <Lit width={width} height={height}>
+          {paths.map((path) => (
+            <path key={path} d={path} />
+          ))}
+        </Lit>
       </svg>
     </span>
   )

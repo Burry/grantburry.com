@@ -1,6 +1,7 @@
 import { expect, spyOn, test } from 'bun:test'
 
 import {
+  act,
   fireEvent,
   getConfig,
   render,
@@ -13,6 +14,7 @@ import { createAgent } from '@ui-sdk/react/agent'
 import { App } from '@/app'
 import { PGP_KEY } from '@/content/pgp-key'
 import { DESCRIPTORS } from '@/content/site'
+import { setSetting } from '@/lib/settings'
 
 const agent = createAgent()
 const command = () => screen.getByLabelText<HTMLInputElement>('Command')
@@ -27,6 +29,7 @@ test('an agent can find and use every control', async () => {
   expect(labels.toSorted()).toEqual([
     'B.S.',
     'Command',
+    'Command prompt',
     'Copy key',
     'HDR',
     'Motion'
@@ -66,6 +69,62 @@ test('the terminal answers, completes and remembers', async () => {
 
   await user.keyboard('clear{Enter}')
   expect(log()).toBeEmptyDOMElement()
+})
+
+test('the prompt folds away, comes back and keeps its history', async () => {
+  const user = userEvent.setup()
+  render(<App page="home" />)
+  const trigger = screen.getByRole('button', { name: 'Command prompt' })
+  expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await user.type(command(), 'whoami{Enter}')
+  expect(await within(log()).findByText(DESCRIPTORS[0])).toBeInTheDocument()
+
+  await user.type(command(), 'exit{Enter}')
+  expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  expect(trigger).toHaveFocus()
+  expect(document.documentElement.dataset.prompt).toBe('off')
+  expect(screen.queryByRole('textbox', { name: 'Command' })).toBeNull()
+
+  await user.keyboard('{Control>}k{/Control}')
+  expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  expect(command()).toHaveFocus()
+  expect(within(log()).getByText(DESCRIPTORS[0])).toBeInTheDocument()
+
+  await user.click(trigger)
+  expect(document.documentElement.dataset.prompt).toBe('off')
+  await user.click(trigger)
+  expect(command()).toHaveFocus()
+})
+
+test('recordings wait to be seen, and for motion to be on', () => {
+  const observers: IntersectionObserverCallback[] = []
+  const observe = spyOn(globalThis, 'IntersectionObserver').mockImplementation(
+    function (callback: IntersectionObserverCallback) {
+      observers.push(callback)
+      return { observe() {}, disconnect() {} } as never
+    } as never
+  )
+  setSetting('motion', true)
+  const { container } = render(<App page="home" />)
+  const clips = () => Array.from(container.querySelectorAll('video'))
+  expect(clips()).toHaveLength(0)
+
+  act(() => {
+    for (const seen of observers) {
+      seen([{ isIntersecting: true } as IntersectionObserverEntry], {} as never)
+    }
+  })
+  expect(clips()).toHaveLength(2)
+  for (const clip of clips()) {
+    expect(clip.muted).toBe(true)
+    expect(clip.previousElementSibling?.querySelector('img')).toHaveAttribute(
+      'alt'
+    )
+  }
+
+  fireEvent.click(screen.getByRole('button', { name: 'Motion' }))
+  expect(clips()).toHaveLength(0)
+  observe.mockRestore()
 })
 
 test('the graduation slide stays folded until someone opens it', async () => {

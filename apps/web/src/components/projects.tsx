@@ -1,6 +1,7 @@
 import { SHOTS } from '@/content/shots'
 import { type Project, PROJECTS, SITE } from '@/content/site'
 
+import { Ink } from './lit'
 import { Arrow, External, INLINE_LINK, PANEL, QUIET, Section } from './parts'
 import { Shot } from './shot'
 
@@ -12,11 +13,11 @@ function Entry({ project }: { project: Project }) {
   const content = (
     <>
       <span
-        className={`flex grow flex-col gap-3 p-6 md:px-10 md:py-8 ${shot ? 'pt-10 md:pt-14' : ''}`}
+        className={`flex grow flex-col gap-3 p-6 md:px-10 md:py-8 ${shot ? 'lg:justify-end' : ''}`}
       >
         <span className="flex items-start justify-between gap-6">
-          <span className={`display ${shot ? 'text-2xl' : 'text-xl'}`}>
-            {name}
+          <span className={`display ${shot ? 'text-3xl' : 'text-xl'}`}>
+            <Ink>{name}</Ink>
           </span>
           {href && <Arrow small />}
         </span>
@@ -29,29 +30,26 @@ function Entry({ project }: { project: Project }) {
       {shot && <Shot shot={SHOTS[shot]} />}
     </>
   )
+  const layout = shot ? 'grid pt-10 lg:grid-cols-2 lg:pt-0' : 'flex h-full'
   return href ? (
-    <External href={href} className={`${PANEL} flex h-full flex-col`}>
+    <External href={href} className={`${PANEL} ${layout}`}>
       {content}
     </External>
   ) : (
-    <div className="flex h-full flex-col bg-black/85">{content}</div>
+    <div className={`bg-black/85 ${layout}`}>{content}</div>
   )
 }
 
-/** Two projects with something to look at, and a short entry for the others. */
+/** One project with something to look at, and a short entry for the others. */
 export function Projects() {
   return (
     <Section id="projects" title="Side quests">
-      <ul className="grid gap-px border bg-white/20 md:grid-cols-2">
-        {pictured.map((project) => (
-          <li key={project.name} className="bg-black">
-            <Entry project={project} />
-          </li>
-        ))}
-      </ul>
-      <ul className="grid gap-px border border-t-0 bg-white/20 md:grid-cols-2 xl:grid-cols-3">
-        {rest.map((project) => (
-          <li key={project.name} className="bg-black">
+      <ul className="grid gap-px border bg-white/20 md:grid-cols-2 xl:grid-cols-3">
+        {[...pictured, ...rest].map((project) => (
+          <li
+            key={project.name}
+            className={`bg-black ${project.shot ? 'col-span-full' : ''}`}
+          >
             <Entry project={project} />
           </li>
         ))}

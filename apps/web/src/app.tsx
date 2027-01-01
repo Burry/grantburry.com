@@ -1,6 +1,8 @@
 import { Dock } from '@/components/dock'
 import { Hero } from '@/components/hero'
 import { Links } from '@/components/links'
+import { Ink } from '@/components/lit'
+import { OpenGraph } from '@/components/open-graph'
 import { External, INLINE_LINK } from '@/components/parts'
 import { Projects } from '@/components/projects'
 import { PublicKey } from '@/components/public-key'
@@ -10,7 +12,7 @@ import { Work } from '@/components/work'
 import { SITE } from '@/content/site'
 import { Logo } from '@/wordmark/wordmark'
 
-export type Page = 'home' | 'not-found'
+export type Page = 'home' | 'not-found' | 'open-graph'
 
 function Home() {
   return (
@@ -39,8 +41,10 @@ function Home() {
       </main>
       <footer className="px-5 pt-40 pb-40 md:px-10 md:pt-64 lg:pl-66">
         <p className="display max-w-[22ch] text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)]">
-          In my free time I let AI write code I don’t understand and ship it
-          straight to prod.
+          <Ink>
+            In my free time I let AI write code I don’t understand and ship it
+            straight to prod.
+          </Ink>
         </p>
         <p className="mt-10">
           <External href={SITE.source} className={`${INLINE_LINK} scrim`}>
@@ -60,7 +64,7 @@ function NotFound() {
       </a>
       <div className="lg:pl-56">
         <h1 className="display relative z-10 text-[clamp(3rem,1.6rem+5.6vw,7rem)]">
-          This page isn’t a thing.
+          <Ink>This page isn’t a thing.</Ink>
         </h1>
         <p className="scrim mt-10 max-w-[52ch] text-base/relaxed text-pretty md:text-lg/relaxed">
           You clicked on a bad link or fat-fingered your keyboard. Please
@@ -76,8 +80,13 @@ export function App({ page }: { page: Page }) {
   return (
     <>
       <Scene />
-      {page === 'home' ? <Home /> : <NotFound />}
-      <Dock home={page === 'home' ? '' : '/'} />
+      {page === 'home' && <Home />}
+      {page === 'not-found' && <NotFound />}
+      {page === 'open-graph' ? (
+        <OpenGraph />
+      ) : (
+        <Dock home={page === 'home' ? '' : '/'} />
+      )}
     </>
   )
 }

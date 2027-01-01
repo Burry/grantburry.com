@@ -8,6 +8,7 @@ export type Effect =
   | { type: 'setting'; name: 'hdr' | 'motion'; value: boolean | undefined }
   | { type: 'replay' }
   | { type: 'clear' }
+  | { type: 'exit' }
 
 export interface Result {
   lines: readonly string[]
@@ -120,6 +121,10 @@ export const COMMANDS: Record<string, Command> = {
   clear: {
     about: 'Clear the terminal',
     run: () => ({ lines: [], effect: { type: 'clear' } })
+  },
+  exit: {
+    about: 'Fold the prompt away',
+    run: () => ({ lines: [], effect: { type: 'exit' } })
   }
 }
 

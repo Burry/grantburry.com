@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
-import { pq, swatch } from '../scripts/hdr-swatches'
+import { pq, swatch, SWATCHES } from '../scripts/hdr-swatches'
+import { HDR_PEAK } from '../src/lib/hdr'
 
 test('pq matches the reference points of SMPTE ST 2084', () => {
   expect(pq(10000)).toBeCloseTo(1, 5)
@@ -14,14 +15,13 @@ test('swatches are tagged BT.2020 PQ', () => {
   expect(Array.from(png.subarray(at + 4, at + 8))).toEqual([9, 16, 0, 1])
 })
 
-test.each([
-  ['white', [1, 1, 1], 4],
-  ['red', [1, 0, 0], 3]
-] as const)('the %s asset is up to date', async (name, color, times) => {
-  const file = Bun.file(
-    new URL(`../src/assets/hdr-${name}.png`, import.meta.url)
-  )
-  expect(Buffer.from(await file.bytes()).equals(swatch(color, times))).toBe(
-    true
-  )
-})
+test.each(Object.entries(SWATCHES))(
+  'the %s asset is up to date',
+  async (name, color) => {
+    const file = Bun.file(
+      new URL(`../src/assets/hdr-${name}.png`, import.meta.url)
+    )
+    const expected = swatch(color, HDR_PEAK)
+    expect(Buffer.from(await file.bytes()).equals(expected)).toBe(true)
+  }
+)

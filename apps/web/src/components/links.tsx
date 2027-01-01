@@ -11,6 +11,7 @@ import {
 
 import { type LinkId, LINKS } from '@/content/site'
 
+import { Ink, Lit } from './lit'
 import { External, PANEL, QUIET, Section } from './parts'
 
 const ICONS: Record<LinkId, Icon> = {
@@ -41,18 +42,30 @@ export function Links() {
             <li key={link.id} className={`bg-black ${SPANS[link.id] ?? ''}`}>
               <External
                 href={link.href}
-                className={`flex h-full flex-col justify-between gap-10 p-5 md:p-7 ${short ? '' : 'min-h-44 md:min-h-60'} ${email ? 'hdr-red bg-primary text-black hover:bg-white hover:bg-none' : PANEL}`}
+                className={`flex h-full flex-col justify-between gap-10 p-5 md:p-7 ${short ? '' : 'min-h-44 md:min-h-60'} ${email ? 'not-hover:hdr-red bg-primary text-black hover:bg-white' : PANEL}`}
               >
-                <Glyph
-                  aria-hidden="true"
-                  weight="light"
-                  className={email ? 'size-16 md:size-24' : 'size-9 md:size-11'}
-                />
+                {email ? (
+                  <Glyph
+                    aria-hidden="true"
+                    weight="light"
+                    className="size-16 md:size-24"
+                  />
+                ) : (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 256 256"
+                    className="size-9 md:size-11"
+                  >
+                    <Lit width={256} height={256}>
+                      <Glyph weight="light" size={256} />
+                    </Lit>
+                  </svg>
+                )}
                 <span>
                   <span
                     className={`display block ${email ? 'text-[clamp(3rem,1.5rem+6vw,7rem)]' : 'text-2xl md:text-3xl'}`}
                   >
-                    {link.name}
+                    {email ? link.name : <Ink>{link.name}</Ink>}
                   </span>
                   <span
                     className={`mt-2 block text-sm ${email ? 'md:text-base' : QUIET}`}

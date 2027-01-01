@@ -183,6 +183,42 @@
   }
 }
 
+/* Black that the page shows through, out of focus. */
+.frosted {
+  background: rgb(0 0 0 / 85%);
+  backdrop-filter: blur(1.5rem);
+}
+
+/*
+ * The bar along the bottom. Folding the prompt away leaves only the buttons in
+ * the corner. The attribute is set before the first paint, so a prompt that was
+ * folded last time never flashes. The black sits in a layer of its own, because
+ * the output above the bar could not blur the page from inside a blurred parent.
+ */
+.dock {
+  flex: 1 1 auto;
+  isolation: isolate;
+  transition: flex-grow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  [data-prompt='off'] & {
+    flex-grow: 0;
+  }
+}
+
+.dock-prompt {
+  flex: 1 1 0;
+  min-width: 0;
+  transition: opacity 0.35s;
+
+  [data-prompt='off'] & {
+    opacity: 0;
+  }
+}
+
+[data-motion='off'] :is(.dock, .dock-prompt) {
+  transition: none;
+}
+
 /* A collapsible panel that opens to the height of what is in it. */
 .unfold {
   height: var(--collapsible-panel-height);

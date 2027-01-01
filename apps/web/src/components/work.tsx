@@ -3,6 +3,8 @@ import { SHOTS } from '@/content/shots'
 import { ARTICLE, JOBS, PREVIOUS_JOBS, RECOVERY } from '@/content/site'
 
 import { CompanyLogo } from './company-logo'
+import { Demo } from './demo'
+import { Ink } from './lit'
 import { Arrow, External, PANEL, QUIET, Section } from './parts'
 import { School } from './school'
 import { Shot } from './shot'
@@ -14,7 +16,7 @@ function Article() {
       <span className="grid gap-x-12 gap-y-10 px-6 py-8 md:px-10 md:py-10 xl:grid-cols-[1.15fr_1fr]">
         <span className="flex flex-col gap-4">
           <span className="display flex items-start justify-between gap-6 text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)]">
-            {ARTICLE.title}
+            <Ink>{ARTICLE.title}</Ink>
             <span className="xl:hidden">
               <Arrow />
             </span>
@@ -31,7 +33,7 @@ function Article() {
                 className="grid items-baseline gap-x-6 sm:grid-cols-[9.5rem_1fr]"
               >
                 <span className="display text-3xl whitespace-nowrap">
-                  {value}
+                  <Ink>{value}</Ink>
                 </span>
                 <span className={`${QUIET} text-sm`}>{label}</span>
               </span>
@@ -53,7 +55,9 @@ function Recovery() {
       <Shot shot={SHOTS.fireblocks} />
       <span className="flex items-center justify-between gap-6 px-6 py-6 md:px-10">
         <span>
-          <span className="display block text-xl">{RECOVERY.name}</span>
+          <span className="display block text-xl">
+            <Ink>{RECOVERY.name}</Ink>
+          </span>
           <span className={`${QUIET} mt-1 block text-sm`}>
             {RECOVERY.detail}
           </span>
@@ -64,12 +68,8 @@ function Recovery() {
   )
 }
 
-// Fireblocks has a picture below it, and the other three share a row. With two
-// columns, the last one takes both.
-const SPANS: Partial<Record<LogoName, string>> = {
-  Fireblocks: 'md:col-span-2 xl:col-span-3',
-  Pallet: 'md:col-span-2 xl:col-span-1'
-}
+// These have a picture below them and take a whole row. The others share one.
+const PICTURED: readonly LogoName[] = ['Fireblocks', 'BigSpring']
 
 const WIDE = 'grid items-end xl:grid-cols-[1.15fr_1fr] xl:gap-x-12'
 
@@ -98,45 +98,63 @@ export function Work() {
               </span>
             </External>
             {job.name === 'Evolve' && <Article />}
+            {job.name === 'Me4U' && (
+              <div className="border-t">
+                <Demo shot={SHOTS.me4u} />
+              </div>
+            )}
           </li>
         ))}
       </ul>
 
-      <h3 className="display mt-20 mb-6 text-3xl md:text-4xl">Before that</h3>
-      <ul className="grid gap-px border bg-white/20 md:grid-cols-2 xl:grid-cols-3">
-        {PREVIOUS_JOBS.map((job) => (
-          <li key={job.name} className={`bg-black ${SPANS[job.name] ?? ''}`}>
-            <External
-              href={job.href}
-              className={`${PANEL} ${job.name === 'Fireblocks' ? WIDE : 'flex h-full flex-col justify-between'} gap-16 px-6 pt-10 pb-8 md:px-10`}
+      <h3 className="display mt-20 mb-6 text-3xl md:text-4xl">
+        <Ink>Before that</Ink>
+      </h3>
+      <ul className="grid gap-px border bg-white/20 md:grid-cols-2">
+        {PREVIOUS_JOBS.map((job) => {
+          const wide = PICTURED.includes(job.name)
+          return (
+            <li
+              key={job.name}
+              className={`bg-black ${wide ? 'md:col-span-2' : ''}`}
             >
-              <span className="flex items-start justify-between gap-6">
-                <CompanyLogo
-                  name={job.name}
-                  className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
-                />
-                <span className={job.name === 'Fireblocks' ? 'xl:hidden' : ''}>
-                  <Arrow />
-                </span>
-              </span>
-              <span className="flex items-end justify-between gap-6">
-                <span className="max-w-[54ch] leading-relaxed text-pretty">
-                  <span className={`${QUIET} mb-2 block text-sm`}>
-                    {job.when}
-                  </span>
-                  {job.detail}
-                </span>
-                {job.name === 'Fireblocks' && (
-                  <span className="hidden xl:block">
+              <External
+                href={job.href}
+                className={`${PANEL} ${wide ? WIDE : 'flex h-full flex-col justify-between'} gap-16 px-6 pt-10 pb-8 md:px-10`}
+              >
+                <span className="flex items-start justify-between gap-6">
+                  <CompanyLogo
+                    name={job.name}
+                    className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
+                  />
+                  <span className={wide ? 'xl:hidden' : ''}>
                     <Arrow />
                   </span>
-                )}
-              </span>
-            </External>
-            {job.name === 'Fireblocks' && <Recovery />}
-          </li>
-        ))}
-        <li className="bg-black md:col-span-2 xl:col-span-3">
+                </span>
+                <span className="flex items-end justify-between gap-6">
+                  <span className="max-w-[54ch] leading-relaxed text-pretty">
+                    <span className={`${QUIET} mb-2 block text-sm`}>
+                      {job.when}
+                    </span>
+                    {job.detail}
+                  </span>
+                  {wide && (
+                    <span className="hidden xl:block">
+                      <Arrow />
+                    </span>
+                  )}
+                </span>
+              </External>
+              {job.name === 'Fireblocks' && <Recovery />}
+              {job.name === 'BigSpring' && (
+                <div className="border-t">
+                  <Demo shot={SHOTS.bigspring} />
+                </div>
+              )}
+            </li>
+          )
+        })}
+        <li className="bg-black md:col-span-2">
           <School />
         </li>
       </ul>

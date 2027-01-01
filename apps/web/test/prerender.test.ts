@@ -8,12 +8,13 @@ import {
   PREVIOUS_JOBS,
   PROJECTS,
   RECOVERY,
-  SCHOOL
+  SCHOOL,
+  SITE
 } from '@/content/site'
 import { STACK } from '@/content/stack'
 import { render } from '@/entry-server'
 
-import { fillPage } from '../build/prerender'
+import { fillPage, head } from '../build/prerender'
 
 const template = await Bun.file(
   new URL('../index.html', import.meta.url)
@@ -24,7 +25,12 @@ function open(html: string) {
 }
 
 test('the home page is complete without JavaScript', async () => {
-  const html = fillPage(template, 'home', 'Grant Burry', await render('home'))
+  const html = fillPage(
+    template,
+    'home',
+    head('home', 'v1'),
+    await render('home')
+  )
   const page = open(html)
   expect(page.title).toBe('Grant Burry')
   expect(page.querySelectorAll('h1')).toHaveLength(1)
@@ -83,15 +89,41 @@ test('every in-page link has a target', async () => {
   }
 })
 
+test('a link to the site unfolds into its picture', async () => {
+  const origin = 'https://preview.example.com'
+  const page = open(fillPage(template, 'home', head('home', 'v1', origin), ''))
+  const meta = (name: string) =>
+    page
+      .querySelector(`meta[property="${name}"], meta[name="${name}"]`)
+      ?.getAttribute('content')
+  expect(meta('og:title')).toBe(SITE.name)
+  expect(meta('og:description')).toBe(SITE.summary)
+  expect(meta('description')).toBe(SITE.summary)
+  expect(meta('og:url')).toBe(`${origin}/`)
+  expect(meta('og:image')).toBe(`${origin}/open-graph.jpg?v=v1`)
+  expect(meta('og:image:alt')).toContain(SITE.description)
+  expect(meta('twitter:card')).toBe('summary_large_image')
+  expect(page.querySelector('link[rel=canonical]')?.getAttribute('href')).toBe(
+    `${SITE.url}/`
+  )
+
+  const file = new URL('../public/open-graph.jpg', import.meta.url)
+  const { width, height } = await new Bun.Image(file.pathname).metadata()
+  expect([width, height].map(String)).toEqual([
+    meta('og:image:width') ?? '',
+    meta('og:image:height') ?? ''
+  ])
+})
+
 test('the 404 page stays out of search results', async () => {
   const html = fillPage(
     template,
     'not-found',
-    'Gone',
+    head('not-found', 'v1'),
     await render('not-found')
   )
   const page = open(html)
-  expect(page.title).toBe('Gone')
+  expect(page.title).toBe('Not found · Grant Burry')
   expect(page.getElementById('root')?.dataset.page).toBe('not-found')
   expect(page.querySelector('link[rel=canonical]')).toBeNull()
   expect(page.querySelector('meta[name=robots]')?.getAttribute('content')).toBe(

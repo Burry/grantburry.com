@@ -3,6 +3,7 @@ import { ArrowUpRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 import { INTRO, LINKS, RESUME, SITE } from '@/content/site'
 import { Wordmark } from '@/wordmark/wordmark'
 
+import { Headline } from './headline'
 import { Slab, Slabs } from './slabs'
 
 export function Hero() {
@@ -16,9 +17,7 @@ export function Hero() {
         <Wordmark />
       </h1>
       <div className="pt-16 md:pt-24 lg:pl-56">
-        <p className="display hdr-white hdr-ink relative z-10 max-w-[17ch] text-[clamp(1.75rem,min(10vw,1.35rem+5.3vw),6.5rem)]">
-          {SITE.description}
-        </p>
+        <Headline className="text-[clamp(1.75rem,min(10vw,1.35rem+5.3vw),6.5rem)]" />
         <div className="mt-8 grid items-end gap-x-12 gap-y-16 md:mt-14 xl:grid-cols-[1fr_auto]">
           <p className="scrim max-w-[54ch] text-[0.9375rem]/relaxed text-pretty text-white md:text-lg/relaxed">
             {INTRO}

@@ -1,3 +1,4 @@
+import { HDR_PEAK } from '@workspace/ui/lib/hdr'
 import { frame, init, type Surface, surface } from 'vgpu'
 
 import { getSettings, onSettings } from '@/lib/settings'
@@ -12,7 +13,6 @@ import { createScene } from './scene'
 /** Enough for a 4K display. Anything larger gets slightly fewer pixels. */
 const MAX_PIXELS = 9_000_000
 const SLOW_FRAME = 24
-const HDR_PEAK = 4
 const POWER_ON = 0.55
 const GROW = 1.9
 
@@ -247,9 +247,11 @@ export async function mountScene(
     const moved = state !== drawn && !gone
     if (moved) drawn = state
 
+    // Below the hero, the corridor leaves the bright light to the content.
+    const corridor = { ...view, peak: 1 + (peak - 1) * (1 - clamp(page)) }
     const targets = { grid, wordmark }
     frame(gpu, (encoder) => {
-      scene.grid(encoder, targets.grid, view, density)
+      scene.grid(encoder, targets.grid, corridor, density)
       if (!moved) return
       const bars = spelled
         ? packBars(

@@ -3,10 +3,12 @@ import { useSyncExternalStore } from 'react'
 export interface Settings {
   motion: boolean
   hdr: boolean
+  /** Whether the command prompt is unfolded. */
+  prompt: boolean
 }
 
 const KEY = 'settings'
-const DEFAULTS: Settings = { motion: true, hdr: true }
+const DEFAULTS: Settings = { motion: true, hdr: true, prompt: true }
 const listeners = new Set<() => void>()
 let current: Settings | undefined
 

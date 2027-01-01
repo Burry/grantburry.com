@@ -7,19 +7,76 @@ import type { Plugin } from 'vite'
 
 import type { Page } from '../src/app.tsx'
 import { PGP_KEY } from '../src/content/pgp-key.ts'
-import { SITE } from '../src/content/site.ts'
+import { LINKS, SITE } from '../src/content/site.ts'
 
 type Render = (page: Page) => Promise<string>
 
 const SERVER_ENTRY = '/src/entry-server.tsx'
 const SERVER_OUT = 'dist/.server'
 
-const HOME = { file: 'index.html', page: 'home', title: SITE.name } as const
-const NOT_FOUND = {
-  file: '404.html',
-  page: 'not-found',
-  title: `Not found · ${SITE.name}`
-} as const
+const PICTURE = {
+  file: 'open-graph.jpg',
+  width: 1200,
+  height: 630,
+  alt: `The gb logo in white light over a dark grid, above the words “${SITE.description}”`
+}
+
+/** Previews have to name themselves, or their picture would not exist yet. */
+function origin() {
+  const { VERCEL_ENV, VERCEL_BRANCH_URL, VERCEL_URL } = process.env
+  const host = VERCEL_BRANCH_URL ?? VERCEL_URL
+  return VERCEL_ENV === 'preview' && host ? `https://${host}` : SITE.url
+}
+
+const escape = (text: string) => Bun.escapeHTML(text)
+
+export function head(page: Page, picture: string, base = origin()): string {
+  if (page !== 'home') {
+    return `<title>${escape(`Not found · ${SITE.name}`)}</title>
+    <meta name="robots" content="noindex" />`
+  }
+  const handle = LINKS.find((link) => link.id === 'x')?.handle ?? ''
+  const properties = {
+    'og:type': 'website',
+    'og:locale': 'en_US',
+    'og:url': `${base}/`,
+    'og:title': SITE.name,
+    'og:description': SITE.summary,
+    'og:image': `${base}/${PICTURE.file}?v=${picture}`,
+    'og:image:type': 'image/jpeg',
+    'og:image:width': PICTURE.width,
+    'og:image:height': PICTURE.height,
+    'og:image:alt': PICTURE.alt
+  }
+  const names = {
+    description: SITE.summary,
+    'twitter:card': 'summary_large_image',
+    'twitter:site': handle,
+    'twitter:creator': handle
+  }
+  const tags = (key: string, all: Record<string, string | number>) =>
+    Object.entries(all).map(
+      ([name, value]) =>
+        `<meta ${key}="${name}" content="${escape(String(value))}" />`
+    )
+  return [
+    `<title>${escape(SITE.name)}</title>`,
+    `<link rel="canonical" href="${SITE.url}/" />`,
+    ...tags('name', names),
+    ...tags('property', properties)
+  ].join('\n    ')
+}
+
+/** Changes with the picture, because link previews are cached by address. */
+async function fingerprint(root: string) {
+  const file = Bun.file(join(root, 'public', PICTURE.file))
+  return Bun.hash(await file.bytes()).toString(36)
+}
+
+const PAGES = [
+  { file: 'index.html', page: 'home' },
+  { file: '404.html', page: 'not-found' }
+] as const
 
 function send(response: ServerResponse, status: number, html: string) {
   response.statusCode = status
@@ -30,19 +87,13 @@ function send(response: ServerResponse, status: number, html: string) {
 export function fillPage(
   template: string,
   page: Page,
-  title: string,
+  meta: string,
   html: string
 ): string {
-  const filled = template
-    .replace(/<title>.*?<\/title>/, () => `<title>${title}</title>`)
+  return template
+    .replace('<!--meta-->', () => meta)
     .replace('data-page="home"', () => `data-page="${page}"`)
     .replace('<!--app-->', () => html)
-  return page === 'home'
-    ? filled
-    : filled.replace(
-        /<link rel="canonical"[^>]*>/,
-        () => '<meta name="robots" content="noindex" />'
-      )
 }
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -54,7 +105,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 const manifest = {
   name: SITE.name,
   short_name: SITE.name,
-  description: SITE.description,
+  description: SITE.summary,
   start_url: '/',
   display: 'standalone',
   background_color: '#000000',
@@ -64,6 +115,12 @@ const manifest = {
     sizes: `${size}x${size}`,
     type: 'image/png'
   }))
+}
+
+/** What the dev server renders. The build leaves the last one out. */
+const ROUTES: Record<string, Page> = {
+  '/': 'home',
+  '/open-graph': 'open-graph'
 }
 
 const FILES: Record<string, string> = {
@@ -104,8 +161,10 @@ export function prerender(): Plugin {
             render: Render
           }
           const template = await Bun.file(join(dist, 'index.html')).text()
-          for (const { file, page, title } of [HOME, NOT_FOUND]) {
-            const html = fillPage(template, page, title, await render(page))
+          const picture = await fingerprint(root)
+          for (const { file, page } of PAGES) {
+            const meta = head(page, picture)
+            const html = fillPage(template, page, meta, await render(page))
             await Bun.write(join(dist, file), html)
           }
 
@@ -168,8 +227,7 @@ export function prerender(): Plugin {
       })
 
       async function page(url: string) {
-        const found = new URL(url, SITE.url).pathname === '/'
-        const { page, title } = found ? HOME : NOT_FOUND
+        const page = ROUTES[new URL(url, SITE.url).pathname] ?? 'not-found'
         const source = await Bun.file(
           join(server.config.root, 'index.html')
         ).text()
@@ -177,8 +235,9 @@ export function prerender(): Plugin {
         const { render } = (await server.ssrLoadModule(SERVER_ENTRY)) as {
           render: Render
         }
-        const html = fillPage(template, page, title, await render(page))
-        return { status: found ? 200 : 404, html }
+        const meta = head(page, await fingerprint(server.config.root))
+        const html = fillPage(template, page, meta, await render(page))
+        return { status: page === 'not-found' ? 404 : 200, html }
       }
 
       return () => {

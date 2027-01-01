@@ -4,7 +4,11 @@ import type { ShotName } from './shots'
 export const SITE = {
   name: 'Grant Burry',
   url: 'https://grantburry.com',
+  /** The headline, and what the picture in a link preview says. */
   description: 'I build products, agentic systems, and other liabilities.',
+  /** What search results and link previews say under the name. */
+  summary:
+    'My work at Evolve, Me4U, Fireblocks, and elsewhere, the stack I build it with, and a few side quests.',
   source: 'https://github.com/Burry/grantburry.com'
 }
 
@@ -40,7 +44,7 @@ export const JOBS = [
 /** The write-up that sits under Evolve. */
 export const ARTICLE = {
   title: 'How a hackathon rebuilt Evolve’s front door',
-  href: 'https://burry.blog',
+  href: 'https://burry.blog/how-a-hackathon-rebuilt-evolves-front-door-d4249ba41c63',
   detail:
     'Evolve’s RFI (request for information) flow is the top of its acquisition funnel, where visitors turn into leads. I wrote about rebuilding it at a hackathon and then spending a year on experimentation, Web Vitals, and reliability to raise the lead conversion rate.',
   results: [
@@ -94,7 +98,7 @@ export interface Project {
   name: string
   href?: string
   detail: string
-  /** Only for the two that are worth looking at. */
+  /** Only for one that is worth looking at. */
   shot?: ShotName
 }
 
@@ -106,18 +110,11 @@ export const SCHOOL = {
   detail: [
     'I ',
     'B.S.',
-    '’d my way through computer science with Stack Overflow, before we had tab completion.'
+    '’d my way through computer science with Stack Overflow, uphill both ways in the snow, before we had AI tab completion.'
   ]
 } as const
 
 export const PROJECTS: readonly Project[] = [
-  {
-    name: 'Slopulator',
-    href: 'https://slopulator.app',
-    shot: 'slopulator',
-    detail:
-      'A luxury calculator that sends every sum, down to 2 + 2, to a frontier model at maximum effort and charges you accordingly.'
-  },
   {
     name: 'Mark of the Veil',
     href: 'https://mark-of-the-veil.burry.io',
@@ -127,7 +124,6 @@ export const PROJECTS: readonly Project[] = [
   },
   {
     name: 'BRRR.money',
-    href: 'https://brrr.money',
     detail:
       'An experimental trading system run by agents, which grew out of a viral novelty site that more than a million people visited for some reason.'
   },
@@ -155,10 +151,9 @@ export const PROJECTS: readonly Project[] = [
       'A plugin that put the locks, switches, and sensors of SmartRent apartments in Apple HomeKit, until I moved out of mine.'
   },
   {
-    name: 'certish',
-    href: 'https://github.com/certish/certish',
+    name: 'Everything else',
     detail:
-      'A prototype of a free digital notary that lets anyone sign what they publish and prove that it hasn’t been tampered with.'
+      'I build most things in private now, since distribution is the moat and AI will copy any source code it can read. The cease and desist I got from the Federal Reserve also taught me some discretion.'
   }
 ]
 

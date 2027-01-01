@@ -44,6 +44,8 @@ export function Scene() {
       const force = new URLSearchParams(location.search).has('software')
       try {
         const { mountScene } = await import('@/scene/mount')
+        // StrictMode mounts twice, and two scenes would fight over the canvas.
+        if (gone.signal.aborted) return
         const end = await mountScene(canvases, { settled: !waiting, force })
         if (!end) return fallBack()
         if (gone.signal.aborted) return end()

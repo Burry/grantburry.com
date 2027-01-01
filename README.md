@@ -26,6 +26,8 @@ Then open [localhost:3000](http://localhost:3000).
 | `bun run preview` | Serve the build                             |
 | `bun run verify`  | Check types, lint, formatting and run tests |
 
+The picture above is a photo of the site's own components. Run `bun run --cwd apps/web open-graph` to take it again after changing the hero.
+
 [AGENTS.md](AGENTS.md) explains how the code fits together.
 
 ## License

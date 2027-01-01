@@ -1,12 +1,14 @@
 import { deflateSync } from 'node:zlib'
 
+import { HDR_PEAK } from '../src/lib/hdr'
+
 // Writes flat PNG swatches tagged BT.2020 PQ through a cICP chunk, so their
 // pixels carry absolute brightness instead of a share of SDR white.
 const SDR_WHITE_NITS = 203
 
-const SWATCHES = {
-  white: { color: [1, 1, 1], times: 4 },
-  red: { color: [1, 0, 0], times: 3 }
+export const SWATCHES = {
+  white: [1, 1, 1],
+  red: [1, 0, 0]
 } as const
 
 const SRGB_TO_BT2020 = [
@@ -58,8 +60,8 @@ export function swatch(
 }
 
 if (import.meta.main) {
-  for (const [name, { color, times }] of Object.entries(SWATCHES)) {
+  for (const [name, color] of Object.entries(SWATCHES)) {
     const file = new URL(`../src/assets/hdr-${name}.png`, import.meta.url)
-    await Bun.write(file, swatch(color, times))
+    await Bun.write(file, swatch(color, HDR_PEAK))
   }
 }
