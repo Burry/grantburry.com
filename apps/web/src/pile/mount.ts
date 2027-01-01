@@ -1,25 +1,24 @@
-import { getSettings, onSettings } from '@/lib/settings'
+import { observe, onEnd } from '@/lib/island'
+import { damp } from '@/lib/math'
+import { getSettings } from '@/lib/settings'
+import { on } from '@/lib/signals'
 
 import { dropOf, planFor, restOf } from './drop'
-import { type Body, cornersOf, STEP, World } from './world'
+import { drawSides } from './sides'
+import { type Body, STEP, World } from './world'
 
-/** How far the sides of a block go back, in blocks. Larger ones go less far
- * for their size, or there would be more side than front. */
-const DEPTH = 0.8
+/** How much light the sides of a block get, picked up or not. */
+const LIT = 0.75
+const UNLIT = 0.42
 /** How much faster everything falls when it comes back. */
 const AGAIN = 1.7
 /** A pointer slower than this, in blocks a second, only wants to click. */
 const CAREFUL = 8
-/** What it passes on, and the most that anything gets. */
 const GRIP = 0.45
 const FASTEST = 13
 /** How fast a block is thrown back up, in blocks a second. */
 const THROW = 26
-/** How quickly a block gets to its place in a detail view. */
 const EAGER = 9
-
-const damp = (from: number, to: number, dt: number) =>
-  to + (from - to) * Math.exp(-EAGER * dt)
 
 interface Seat {
   x: number
@@ -52,11 +51,14 @@ const nobody = (): Body => ({
 })
 
 /**
- * Connects the physics to the blocks in the page. Every block is a button that
- * the browser draws, and a canvas under all of them has their sides. Positions
- * are in `em`, and one of those is a block.
+ * Connects the physics to the blocks in the page, which are buttons. A canvas
+ * under them has their sides. Positions are in `em`, and one of those is a block.
  */
-export function mountPile(root: HTMLElement, canvas: HTMLCanvasElement) {
+export function mountPile(
+  root: HTMLElement,
+  canvas: HTMLCanvasElement,
+  signal: AbortSignal
+) {
   const context = canvas.getContext('2d')
   // The page lists them from the top, and they fall from the bottom up.
   const blocks = Array.from(root.querySelectorAll<HTMLElement>('[data-block]'))
@@ -159,67 +161,20 @@ export function mountPile(root: HTMLElement, canvas: HTMLCanvasElement) {
     }
   }
 
-  /** The sides go back to the vanishing point of the corridor. */
   function paintSides() {
     if (!context) return
-    const { clientWidth, clientHeight } = document.documentElement
-    const box = canvas.getBoundingClientRect()
-    const scale = canvas.width / box.width
-    context.setTransform(scale, 0, 0, scale, 0, 0)
-    context.clearRect(0, 0, box.width, box.height)
-    const eye = {
-      x: clientWidth / 2 - box.x,
-      y: motion() ? clientHeight / 2 - box.y : -box.height / 4,
-      z: Math.max(clientWidth, clientHeight) * 0.75
-    }
-    const shown = blocks
-      .filter((block) => !hidden(block) && block.element.dataset.gone !== '')
-      .map((block) => {
-        const x = box.width / 2 + block.body.x * unit
-        const y = box.height + block.body.y * unit
-        return { ...block, x, y, far: Math.hypot(x - eye.x, y - eye.y) }
-      })
-      // A side can only be covered by a block that is closer to that point.
-      .toSorted((a, b) => b.far - a.far)
-    for (const { body, size, x, y, element } of shown) {
-      const back = eye.z / (eye.z + Math.sqrt(size) * unit * DEPTH)
-      const corners = cornersOf(body).map(
-        ([cx, cy]) =>
-          [
-            x + (cx - body.x) * size * unit,
-            y + (cy - body.y) * size * unit
-          ] as const
-      )
-      const light = 'pressed' in element.dataset ? 0.75 : 0.42
-      for (const [index, from] of corners.entries()) {
-        const to = corners[(index + 1) % 4] ?? from
-        const facing =
-          (eye.x - from[0]) * (to[1] - from[1]) -
-          (eye.y - from[1]) * (to[0] - from[0])
-        if (facing <= 0) continue
-        const behind = ([px, py]: readonly [number, number]) =>
-          [eye.x + (px - eye.x) * back, eye.y + (py - eye.y) * back] as const
-        const [start, end] = [behind(from), behind(to)]
-        const fade = context.createLinearGradient(
-          (from[0] + to[0]) / 2,
-          (from[1] + to[1]) / 2,
-          (start[0] + end[0]) / 2,
-          (start[1] + end[1]) / 2
-        )
-        fade.addColorStop(0, `rgb(255 255 255 / ${light})`)
-        fade.addColorStop(1, `rgb(255 255 255 / ${light * 0.08})`)
-        context.beginPath()
-        context.moveTo(...from)
-        context.lineTo(...to)
-        context.lineTo(...end)
-        context.lineTo(...start)
-        context.closePath()
-        context.fillStyle = '#000'
-        context.fill()
-        context.fillStyle = fade
-        context.fill()
-      }
-    }
+    const shown = blocks.filter(
+      (block) => !hidden(block) && !block.element.hasAttribute('data-gone')
+    )
+    drawSides(
+      context,
+      shown.map(({ body, size, element }) => ({
+        body,
+        size,
+        light: element.ariaPressed === 'true' ? LIT : UNLIT
+      })),
+      { unit, still: !motion() }
+    )
   }
 
   function advance() {
@@ -239,7 +194,6 @@ export function mountPile(root: HTMLElement, canvas: HTMLCanvasElement) {
     }
   }
 
-  /** Takes picked up blocks a little closer to their place. */
   function lift(dt: number) {
     let moving = false
     for (const block of blocks) {
@@ -256,11 +210,11 @@ export function mountPile(root: HTMLElement, canvas: HTMLCanvasElement) {
         (seat ? Math.abs(turn) : 0)
       const near = left < 0.002
       moving ||= !near
-      block.size = near ? to.size : damp(block.size, to.size, dt)
+      block.size = near ? to.size : damp(block.size, to.size, EAGER, dt)
       if (!seat) continue
-      const angle = near ? 0 : damp(turn, 0, dt)
-      body.x = near ? to.x : damp(body.x, to.x, dt)
-      body.y = near ? to.y : damp(body.y, to.y, dt)
+      const angle = near ? 0 : damp(turn, 0, EAGER, dt)
+      body.x = near ? to.x : damp(body.x, to.x, EAGER, dt)
+      body.y = near ? to.y : damp(body.y, to.y, EAGER, dt)
       body.cos = Math.cos(angle)
       body.sin = Math.sin(angle)
     }
@@ -286,8 +240,7 @@ export function mountPile(root: HTMLElement, canvas: HTMLCanvasElement) {
   }
 
   function invalidate() {
-    if (request || !visible) return
-    // The time since the last frame means nothing after a rest.
+    if (request || !visible || signal.aborted) return
     if (!root.hasAttribute('data-moving')) last = performance.now()
     request = requestAnimationFrame(frame)
   }
@@ -309,20 +262,21 @@ export function mountPile(root: HTMLElement, canvas: HTMLCanvasElement) {
     invalidate()
   }
 
-  const events = new AbortController()
-  const { signal } = events
-  const sizes = new ResizeObserver(resize)
-  sizes.observe(root)
-  const views = new IntersectionObserver(
-    ([entry]) => {
-      visible = Boolean(entry?.isIntersecting)
-      // Something has to be there to see them land.
-      if (entry && entry.intersectionRatio >= 0.3) begin()
-      if (visible) invalidate()
-    },
-    { threshold: [0, 0.3] }
+  observe(new ResizeObserver(resize), [root], signal)
+  observe(
+    new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1)
+        visible = Boolean(entry?.isIntersecting)
+        // Something has to be there to see them land.
+        if (entry && entry.intersectionRatio >= 0.3) begin()
+        if (visible) invalidate()
+      },
+      { threshold: [0, 0.3] }
+    ),
+    [root],
+    signal
   )
-  views.observe(root)
   window.addEventListener('scroll', invalidate, { signal, passive: true })
   root.addEventListener(
     'pointermove',
@@ -343,10 +297,15 @@ export function mountPile(root: HTMLElement, canvas: HTMLCanvasElement) {
     },
     { signal, passive: true }
   )
-  const stop = onSettings(() => {
-    if (begun && !motion()) settle()
-    invalidate()
-  })
+  on(
+    'settings',
+    () => {
+      if (begun && !motion()) settle()
+      invalidate()
+    },
+    signal
+  )
+  onEnd(signal, () => cancelAnimationFrame(request))
   if (motion()) root.setAttribute('data-waiting', '')
 
   return {
@@ -389,16 +348,6 @@ export function mountPile(root: HTMLElement, canvas: HTMLCanvasElement) {
       root.removeAttribute('data-waiting')
       if (!motion()) settle()
       invalidate()
-    },
-
-    dispose() {
-      events.abort()
-      sizes.disconnect()
-      views.disconnect()
-      stop()
-      cancelAnimationFrame(request)
     }
   }
 }
-
-export type Pile = ReturnType<typeof mountPile>

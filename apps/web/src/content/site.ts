@@ -10,6 +10,7 @@ export const SITE = {
   summary:
     'My work at Evolve, Me4U, Fireblocks, and elsewhere, the stack I build it with, and a few side quests.',
   source: 'https://github.com/Burry/grantburry.com',
+  profile: 'https://github.com/Burry',
   /** What search engines hear about, and nobody else sees. */
   topics: [
     'AI agents',
@@ -42,6 +43,9 @@ export interface Job {
   href?: string
   when: string
   detail: string
+  shot?: ShotName
+  /** Shares a row with the next one. */
+  small?: boolean
 }
 
 /** The only one that is still going. */
@@ -82,7 +86,8 @@ export const PREVIOUS_JOBS: readonly Job[] = [
     name: 'Me4U',
     when: 'Co-founder, 2023 to 2024',
     detail:
-      'I co-founded an AI platform for creators and led its engineering through pre-seed, which meant multimodal chat with a memory, voices that could talk back, and billing for the thousands of people who showed up.'
+      'I co-founded an AI platform for creators and led its engineering through pre-seed, which meant multimodal chat with a memory, voices that could talk back, and billing for the thousands of people who showed up.',
+    shot: 'me4u'
   },
   {
     name: 'Fireblocks',
@@ -97,22 +102,29 @@ export const PREVIOUS_JOBS: readonly Job[] = [
     href: 'https://reps.ai',
     when: '2021 to 2022',
     detail:
-      'A work-readiness platform for customers like Google, Uber, and AXA, from video streaming to the CMS behind it.'
+      'A work-readiness platform for customers like Google, Uber, and AXA, from video streaming to the CMS behind it.',
+    shot: 'bigspring'
   },
   {
     name: 'VMware',
     href: 'https://www.vmware.com',
     when: '2017 to 2021',
     detail:
-      'The partner program’s web apps, and integrations with Slack, Intercom, and Salesforce that sped up frontline support.'
+      'The partner program’s web apps, and integrations with Slack, Intercom, and Salesforce that sped up frontline support.',
+    shot: 'vmware',
+    small: true
   },
   {
     name: 'Pallet',
     when: 'Co-founder, 2018 to 2020',
     detail:
-      'Pallet was a procurement marketplace for construction that I co-founded in college, and there is a patent application to show for it.'
+      'Pallet was a procurement marketplace for construction that I co-founded in college, and there is a patent application to show for it.',
+    shot: 'pallet',
+    small: true
   }
 ]
+
+export const JOBS: readonly Job[] = [JOB, ...PREVIOUS_JOBS]
 
 export interface Project {
   name: string
@@ -217,7 +229,7 @@ export const LINKS = [
     id: 'github',
     name: 'GitHub',
     handle: 'Burry',
-    href: 'https://github.com/Burry'
+    href: SITE.profile
   },
   {
     id: 'x',

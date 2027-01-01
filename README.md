@@ -6,7 +6,7 @@
   </a>
 </h1>
 
-My personal site. It is static HTML with a WebGPU scene on top, built with [Bun](https://bun.com), [Vite](https://vite.dev), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [UI SDK](https://ui-sdk.dev) and [vgpu](https://www.npmjs.com/package/vgpu).
+My personal site. It is static HTML with a WebGPU scene on top, built with [Bun](https://bun.com), [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com) and [vgpu](https://www.npmjs.com/package/vgpu). The pages are JSX without a framework, and the rest is plain TypeScript.
 
 ## Run it
 

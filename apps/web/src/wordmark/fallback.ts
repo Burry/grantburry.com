@@ -1,5 +1,11 @@
 import { expand } from './expand'
-import { STACKED } from './letters'
+import {
+  LINE_WIDTH,
+  pathOf,
+  STACK_OFFSET,
+  STACKED,
+  WORD_WIDTH
+} from './letters'
 
 const SECONDS = 1.9
 
@@ -7,6 +13,9 @@ const SECONDS = 1.9
 export function playFallback(signal: AbortSignal) {
   const root = document.documentElement
   const stacked = matchMedia(STACKED).matches
+  const second = stacked
+    ? { x: 0, y: STACK_OFFSET }
+    : { x: LINE_WIDTH - WORD_WIDTH, y: 0 }
   const paths = new Map(
     Array.from(
       document.querySelectorAll<SVGPathElement>('[data-letter]'),
@@ -17,20 +26,11 @@ export function playFallback(signal: AbortSignal) {
 
   function step(now: number) {
     const progress = signal.aborted ? 1 : (now - start) / 1000 / SECONDS
-    for (const pose of expand(progress, stacked)) {
-      const { letter, blocks } = pose
-      const wordX = letter.word && !stacked ? 420 : 0
-      const wordY = letter.word && stacked ? 116 : 0
-      const x = pose.x - wordX
-      const y = pose.y - wordY
+    for (const { letter, blocks, x, y } of expand(progress, stacked)) {
+      const from = letter.word ? second : { x: 0, y: 0 }
       paths
         .get(`${letter.word}:${letter.x}`)
-        ?.setAttribute(
-          'd',
-          blocks
-            .map((b) => `M${x + b.x} ${y + b.y}h${b.w}v${b.h}h${-b.w}z`)
-            .join('')
-        )
+        ?.setAttribute('d', pathOf(blocks, x - from.x, y - from.y))
     }
     root.dataset.intro = 'done'
     if (progress < 1) requestAnimationFrame(step)

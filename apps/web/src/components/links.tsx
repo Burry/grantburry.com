@@ -1,81 +1,88 @@
 import { LINK_MARKS } from '@/content/link-marks'
-import { type LinkId, LINKS } from '@/content/site'
+import { LINKS } from '@/content/site'
 
-import { Ink, Lit } from './lit'
-import { External, PANEL, QUIET, Section } from './parts'
+import { Ink } from './lit'
+import { Mark } from './mark'
+import { External, Panel } from './panel'
+import { Section } from './section'
 
-const RED = 'not-hover:hdr-red bg-primary text-black hover:bg-white'
-
-function Mark({ id }: { id: LinkId }) {
-  const { viewBox, size, paths } = LINK_MARKS[id]
-  const shapes = paths.map((path) => <path key={path} d={path} />)
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox={viewBox}
-      fillRule="evenodd"
-      className="w-auto fill-current"
-      style={{ height: `${size}em` }}
-    >
-      {id === 'email' ? shapes : <Lit viewBox={viewBox}>{shapes}</Lit>}
-    </svg>
-  )
-}
+type Link = (typeof LINKS)[number]
 
 /** Lets a long address break after a slash, and nowhere else. */
-function Handle({ children }: { children: string }) {
-  const [first, ...rest] = children.split('/')
+const Handle = ({ children }: { children: string }) =>
+  children.split('/').map((part, index) => [
+    index > 0 && (
+      <>
+        /<wbr />
+      </>
+    ),
+    part
+  ])
+
+/** The one that matters most, in a row of its own or next to the others. */
+function Email({ link: { id, name, handle, href } }: { link: Link }) {
+  const mark = LINK_MARKS[id]
   return (
-    <>
-      {first}
-      {rest.map((part) => (
-        <span key={part}>
-          /<wbr />
-          {part}
+    <External
+      href={href}
+      class="not-hover:hdr-red bg-primary flex h-full flex-col justify-between gap-12 p-(--pad) text-black transition-colors duration-150 hover:bg-white md:gap-20"
+    >
+      <span class="flex h-[1.1em] items-start text-6xl md:text-8xl">
+        <Mark mark={mark} class="w-auto" style={{ height: `${mark.size}em` }} />
+      </span>
+      <span class="flex flex-col gap-4">
+        <span class="display trim -ml-[0.06em] block text-[clamp(3rem,1.5rem+6vw,7rem)]">
+          {name}
         </span>
-      ))}
-    </>
+        <span class="trim block text-xs tracking-tight sm:text-sm sm:tracking-normal">
+          {handle}
+        </span>
+      </span>
+    </External>
   )
 }
 
-/** Email takes a row of its own, or four places next to six equal cards. */
-export function Links() {
+function Card({ link: { id, name, handle, href } }: { link: Link }) {
+  const mark = LINK_MARKS[id]
   return (
-    <Section id="links" title="Links">
-      <ul className="grid grid-cols-2 gap-px border bg-white/20 md:grid-cols-3 xl:grid-cols-5">
-        {LINKS.map(({ id, name, handle, href }) => {
-          const email = id === 'email'
-          return (
-            <li
-              key={id}
-              className={`bg-black ${email ? 'col-span-full xl:col-span-2 xl:row-span-2' : ''}`}
-            >
-              <External
-                href={href}
-                className={`flex h-full flex-col justify-between gap-12 p-(--pad) md:gap-20 ${email ? RED : PANEL}`}
-              >
-                <span
-                  className={`flex h-[1.1em] items-start ${email ? 'text-6xl md:text-8xl' : 'text-4xl'}`}
-                >
-                  <Mark id={id} />
-                </span>
-                <span className="flex flex-col gap-4">
-                  <span
-                    className={`display trim block ${email ? '-ml-[0.06em] text-[clamp(3rem,1.5rem+6vw,7rem)]' : 'text-2xl md:text-3xl'}`}
-                  >
-                    {email ? name : <Ink>{name}</Ink>}
-                  </span>
-                  <span
-                    className={`trim block text-xs tracking-tight sm:text-sm sm:tracking-normal ${email ? '' : QUIET}`}
-                  >
-                    <Handle>{handle}</Handle>
-                  </span>
-                </span>
-              </External>
-            </li>
-          )
-        })}
-      </ul>
-    </Section>
+    <Panel
+      href={href}
+      class="flex h-full flex-col justify-between gap-12 p-(--pad) md:gap-20"
+    >
+      <span class="flex h-[1.1em] items-start text-4xl">
+        <Mark
+          mark={mark}
+          lit={`link-${id}`}
+          class="w-auto"
+          style={{ height: `${mark.size}em` }}
+        />
+      </span>
+      <span class="flex flex-col gap-4">
+        <span class="display trim block text-2xl md:text-3xl">
+          <Ink>{name}</Ink>
+        </span>
+        <span class="quiet trim block text-xs tracking-tight sm:text-sm sm:tracking-normal">
+          <Handle>{handle}</Handle>
+        </span>
+      </span>
+    </Panel>
   )
 }
+
+export const Links = () => (
+  <Section id="links" title="Links">
+    <ul class="grid grid-cols-2 gap-px border bg-white/20 md:grid-cols-3 xl:grid-cols-5">
+      {LINKS.map((link) =>
+        link.id === 'email' ? (
+          <li class="col-span-full bg-black xl:col-span-2 xl:row-span-2">
+            <Email link={link} />
+          </li>
+        ) : (
+          <li class="bg-black">
+            <Card link={link} />
+          </li>
+        )
+      )}
+    </ul>
+  </Section>
+)

@@ -1,3 +1,7 @@
+# The runtime doesn’t look for these in the TypeScript config that the others extend.
+jsx = "react-jsx"
+jsxImportSource = "@workspace/html"
+
 [lint]
 typeAware = true
 ignorePatterns = [".agents", ".claude/skills", "apps/web/dist"]

@@ -6,27 +6,14 @@
   "exports": {
     "./globals.css": "./src/styles/globals.css",
     "./assets/*": "./src/assets/*",
-    "./lib/*": "./src/lib/*.ts",
-    "./components/*": "./src/components/*.tsx",
-    "./hooks/*": "./src/hooks/*.ts"
+    "./lib/*": "./src/lib/*.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^6.0.2",
-    "@fontsource/chakra-petch": "^6.0.3",
-    "@phosphor-icons/react": "catalog:",
-    "@ui-sdk/core": "catalog:",
-    "@ui-sdk/react": "catalog:",
-    "class-variance-authority": "^0.7.1",
-    "cn": "^0.5.2",
-    "react": "catalog:",
-    "react-dom": "catalog:",
-    "shadcn": "^4.24.1",
-    "tw-animate-css": "^1.5.0"
+    "@fontsource/chakra-petch": "^6.0.3"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   },

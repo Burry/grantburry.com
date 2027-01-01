@@ -4,6 +4,9 @@ const STYLES = new RegExp(
   'g'
 )
 
+/** Lines longer than this are hard to read, however wide the screen is. */
+export const MEASURE = 76
+
 /** What is left of a text without its colours and links. */
 export const plain = (text: string) => text.replaceAll(STYLES, '')
 

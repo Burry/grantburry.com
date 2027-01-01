@@ -14,6 +14,9 @@ import me4uNarrow from '@/assets/work/me4u-narrow.avif'
 import me4uNarrowClip from '@/assets/work/me4u-narrow.mp4'
 import me4uWide from '@/assets/work/me4u-wide.avif'
 import me4uWideClip from '@/assets/work/me4u-wide.mp4'
+import palletNarrow from '@/assets/work/pallet-narrow.avif'
+import palletWide from '@/assets/work/pallet-wide.avif'
+import vmware from '@/assets/work/vmware.avif'
 
 interface Source {
   src: string
@@ -77,11 +80,24 @@ export const SHOTS = {
     },
     alt: 'Four screens of the BigSpring app. A home page with a ProScore of 14 and a skill called “How to not run a central bank”, a finished survey, a video lesson on SQL tables, and a trophy that has to wait for two missed cards.'
   },
+  vmware: {
+    src: vmware,
+    width: 1860,
+    height: 930,
+    alt: 'A VMware office building in the sun, with the white VMware logo on its roof and a curved glass tower at its corner.'
+  },
+  pallet: {
+    src: palletWide,
+    width: 2048,
+    height: 1024,
+    narrow: { src: palletNarrow, width: 1324, height: 1024 },
+    alt: 'The front page of Pallet as it looked in 2018, with drawings in place of its missing pictures. It has a search field, categories such as soil testing and lumber, and construction projects that suppliers could raise a hand for.'
+  },
   veil: {
     src: veil,
     width: 1200,
     height: 600,
-    alt: 'The title screen of Mark of the Veil, where a purple unicorn with a rifle looks out over a ruined city beside his starfighter'
+    alt: 'The title screen of Mark of the Veil, where a purple unicorn with a rifle looks out over a ruined city beside his starfighter.'
   },
   graduation: {
     src: graduation,

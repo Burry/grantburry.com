@@ -22,6 +22,9 @@ export interface Graph {
   agents: readonly Link[]
 }
 
+export const toolsOf = (shelf: Shelf | Graph): readonly Link[] =>
+  'hub' in shelf ? [shelf.hub, ...shelf.agents] : shelf.tools
+
 // From the top of the pile to the bottom, so each shelf rests on the next one.
 export const STACK: readonly (Shelf | Graph)[] = [
   {

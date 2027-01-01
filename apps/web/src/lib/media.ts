@@ -1,18 +1,8 @@
-import { useCallback, useSyncExternalStore } from 'react'
+/** Where pictures and recordings switch to their narrow version. */
+export const NARROW = '(width < 34rem)'
 
-/** Whether a media query matches. The server always says no. */
-export function useMedia(query: string) {
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      const media = matchMedia(query)
-      media.addEventListener('change', listener)
-      return () => media.removeEventListener('change', listener)
-    },
-    [query]
-  )
-  return useSyncExternalStore(
-    subscribe,
-    () => matchMedia(query).matches,
-    () => false
-  )
-}
+/** Where the terminal fills the screen. The `full` variant in CSS is the same. */
+export const FULL = '(pointer: coarse) or (width < 48rem) or (height < 30rem)'
+
+const COARSE = '(pointer: coarse)'
+export const touches = () => matchMedia(COARSE).matches

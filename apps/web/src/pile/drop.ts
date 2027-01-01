@@ -22,7 +22,6 @@ export const placesOf = (count: number) =>
     }))
   )
 
-/** From one row to the next, in seconds. */
 const LATER = 0.3
 
 /** What a drop depends on. The same plan always ends in the same pile. */
@@ -46,7 +45,6 @@ export interface Drop {
   starts: number[]
 }
 
-/** Blocks over the places they are meant for, if nothing got in their way. */
 export function dropOf(count: number, { seed, apart, sky }: Plan): Drop {
   let state = seed
   const random = () => (state = (state * 16807) % 2147483647) / 2147483647

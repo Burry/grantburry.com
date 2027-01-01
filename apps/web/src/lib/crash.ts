@@ -2,10 +2,8 @@ import { getSettings } from './settings'
 
 /** Anything taller than this part of the screen breaks into what is in it. */
 const WHOLE = 0.3
-/** More pieces than this would only slow the fall. */
 const MOST = 90
 const FALL = 950
-/** The time in which everything lets go. */
 const SPREAD = 1100
 const SILENCE = 700
 /** How long the terminal falls before anything else does. */
@@ -27,9 +25,8 @@ function piecesOf(element: Element): Element[] {
 }
 
 /**
- * Everything on the screen loses its grip and falls, first the terminal and then
- * the rest from the bottom up. The page is of no use afterwards, so show
- * something else when this is over.
+ * Everything on the screen falls, first the terminal and then the rest from the
+ * bottom up. The page is of no use afterwards.
  */
 export async function crash() {
   const root = document.getElementById('root')
@@ -49,7 +46,6 @@ export async function crash() {
       {
         duration: FALL,
         delay,
-        // Falling starts slowly and doesn't stop.
         easing: 'cubic-bezier(0.5, 0, 0.9, 0.55)',
         fill: 'forwards'
       }

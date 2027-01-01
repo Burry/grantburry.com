@@ -1,4 +1,5 @@
 import { type Logo, type LogoName, LOGOS } from '@/content/logos'
+import { slug } from '@/lib/text'
 
 import { Lit } from './lit'
 
@@ -13,30 +14,29 @@ const HEIGHT: Record<LogoName, number> = {
   'University of Colorado Boulder': 0.72
 }
 
-export function CompanyLogo({
-  name,
-  className
-}: {
+interface Props {
   name: LogoName
-  className?: string
-}) {
+  class: string
+}
+
+export function CompanyLogo({ name, class: className }: Props) {
   const { width, height, paths, seam }: Logo = LOGOS[name]
-  const em = HEIGHT[name]
   const viewBox = `0 0 ${width} ${height}`
   return (
-    <span className={`block ${className ?? ''}`}>
+    <span class={['block', className]}>
       <svg
         role="img"
         aria-label={name}
         viewBox={viewBox}
-        className="h-auto max-w-full overflow-visible fill-current"
-        style={{ width: `${(em * width) / height}em` }}
-        {...(seam && { stroke: 'currentColor', strokeWidth: seam })}
+        class="h-auto max-w-full overflow-visible fill-current"
+        style={{ width: `${(HEIGHT[name] * width) / height}em` }}
+        stroke={seam ? 'currentColor' : undefined}
+        stroke-width={seam}
       >
         <title>{name}</title>
-        <Lit viewBox={viewBox}>
+        <Lit id={`logo-${slug(name)}`} viewBox={viewBox}>
           {paths.map((path) => (
-            <path key={path} d={path} />
+            <path d={path} />
           ))}
         </Lit>
       </svg>

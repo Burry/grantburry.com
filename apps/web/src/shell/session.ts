@@ -5,17 +5,13 @@ import { commands, type Host, NAMES } from './commands'
 import { files, HOME } from './files'
 
 export interface SessionHost extends Omit<Host, 'clear'> {
-  /** Puts text on the screen. */
   write: (data: string) => void
-  /** Folds the terminal away. */
   exit: () => void
-  /** Everything is gone, and the page with it. */
   erase: () => void
-  /** How long to wait between two files that are deleted, in milliseconds. */
+  /** Milliseconds between two files that are deleted. */
   pace: () => number
   /** A line is done, and its output comes next. */
   onAnswer: (failed: boolean) => void
-  /** The prompt is about to show this folder. */
   onPrompt: (folder: string) => void
 }
 
@@ -58,7 +54,7 @@ const DEFINITION =
   /^\s*(unalias|alias|function|shopt)\s|^\s*[\w-]+\s*\(\)\s*\{[^]*\}\s*$/
 const INTERRUPT = '\u0003'
 const END = '\u0004'
-/** To the end of the line, and then erase back to the start. */
+/** To the end of the line, and erase it. */
 const EMPTY = '\u0005\u0015'
 const LEAVING = `${EMPTY}exit\r`
 const CLEAR = '\u001B[H\u001B[2J\u001B[3J'
@@ -165,7 +161,6 @@ export async function openSession(host: SessionHost) {
     )
     if (pace) await wait(pace * 12)
     host.erase()
-    // There is no shell to come back to.
     if (pace) await wait(60_000)
   }
 

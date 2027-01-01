@@ -3,30 +3,21 @@ import {
   ARTICLE,
   AWARDS,
   INTRO,
-  JOB,
+  JOBS,
   LINKS,
-  PREVIOUS_JOBS,
   PROJECTS,
   RECOVERY,
   SCHOOL,
   SITE
 } from '@/content/site'
-import { STACK } from '@/content/stack'
+import { STACK, toolsOf } from '@/content/stack'
+import { slug } from '@/lib/text'
 
-import { pad, wrap } from './ansi'
+import { MEASURE, pad, wrap } from './ansi'
 
 export const HOME = '/home/user'
 
-/** Lines longer than this are hard to read, however wide the screen is. */
-const MEASURE = 76
-
-export const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replaceAll(/[^a-z\d]+/g, '-')
-    .replaceAll(/^-|-$/g, '')
-
-export const fileOf = (folder: 'work' | 'projects' | 'stack', name: string) =>
+const fileOf = (folder: 'work' | 'projects' | 'stack', name: string) =>
   `${folder}/${slug(name)}.md`
 
 /** The page as a folder of Markdown, with lines that fit the screen. */
@@ -44,7 +35,7 @@ export function files(columns: number): Record<string, string> {
       .join('\n\n')
       .concat('\n')
 
-  const jobs = [JOB, ...PREVIOUS_JOBS].map((job): [string, string] => {
+  const jobs = JOBS.map((job): [string, string] => {
     const more: Record<string, string[]> = {
       Evolve: [
         `## ${ARTICLE.title}`,
@@ -70,7 +61,7 @@ export function files(columns: number): Record<string, string> {
       ? page(
           shelf.name,
           shelf.detail,
-          [shelf.hub, ...shelf.agents]
+          toolsOf(shelf)
             .map(({ name, href }) => `- ${name} ${href}`)
             .join('\n')
         )

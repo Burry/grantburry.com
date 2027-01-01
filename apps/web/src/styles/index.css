@@ -1,0 +1,108 @@
+@import '@workspace/ui/globals.css';
+@import './intro.css';
+@import './corridor.css';
+@import './slab.css';
+@import './trophy.css';
+@import './stack.css';
+@import './dock.css';
+@import './terminal.css';
+@import './gone.css';
+
+/* Where the terminal takes the whole screen. `FULL` in lib/media.ts is the same. */
+@custom-variant full {
+  @media (pointer: coarse) or (width < 48rem) or (height < 30rem) {
+    @slot;
+  }
+}
+/* The scene draws over the flat artwork. */
+@custom-variant gpu (&:is([data-gpu] *));
+/* The wordmark on one line. `STACKED` in letters.ts is the opposite. */
+@custom-variant line (@media (min-width: 48rem) or (orientation: landscape));
+
+/* Copy and controls stay this far from the edges, and clear of a notch. */
+:root {
+  --gutter: 1.25rem;
+  --gutter-left: max(var(--gutter), env(safe-area-inset-left));
+  --gutter-right: max(var(--gutter), env(safe-area-inset-right));
+
+  /* The space above each section. A link to one skips it. */
+  --between: 7rem;
+
+  /* The space on all four sides of a card, up to the letters in it. */
+  --pad: 1.5rem;
+
+  @media (min-width: 48rem) {
+    --gutter: 2.5rem;
+    --between: 15rem;
+    --pad: 2rem;
+  }
+}
+
+/* What the scene draws on covers the whole page, not only the first screen. */
+body {
+  position: relative;
+}
+
+/* The scene only lines up with the page at its natural size. */
+html:not([data-zoomed]) {
+  &,
+  body {
+    touch-action: pan-x pan-y;
+  }
+}
+
+/* The first screen, with room for the box at the bottom. */
+@utility opening {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: calc(100svh - 3.5rem);
+  padding-top: calc(1.5rem + env(safe-area-inset-top));
+  padding-right: var(--gutter-right);
+  padding-left: var(--gutter-left);
+
+  @variant md {
+    padding-top: calc(2.5rem + env(safe-area-inset-top));
+  }
+}
+
+/* Everything below that, which leaves room for the logo on wide screens. */
+@utility beside-logo {
+  padding-right: var(--gutter-right);
+  padding-left: var(--gutter-left);
+
+  @variant lg {
+    padding-left: --spacing(66);
+  }
+}
+
+@utility flip {
+  @apply transition-colors duration-150 hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black;
+}
+
+/* Quieter text that stays readable when its card turns white. */
+@utility quiet {
+  @apply text-muted-foreground group-hover:text-black group-focus-visible:text-black;
+}
+
+@utility inline-link {
+  @apply decoration-primary hover:text-primary text-white underline decoration-2 underline-offset-4;
+}
+
+@utility numeral {
+  font-variant-numeric: tabular-nums;
+  font-kerning: none;
+  white-space: nowrap;
+
+  /* Room for digits that roll past, which takes none from the line. */
+  number-flow {
+    --number-flow-mask-height: 0.3em;
+    --number-flow-mask-width: 0.05em;
+    margin-block: -0.3em;
+  }
+}
+
+/* iOS lays a button over a recording that it refuses to play. */
+video::-webkit-media-controls-start-playback-button {
+  display: none;
+}

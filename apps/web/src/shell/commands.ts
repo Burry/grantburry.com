@@ -5,18 +5,17 @@ import {
   ARTICLE,
   AWARDS,
   DESCRIPTORS,
-  JOB,
+  JOBS,
   LINKS,
-  PREVIOUS_JOBS,
   PROJECTS,
   RECOVERY,
   SECTIONS
 } from '@/content/site'
-import { STACK } from '@/content/stack'
+import { STACK, toolsOf } from '@/content/stack'
+import { slug } from '@/lib/text'
 import { LETTERS } from '@/wordmark/letters'
 
-import { beside, box, type Ink, ink, pad, widthOf, wrap } from './ansi'
-import { slug } from './files'
+import { beside, box, type Ink, ink, MEASURE, pad, widthOf, wrap } from './ansi'
 
 /** What a command can do to the page around the terminal. */
 export interface Host {
@@ -89,8 +88,6 @@ const nothing = (command: string, name: string, names: readonly string[]) =>
     `${command}: nothing here is called ${name}. Try ${names.join(', ')}.`
   )
 
-const JOBS = [JOB, ...PREVIOUS_JOBS]
-
 function work([name]: readonly string[], { ink, width }: Context): Output {
   if (!name) {
     const rows = JOBS.map((job): Row => [
@@ -145,7 +142,7 @@ function work([name]: readonly string[], { ink, width }: Context): Output {
 function stack([name]: readonly string[], { ink, width }: Context): Output {
   if (!name) {
     const rows = STACK.map((shelf): Row => {
-      const tools = 'hub' in shelf ? [shelf.hub, ...shelf.agents] : shelf.tools
+      const tools = toolsOf(shelf)
       return [
         ink.run(`stack ${slug(shelf.name)}`, shelf.name),
         tools.map(
@@ -345,7 +342,7 @@ function help(_args: readonly string[], { ink, screen, width }: Context) {
   const examples = (width: number) =>
     box(
       ink,
-      'It is a real shell, too',
+      'It is a real shell, too.',
       width < 52
         ? EXAMPLES.map(([line]) => ink.run(line))
         : table(
@@ -391,9 +388,6 @@ const decode = (bytes: unknown) =>
   new TextDecoder().decode(
     Uint8Array.from(bytes as string, (byte) => byte.charCodeAt(0))
   )
-
-/** The widest a box or a paragraph gets. */
-const MEASURE = 76
 
 /** The commands of this site. `rich` says if a person is going to read them. */
 export const commands = (host: Host, rich: () => boolean) =>

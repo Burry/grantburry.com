@@ -44,7 +44,6 @@ type Vector = readonly [x: number, y: number]
 
 export const STEP = 1 / 120
 const HALF = 0.5
-/** Of a square block that weighs 1. */
 const INERTIA = 1 / 6
 const GRAVITY = 30
 const FRICTION = 0.9
@@ -228,7 +227,6 @@ export class World {
       }
     }
 
-    // The side of one block, and the edge of the other that faces it most.
     const [fixed, other] = side < 2 ? [a, b] : [b, a]
     const way = side < 2 ? 1 : -1
     const [fx, fy] = [nx * way, ny * way]
@@ -290,7 +288,6 @@ export class World {
   }
 }
 
-/** How fast b moves away from a, in some direction. */
 function along({ a, b, ax, ay, bx, by }: Contact, x: number, y: number) {
   const vx = (b ? b.vx - b.spin * by : 0) - (a.vx - a.spin * ay)
   const vy = (b ? b.vy + b.spin * bx : 0) - (a.vy + a.spin * ax)

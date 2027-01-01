@@ -1,3 +1,5 @@
+import { clamp, mix } from '@/lib/math'
+
 import {
   type Bar,
   type Block,
@@ -33,8 +35,6 @@ const TAIL_STAGGER = 0.08
 const TAIL_LENGTH = 1 - TAIL_START - 3 * TAIL_STAGGER
 const EMERGE = 0.14
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value))
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
 const easeOut = (t: number) => 1 - (1 - t) ** 3
@@ -59,7 +59,7 @@ function tipOf(bar: Bar, block: Block) {
   }
 }
 
-/** Extrudes a letter's bars one after the other, like a single drawn stroke. */
+/** Extrudes the bars of a letter one after the other, like a single stroke. */
 function growLetter(letter: Letter, growth: number) {
   const lengths = letter.bars.map((b) => Math.max(b.w, b.h) - STROKE)
   const total = lengths.reduce((sum, length) => sum + length, 0)
@@ -79,11 +79,7 @@ function growLetter(letter: Letter, growth: number) {
   return { blocks, tip }
 }
 
-/**
- * The wordmark between the gb logo (0) and "grant burry" (1). The b slides out
- * to where it belongs, "rant" fills the space it opens, and "urry" follows it.
- * Scrolling runs the same function backwards.
- */
+/** The wordmark between the gb logo (0) and "grant burry" (1). */
 export function expand(progress: number, stacked: boolean): LetterPose[] {
   const p = clamp(progress)
   const travel = easeInOut(clamp(p / TRAVEL_END))

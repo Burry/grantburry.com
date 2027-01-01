@@ -35,6 +35,7 @@ describe('how far the corridor reaches under Safari’s controls', () => {
 
 describe('tracking', () => {
   const root = document.documentElement
+  const life = new AbortController()
   let restore: (() => void)[] = []
 
   function phone(page: { width: number; height: number }) {
@@ -60,19 +61,19 @@ describe('tracking', () => {
 
   test('says how far to reach, and cleans up', () => {
     const corridor = phone(size(382, 618))
-    const stop = trackReach(corridor)
+    trackReach(corridor, life.signal)
     expect(root.dataset).toHaveProperty('reach')
     expect(root.dataset).toHaveProperty('rail')
     expect(corridor.style.getPropertyValue('--reach-x')).toBe('84px')
     expect(corridor.style.getPropertyValue('--reach-y')).toBe('60px')
-    stop?.()
+    life.abort()
     expect(root.dataset).not.toHaveProperty('reach')
     expect(root.dataset).not.toHaveProperty('rail')
     expect(corridor.style.getPropertyValue('--reach-x')).toBe('')
   })
 
   test('leaves every other browser alone', () => {
-    expect(trackReach(document.createElement('div'))).toBeUndefined()
+    trackReach(document.createElement('div'), AbortSignal.timeout(0))
     expect(root.dataset).not.toHaveProperty('reach')
   })
 })
@@ -117,8 +118,13 @@ describe('holding the zoom at 100%', () => {
       }
     })
     document.head.append(meta)
-    const stop = holdZoom()
-    undo = [() => stop?.(), () => meta.remove(), () => supports.mockRestore()]
+    const life = new AbortController()
+    holdZoom(root, life.signal)
+    undo = [
+      () => life.abort(),
+      () => meta.remove(),
+      () => supports.mockRestore()
+    ]
     const zoomTo = (next: number) => {
       view.scale = next
       view.dispatchEvent(new Event('resize'))
@@ -179,7 +185,7 @@ describe('the keyboard', () => {
     offsetTop: 0,
     height: 660
   })
-  let stop: (() => void) | undefined
+  let life = new AbortController()
 
   function move(height: number, offsetTop = 0) {
     Object.assign(view, { height, offsetTop })
@@ -202,11 +208,12 @@ describe('the keyboard', () => {
     move(660)
     element.append(field)
     document.body.append(element)
-    stop = avoidKeyboard(element)
+    life = new AbortController()
+    avoidKeyboard(element, life.signal)
   })
 
   afterEach(() => {
-    stop?.()
+    life.abort()
     element.remove()
     if (real) Object.defineProperty(globalThis, 'visualViewport', real)
     else Reflect.deleteProperty(globalThis, 'visualViewport')

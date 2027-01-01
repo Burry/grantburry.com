@@ -51,7 +51,7 @@ const READY = `new Promise((resolve) => {
     requestAnimationFrame(redraw)
   }
   const check = () => {
-    if (document.documentElement.dataset.gpu !== 'on') return setTimeout(check, 100)
+    if (!('gpu' in document.documentElement.dataset)) return setTimeout(check, 100)
     redraw()
     document.fonts.ready.then(() => setTimeout(() => resolve(true), 1500))
   }

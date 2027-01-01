@@ -3,6 +3,7 @@
   "references": [
     { "path": "./apps/web" },
     { "path": "./apps/web/worker" },
+    { "path": "./packages/html" },
     { "path": "./packages/ui" }
   ]
 }

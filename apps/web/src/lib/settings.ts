@@ -1,31 +1,25 @@
-import { useSyncExternalStore } from 'react'
+import { emit } from './signals'
 
 export interface Settings {
   motion: boolean
 }
 
 const KEY = 'settings'
-const DEFAULTS: Settings = { motion: true }
-const listeners = new Set<() => void>()
 let current: Settings | undefined
 
 function load(): Settings {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const initial = { ...DEFAULTS, motion: !reduced }
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   try {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? '{}'
     ) as Partial<Settings>
-    return { motion: saved.motion ?? initial.motion }
+    return { motion: saved.motion ?? motion }
   } catch {
-    return initial
+    return { motion }
   }
 }
 
-export function getSettings(): Settings {
-  current ??= load()
-  return current
-}
+export const getSettings = (): Settings => (current ??= load())
 
 export function setSetting(name: keyof Settings, value: boolean) {
   current = { ...getSettings(), [name]: value }
@@ -35,15 +29,5 @@ export function setSetting(name: keyof Settings, value: boolean) {
   } catch {
     // Storage can be blocked. The choice then lasts until the page closes.
   }
-  for (const listener of listeners) listener()
+  emit('settings')
 }
-
-export function onSettings(listener: () => void) {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
-export const useSettings = () =>
-  useSyncExternalStore(onSettings, getSettings, () => DEFAULTS)

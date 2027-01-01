@@ -16,6 +16,12 @@ export interface Block {
   h: number
 }
 
+/** Overlapping blocks share one path, so they stay solid at any opacity. */
+export const pathOf = (blocks: readonly Block[], x: number, y = 0) =>
+  blocks
+    .map(({ w, h, ...at }) => `M${x + at.x} ${y + at.y}h${w}v${h}h${-w}z`)
+    .join('')
+
 export interface Bar extends Block {
   /** The edge the bar grows out of. */
   from: Edge

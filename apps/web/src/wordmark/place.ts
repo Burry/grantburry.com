@@ -1,9 +1,10 @@
+import { clamp, mix } from '@/lib/math'
+
 import { LINE_WIDTH, LOGO_WIDTH, WORD_WIDTH } from './letters'
 
 interface Input {
   /** Where the wordmark sits, in CSS pixels. */
   home: { x: number; y: number; width: number }
-  /** Where the gb logo docks, if it does. */
   dock: { x: number; width: number } | undefined
   stacked: boolean
   /** How far it is folded back into the logo, 0 to 1. */
@@ -12,8 +13,6 @@ interface Input {
   grown: number
 }
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value))
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
 /** Scrolling folds the wordmark, over a little more than half a screen. */
@@ -21,9 +20,8 @@ export const foldedAt = (scroll: number, viewportHeight: number) =>
   clamp(scroll / (viewportHeight * 0.62))
 
 /**
- * Where the wordmark is and how much of it is spelled out. It folds back into
- * the gb logo, which docks in the corner when there is room for it. Its top
- * stays where it is, because the browser moves the canvas it is drawn on.
+ * Where the wordmark is, and how much of it is spelled out. Its top stays where
+ * it is, because the browser moves the canvas it is drawn on.
  */
 export function placeWordmark(input: Input) {
   const { home, dock, stacked, folded, grown } = input

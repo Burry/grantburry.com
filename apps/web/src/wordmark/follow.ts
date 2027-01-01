@@ -1,25 +1,21 @@
-/** How quickly the letters catch up. They take about half a second at most. */
 const PULL = 16
 /** Close enough to stop. Far less than a pixel. */
 const REST = 0.0005
 
 /**
- * Follows a value without ever jumping to it, like a spring that doesn't
- * bounce. A flick scrolls past the whole fold of the wordmark in a handful of
- * frames, and browsers report the position of the page unevenly on top of that.
- * Tied to the scroll position itself, the letters would stutter.
+ * Follows a value like a spring that doesn't bounce. Browsers report the scroll
+ * position unevenly, and letters that are tied to it would stutter.
  */
 export function createFollower() {
   let value: number | undefined
   let speed = 0
 
   return {
-    /** Goes there at once. */
     jump(to: number) {
       speed = 0
       return (value = to)
     },
-    /** Gets closer for `dt` seconds, and returns where it is then. */
+    /** Gets closer for `dt` seconds. */
     step(to: number, dt: number) {
       if (value === undefined) return this.jump(to)
       const gap = value - to

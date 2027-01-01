@@ -1,19 +1,19 @@
+import { observe, onEnd } from './island'
+
 interface Size {
   width: number
   height: number
 }
 
-/** Safari's controls are never thicker than this. More is another window. */
+/** Safari's controls are never thicker. More is another window. */
 const LARGEST = 200
 /** Less than this on the side is a rounding error. */
 const SMALLEST_RAIL = 24
 
 /**
- * How far the screen reaches past the page, across and down. Safari on iPhone
- * covers that part with its controls, but shows the page through them.
- *
- * `screen` keeps its portrait size when an iPhone turns, so this tries both
- * ways round and takes the one where the page is a closer fit.
+ * How far the screen reaches past the page, across and down. `screen` keeps its
+ * portrait size when an iPhone turns, so this takes the closer fit of both ways
+ * round.
  */
 export function reachOf(page: Size, screen: Size) {
   const gaps = [
@@ -27,10 +27,8 @@ export function reachOf(page: Size, screen: Size) {
 }
 
 /**
- * Whether the corridor can scroll with the page and still stand still on the
- * screen, which is the only way to get it under the controls: Safari cuts off
- * anything fixed. Scroll timelines left the main thread in Safari 26.4, along
- * with the release of grid lanes. Before that, the corridor would trail.
+ * Whether a scroll timeline can hold the corridor in place. In Safari they left
+ * the main thread in 26.4, which is also the release that got grid lanes.
  */
 export const canReach = () =>
   CSS.supports('-webkit-touch-callout: none') &&
@@ -38,14 +36,12 @@ export const canReach = () =>
   CSS.supports('display: grid-lanes')
 
 /** Lets the corridor reach under Safari's controls, and keeps up with them. */
-export function trackReach(corridor: HTMLElement) {
+export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
   if (!canReach()) return
   const root = document.documentElement
   // Safari calls for a measurement in every frame while its controls move. On
   // the root, each of them would restyle the whole page.
   const { style } = corridor.parentElement ?? corridor
-  const events = new AbortController()
-  const { signal } = events
 
   let measured = ''
   const measure = () => {
@@ -62,9 +58,7 @@ export function trackReach(corridor: HTMLElement) {
   }
   measure()
 
-  const observer = new ResizeObserver(measure)
-  observer.observe(document.body)
-  observer.observe(corridor)
+  observe(new ResizeObserver(measure), [document.body, corridor], signal)
   addEventListener('resize', measure, { signal })
   // Moving the focus can still scroll the page sideways.
   addEventListener(
@@ -77,14 +71,11 @@ export function trackReach(corridor: HTMLElement) {
     { signal, passive: true }
   )
 
-  return () => {
-    events.abort()
-    observer.disconnect()
+  onEnd(signal, () => {
     for (const name of ['reach', 'rail']) delete root.dataset[name]
-    for (const name of ['--reach-x', '--reach-y', '--scroll-range']) {
+    for (const name of ['--reach-x', '--reach-y', '--scroll-range'])
       style.removeProperty(name)
-    }
-  }
+  })
 }
 
 /** Rounding errors are smaller than this. */
@@ -92,21 +83,15 @@ const zoomedIn = (view: VisualViewport | null) => (view?.scale ?? 1) > 1.01
 
 /**
  * Keeps the page at 100% on iOS, where Safari ignores a viewport that forbids
- * zooming. Stopping the gesture is not enough, because Safari also zooms by
- * itself: after any pinch it remembers the zoom for the next visit, and makes
- * it stronger whenever a page that is wider than the screen changes size.
+ * zooming, and remembers any zoom for the next visit.
  *
- * A page that sits at its smallest zoom stays there when that changes, since
- * Safari 26.4. So this calls the current zoom the smallest, and then takes it
- * back to 1. Both happen before the next frame.
+ * A page at its smallest zoom stays there when that changes, since Safari 26.4.
+ * So this calls the current zoom the smallest, and then takes it back to 1.
  */
-export function holdZoom() {
+export function holdZoom(root: HTMLElement, signal: AbortSignal) {
   const view = window.visualViewport
   const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
   if (!view || !meta || !CSS.supports('-webkit-touch-callout: none')) return
-  const root = document.documentElement
-  const events = new AbortController()
-  const { signal } = events
   const { content } = meta
   let pinching = false
 
@@ -138,28 +123,22 @@ export function holdZoom() {
   document.addEventListener('gesturestart', pinch, { signal })
   document.addEventListener('gesturechange', pinch, { signal })
   document.addEventListener('gestureend', release, { signal })
-  return () => {
-    events.abort()
-    delete root.dataset.zoomed
-  }
+  onEnd(signal, () => delete root.dataset.zoomed)
 }
 
-/** A hardware keyboard only brings up a narrow strip, which is not worth a move. */
+/** A hardware keyboard only brings up a narrow strip. */
 const SMALLEST_KEYBOARD = 120
 /** Safari floats its address bar above the keyboard, and doesn't say so. */
 const ADDRESS_BAR = 48
 
 /**
  * Tells a fixed element how much of it the keyboard of a phone covers, as
- * `--keyboard`, and how far the browser pushed it up, as `--pushed`. Both are
- * only there while someone types, because Safari can forget to take back the
- * push. The element itself keeps its size, so nothing behind it ever shows.
+ * `--keyboard`, and how far the browser pushed it up, as `--pushed`. Both only
+ * count while someone types, because Safari can forget to take back the push.
  */
-export function avoidKeyboard(element: HTMLElement) {
+export function avoidKeyboard(element: HTMLElement, signal: AbortSignal) {
   const view = window.visualViewport
   if (!view) return
-  const events = new AbortController()
-  const { signal } = events
   const floats = CSS.supports('-webkit-touch-callout: none')
   let measured = ''
 
@@ -182,9 +161,8 @@ export function avoidKeyboard(element: HTMLElement) {
   element.addEventListener('focusin', measure, { signal })
   element.addEventListener('focusout', () => setTimeout(measure), { signal })
 
-  return () => {
-    events.abort()
+  onEnd(signal, () => {
     element.style.removeProperty('--keyboard')
     element.style.removeProperty('--pushed')
-  }
+  })
 }

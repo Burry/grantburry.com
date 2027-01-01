@@ -1,0 +1,51 @@
+/* What `rm -rf /` leaves: a page that nobody designed. */
+.gone {
+  display: grid;
+  align-content: center;
+  min-height: 100svh;
+  padding: 2rem max(1.5rem, env(safe-area-inset-left));
+  font:
+    1rem/1.6 system-ui,
+    sans-serif;
+  background: #000;
+
+  h1 {
+    outline: none;
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  h1 + p {
+    margin-top: 1rem;
+  }
+
+  code {
+    font-family: ui-monospace, monospace;
+  }
+
+  p:nth-of-type(3) {
+    margin-top: 1rem;
+  }
+
+  button {
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+/* Long enough to believe it. */
+.gone-rescue {
+  margin-top: 4rem;
+  color: #a1a1a1;
+  animation: rescue 1s 3.5s both;
+
+  &:focus-within {
+    animation: none;
+  }
+}
+
+@keyframes rescue {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,193 @@
+/* Black that the page shows through, out of focus. */
+.frosted {
+  background: rgb(0 0 0 / 85%);
+  backdrop-filter: blur(1.5rem);
+}
+
+/*
+ * The box in the corner, and the terminal that grows out of it. The black sits
+ * in a layer of its own, because a clipped parent would turn off its blur.
+ */
+.dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  isolation: isolate;
+
+  [data-terminal] & {
+    left: 0;
+  }
+
+  /* On a phone the box floats. Safari moves its controls a little before it
+   * moves what is fixed to them, and next to an edge that would show a gap. */
+  @variant full {
+    --right: max(0.75rem, env(safe-area-inset-right));
+    --bottom: max(0.75rem, env(safe-area-inset-bottom));
+    --left: max(0.75rem, env(safe-area-inset-left));
+
+    right: var(--right);
+    bottom: var(--bottom);
+
+    /* Room for the section on the left, and the controls on the right. */
+    @media (width < 48rem) {
+      left: var(--left);
+    }
+
+    [data-terminal] & {
+      inset: 0;
+    }
+  }
+}
+
+.dock-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-style: solid;
+  border-width: 1px 0 0 1px;
+
+  @variant full {
+    border-width: 1px;
+
+    [data-terminal] & {
+      background: #000;
+      backdrop-filter: none;
+      border-width: 0;
+    }
+  }
+}
+
+/* The bar stays below the terminal, where it was. On a phone it goes above it,
+ * out of reach of the keyboard. */
+.dock-content {
+  display: flex;
+  flex-direction: column-reverse;
+  height: 100%;
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+
+  @variant full {
+    padding: 0;
+
+    [data-terminal] & {
+      flex-direction: column;
+      padding: calc(env(safe-area-inset-top) + var(--pushed, 0px))
+        env(safe-area-inset-right)
+        max(env(safe-area-inset-bottom), var(--keyboard, 0px))
+        env(safe-area-inset-left);
+    }
+  }
+}
+
+.dock-title {
+  display: none;
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+
+  [data-terminal] & {
+    display: flex;
+  }
+
+  @variant full {
+    padding-left: 1rem;
+  }
+}
+
+.dock-sections {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  height: 3.5rem;
+  padding-inline: 1rem;
+  font-size: 0.875rem;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  @variant md {
+    display: none;
+  }
+
+  [data-terminal] & {
+    display: none;
+  }
+}
+
+.dock-pages {
+  display: none;
+
+  @variant md {
+    display: block;
+  }
+
+  @variant full {
+    [data-terminal] & {
+      display: none;
+    }
+  }
+}
+
+.dock-panel {
+  height: clamp(18rem, 50svh, 32rem);
+  border-bottom-width: 1px;
+
+  html:not([data-terminal]) & {
+    display: none;
+  }
+
+  @variant full {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    border-width: 1px 0 0;
+  }
+}
+
+[data-covered] {
+  overflow: hidden;
+
+  #root > :not(.dock) {
+    visibility: hidden;
+  }
+}
+
+/* The list of sections, which opens above the button on phones and is as wide.
+ * The other two buttons in the box take up 7rem. */
+.sections {
+  inset: auto calc(var(--right) + 7rem) calc(var(--bottom) + 4rem) var(--left);
+  width: auto;
+  margin: 0;
+  transition:
+    opacity 0.15s ease-out,
+    translate 0.15s ease-out,
+    display 0.15s allow-discrete,
+    overlay 0.15s allow-discrete;
+
+  &:not(:popover-open) {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+
+  @starting-style {
+    &:popover-open {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  [data-motion='off'] & {
+    transition: none;
+  }
+}
+
+.dock-bar:has(:popover-open) .dock-sections {
+  background: #fff;
+  color: #000;
+
+  svg {
+    rotate: 180deg;
+  }
+}

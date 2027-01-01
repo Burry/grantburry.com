@@ -1,0 +1,151 @@
+/*
+ * Blocks of light that share the scene's vanishing point. `--x` and `--y` lead
+ * from the top left corner of one to the middle of the screen, and
+ * `islands/perspective.ts` measures them. `--eye-x` and `--eye-y` are how far the
+ * camera has moved from there, and `scene/mount.ts` sets them. The angle follows
+ * the scroll position on the compositor, so it never trails the page.
+ */
+[data-slabs] {
+  --eye: max(75vw, 75vh);
+  --eye-x: 0px;
+  --eye-y: 0px;
+  --depth: calc(var(--eye) * 0.2);
+
+  /* Every side stays behind every front. */
+  isolation: isolate;
+}
+
+.slab {
+  --height: 5rem;
+
+  position: relative;
+  height: var(--height);
+  view-timeline: --slab block;
+
+  [data-side] {
+    --vx: calc(var(--x, 0px) + var(--eye-x));
+    --vy: var(--eye-y);
+
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    transform: translate(var(--vx), calc(var(--y, 0px) + var(--vy)))
+      perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), calc(-1 * (var(--y, 0px) + var(--vy))))
+      var(--turn);
+    backface-visibility: hidden;
+    opacity: 0;
+    background:
+      linear-gradient(
+        var(--across),
+        #f00 1.5px,
+        transparent 1.5px calc(100% - 1.5px),
+        #f00 calc(100% - 1.5px)
+      ),
+      linear-gradient(var(--along), rgb(255 0 0 / 75%), rgb(255 0 0 / 12%) 70%);
+    mask: linear-gradient(var(--along), #000, transparent);
+    transition: opacity 0.3s ease-out;
+  }
+
+  [data-side='top'],
+  [data-side='bottom'] {
+    --across: 90deg;
+    --along: 180deg;
+
+    width: 100%;
+    height: var(--depth);
+  }
+
+  [data-side='left'],
+  [data-side='right'] {
+    --across: 180deg;
+    --along: 90deg;
+
+    width: var(--depth);
+    height: 100%;
+  }
+
+  /* Each turn leaves the outside of the block facing forwards. */
+  [data-side='top'] {
+    --turn: rotateX(90deg) scaleY(-1);
+  }
+
+  [data-side='bottom'] {
+    --vy: calc(var(--eye-y) - var(--height));
+    --turn: rotateX(-90deg);
+
+    top: 100%;
+  }
+
+  [data-side='left'] {
+    --turn: rotateY(-90deg) scaleX(-1);
+  }
+
+  [data-side='right'] {
+    --vx: calc(var(--x, 0px) + var(--eye-x) - var(--width, 0px));
+    --turn: rotateY(90deg);
+
+    left: 100%;
+  }
+
+  [data-measured] & [data-side] {
+    opacity: 0.28;
+  }
+
+  [data-measured] &:is(:hover, :focus-visible) [data-side] {
+    opacity: 1;
+    transition-duration: 0.12s;
+  }
+
+  .slab-face {
+    transition: scale 0.15s ease-out;
+  }
+
+  &:active .slab-face {
+    scale: 0.985;
+  }
+
+  @supports (animation-timeline: view()) {
+    [data-side] {
+      animation: slab linear both;
+      animation-timeline: --slab;
+    }
+  }
+
+  @media (forced-colors: active) {
+    border: 1px solid;
+
+    [data-side] {
+      display: none;
+    }
+  }
+}
+
+/* From the moment a block enters at the bottom until it leaves at the top. */
+@keyframes slab {
+  from {
+    transform: translate(var(--vx), calc(-50vh + var(--vy)))
+      perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), calc(50vh - var(--vy))) var(--turn);
+  }
+
+  to {
+    transform: translate(var(--vx), calc(50vh + var(--height) + var(--vy)))
+      perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), calc(-50vh - var(--height) - var(--vy)))
+      var(--turn);
+  }
+}
+
+[data-motion='off'] .slab {
+  [data-side] {
+    animation: none;
+    transition: none;
+  }
+
+  .slab-face {
+    scale: none;
+  }
+}

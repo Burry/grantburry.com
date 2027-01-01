@@ -10,26 +10,18 @@
     "open-graph": "bun --bun scripts/open-graph.ts"
   },
   "dependencies": {
-    "@number-flow/react": "^0.6.2",
-    "@phosphor-icons/react": "catalog:",
-    "@ui-sdk/core": "catalog:",
-    "@ui-sdk/react": "catalog:",
+    "@workspace/html": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@wterm/dom": "0.6.2",
     "@wterm/just-bash": "0.6.2",
-    "@wterm/react": "0.6.2",
     "just-bash": "3.6.5",
-    "react": "catalog:",
-    "react-dom": "catalog:",
+    "number-flow": "0.6.2",
     "vgpu": "0.7.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",
     "@types/bun": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
     "@vgpu/wgsl": "0.7.1",
-    "@vitejs/plugin-react": "^6.4.0",
     "@webgpu/types": "^0.1.74",
     "typescript": "catalog:",
     "vite": "^8.4.6"

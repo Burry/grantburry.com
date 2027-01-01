@@ -5,10 +5,12 @@ Guidance for coding agents working on **grantburry.com**, Grant Burry's personal
 ## Stack
 
 - **Bun 1.5** is the package manager, runtime, test runner, type checker, linter and formatter. There is no `tsc`, ESLint, oxlint or Prettier.
-- **Vite 8** builds a static site. `apps/web/build/prerender.ts` renders each page to HTML with React, in the dev server as well as the build.
-- **React 19**, **Tailwind CSS 4**, **shadcn/ui** tokens and **UI SDK** (`@ui-sdk/react`) components.
+- **Vite 8** builds a static site, and `apps/web/build/prerender.ts` turns each page into HTML.
+- Pages are **JSX without a framework**. `packages/html` turns it into a string while building, and none of it reaches the browser.
+- Behaviour is **plain TypeScript**, in small islands that take over elements of the finished page.
+- **Tailwind CSS 4** for the styles, with the tokens in `packages/ui`.
 - **vgpu** draws the 3D scene with WebGPU. Shaders are WGSL modules imported as `.wgsl` files.
-- **wterm** and **just-bash** are the terminal and the shell in it. They load when someone opens the terminal, because they are several times the size of everything else.
+- **wterm** and **just-bash** are the terminal and the shell in it, and **NumberFlow** rolls the numbers. They load when they are needed.
 - **TypeScript 7.1** provides editor types. `bun check` does the checking.
 
 ## Commands
@@ -32,20 +34,32 @@ Run `bun run verify` and `bun run build` before pushing.
 
 ## Layout
 
-| Path                          | What is there                                                                     |
-| ----------------------------- | --------------------------------------------------------------------------------- |
-| `apps/web/src/content/`       | All copy, links, logos, the stack and the PGP key. Change words here first.       |
-| `apps/web/src/wordmark/`      | The letters and the timeline that grows gb into grant burry. Plain geometry.      |
-| `apps/web/src/scene/scene.ts` | Turns a `View` (numbers only) into a frame. Knows nothing about the DOM.          |
-| `apps/web/src/scene/mount.ts` | Connects the scene to the page: scroll, pointer, settings, HDR, adaptive density. |
-| `apps/web/src/scene/bars.ts`  | Packs the blocks of the letters for the GPU.                                      |
-| `apps/web/src/scene/shaders/` | `grid` (the corridor), `ribbon`, `wordmark` and the shared `stage`.               |
-| `apps/web/src/pile/`          | The physics of the stack. See “The stack” below.                                  |
-| `apps/web/src/shell/`         | The terminal. See “The terminal” below.                                           |
-| `apps/web/worker/sw.ts`       | The service worker, in its own TypeScript project.                                |
-| `apps/web/scripts/`           | `open-graph.ts` photographs the page that link previews show.                     |
-| `packages/ui/src/styles/`     | Theme tokens and shared utilities.                                                |
-| `packages/ui/scripts/`        | `hdr-swatches.ts` writes the HDR images. Run it after changing a brightness.      |
+| Path                   | What is there                                                                |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `packages/html/`       | The JSX runtime, and the attributes it accepts.                              |
+| `packages/ui/`         | Theme tokens, shared utilities and the HDR swatches.                         |
+| `apps/web/build/`      | The Vite plugins that write the pages and the service worker.                |
+| `apps/web/scripts/`    | `open-graph.ts` photographs the page that link previews show.                |
+| `apps/web/worker/`     | The service worker, in its own TypeScript project.                           |
+| `apps/web/src/content` | All copy, links, logos, the stack and the PGP key. Change words here first.  |
+| `…/src/pages/`         | The pages, their `<head>`, and files such as `robots.txt`. Only for Node.    |
+| `…/src/components/`    | The markup of each part. Only for the build, so no events and no state.      |
+| `…/src/islands/`       | The behaviour of each part. `index.ts` lists them.                           |
+| `…/src/lib/`           | What the islands share: settings, signals, observers, media queries, Safari. |
+| `…/src/styles/`        | One file for each part that needs more than utilities.                       |
+| `…/src/wordmark/`      | The letters and the timeline that grows gb into grant burry.                 |
+| `…/src/scene/`         | The WebGPU scene. See “The scene and the page” below.                        |
+| `…/src/pile/`          | The physics of the stack. See “The stack” below.                             |
+| `…/src/shell/`         | The terminal. See “The terminal” below.                                      |
+
+## Islands
+
+- An island is a function of an element and an `AbortSignal`. Pass the signal to every listener, and use `observe` and `onEnd` for the rest, so that stopping leaves nothing behind. Hot reloads and `rm -rf /` count on it.
+- The page is complete without any of them. Put what a control looks like in the markup, and let the island change attributes such as `aria-expanded` and `hidden`, which the styles follow. Never build markup in an island.
+- Find elements with `need`, which says what is missing. One island that fails doesn't take the others with it.
+- Islands don't know each other. They share `settings` (Motion) and the events in `lib/signals.ts`.
+- What is large loads with `import()`. Show a message when that fails, and try again the next time.
+- To add one, write it in `islands/`, add its selector to `index.ts` and test it in `islands.test.ts`.
 
 ## Design rules
 
@@ -53,30 +67,31 @@ Run `bun run verify` and `bun run build` before pushing.
 - The theme is Tron, without copying its props. That means a dark polished grid, lines of light, and solid white or red faces that light their own sides. No glass, no haze, no identity discs, no black bevels around lit faces.
 - Chakra Petch for headings and controls, Geist Mono for everything else.
 - Square corners, hairline borders, large tight headlines.
-- Write in full, flowing sentences. Don't give Grant a job title. Keep jokes to a few places.
+- Write in full, flowing sentences, and end each with a full stop. Don't give Grant a job title. Keep jokes to a few places.
 - Everything in a card keeps `--pad` from its edges, on all four sides. `trim` cuts text down to its letters, so that the space above a line is the space you asked for. `--between` is the space from one section to the next.
 - The title of a section stands on the top edge of its first card.
 - Don't state where Grant lives.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data and no internal tools.
-- Recordings go through `Demo`, which plays a silent loop over a `Shot` of the same size, with one wide and one narrow cut. Keep them under 35 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
-- Pictures and recordings need at least two pixels for every CSS pixel at their largest, and three on phones. A wide one is up to 1440 CSS pixels wide on a laptop, and a narrow one about 390. Update `shots.ts` along with the files. BigSpring has less, because its recording has no more.
+- Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. They all play by themselves, without sound or controls. Keep them under 35 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
+- Pictures and recordings need at least two pixels for every CSS pixel at their largest, and three on phones. A wide one is up to 1440 CSS pixels wide on a laptop, and a narrow one about 390. Update `content/shots.ts` along with the files. BigSpring has less, because its recording has no more.
 - Private projects share one entry in the side quests. Don't name them.
 - `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose.
-- A gag that takes up space stays folded until someone opens it, like the graduation slide in `school.tsx`.
+- A gag that takes up space stays folded until someone opens it, like the graduation slide.
 - Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools and links are in `stack-marks.ts` and `link-marks.ts`, cropped to their edges and filled with the even-odd rule. Their comments say where they are from.
 - The trophies in `trophies.ts` are our own drawings. Never use the seal of the Federal Reserve, which federal law protects.
 - Numbers in running text go through `Numbers`, which rolls them as they come into view. `Ink` and `Numbers` can wrap each other.
 
-## How the scene and the page fit together
+## The scene and the page
 
-- The page works without the scene. It is real HTML, and the flat SVG wordmark plays the same intro from `expand()`.
-- When the scene starts, it sets `data-gpu="on"` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
+- `scene.ts` turns a `View` (numbers only) into a frame. `display.ts` has the canvases: their size, density and HDR. `mount.ts` connects both to the page, and `bars.ts` packs the blocks of the letters for the GPU.
+- The page works without the scene. The flat SVG wordmark plays the same intro from `expand()`.
+- When the scene starts, it sets `data-gpu` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
 - There are two canvases. The corridor fills the viewport, and on iPhones a little more, and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
 - Take sizes from layout (`clientWidth`, `clientHeight`), never from `innerWidth` or `innerHeight`. Those shrink when someone zooms in, which draws everything too large a second time.
 - Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.
 - The wordmark's canvas is part of the page, and the browser moves it along. Never place it from `scrollY`, which trails by a frame, and turns negative while Safari bounces.
-- The hero buttons are CSS as well. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `usePerspective` measures where each button sits, `mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. The trophies of the awards work the same way. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
+- The hero buttons are CSS as well. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `islands/perspective.ts` measures where each one sits, `scene/mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. The trophies work the same way. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
 - `scrim` puts a soft shadow behind copy that sits straight on the grid. Use it on a block, not on inline text.
 - Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws a few frames a second.
 
@@ -87,7 +102,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Safari on iOS lays its controls over the page, and on an iPhone Duo they take a strip down the side of the outer screen. The strip reports no inset, ignores `viewport-fit=cover` and cuts off anything fixed. It only shows a page that is wider than the viewport.
 - So on Safari 26.4 and later, `lib/viewport.ts` measures how far the screen goes past the page and sets `data-reach`, and `data-rail` when there is a strip. The corridor then moves into the page, as wide as the screen, and a scroll timeline keeps it in place. Everywhere else it is fixed.
 - Safari moves its own controls a little before it moves what is fixed to them. Nothing may therefore be glued to an edge on a phone. The box with the navigation floats there, and the open terminal covers everything in black.
-- Phones on their side are short, so the wordmark goes on one line there. `STACKED` in `letters.ts` and the `line` variant in `app.css` are opposites and must stay that way.
+- Phones on their side are short, so the wordmark goes on one line there. `STACKED` in `letters.ts` and the `line` variant in `index.css` are opposites and must stay that way.
 - iOS zooms in on fields with text under 16px. Fields may only be smaller for `pointer-fine`.
 - There is no Safari here to test with. `viewport.test.ts` checks the sizes that WebKit published, and Chromium can pretend by overriding `CSS.supports` and `screen`. Look at a real device before changing any of this.
 
@@ -112,8 +127,8 @@ Run `bun run verify` and `bun run build` before pushing.
 ## The stack
 
 - `STACK` lists the shelves from the top of the pile to the bottom. What everything else rests on comes last, and falls first.
-- `world.ts` is the physics, `drop.ts` decides who falls when, `mount.ts` connects both to the page, and `stack.tsx` has the blocks and what is behind them.
-- The blocks are toggles that the browser draws, so they stay sharp and accessible. A canvas under them draws their sides, towards the vanishing point of the corridor.
+- `world.ts` is the physics, `drop.ts` decides who falls when, `sides.ts` draws what is behind the blocks, and `mount.ts` connects them to the page. `islands/stack.ts` has the keys and the detail views.
+- The blocks are buttons that the browser draws, so they stay sharp and accessible. Only their sides are on a canvas.
 - One `em` in `.pile` is one block. Phones always have ten of them from wall to wall, and wider cards at least sixteen.
 - The same drop ends in the same pile in every browser, because `world.ts` only uses arithmetic that is exact. Don't use `Math.sin`, `Math.hypot` or the time of a frame in there. `settle` and the tests rely on it as well.
 - `WIDE` and `NARROW` have the seeds that gave the best triangle out of a few hundred. They only hold for the constants in `world.ts` and for the number of tools. `pile.test.ts` fails when the result is no longer a triangle, and then it is time to try other seeds.
@@ -123,14 +138,14 @@ Run `bun run verify` and `bun run build` before pushing.
 
 ## The terminal
 
-- `dock.tsx` is the box in the corner, a UI SDK `Collapsible` around the terminal. It is closed on every visit. ⌘K toggles it, Ctrl+K opens it, and the button or `exit` closes it. The first time, it runs `help` by itself.
-- The terminal covers the whole screen on phones. `FULL` in `dock.tsx` and the `full` variant in `app.css` say when, and must stay the same. The page behind it is then hidden and inert, and the scene stops drawing.
+- `islands/dock.ts` is the box in the corner, which is closed on every visit. ⌘K toggles it, Ctrl+K opens it, and the button or `exit` closes it. The first time, it runs `help` by itself.
+- The terminal covers the whole screen on phones. `FULL` in `lib/media.ts` and the `full` variant in `index.css` say when, and must stay the same. The page behind it is then hidden and inert, and the scene stops drawing.
 - iOS lays the keyboard over the page and may move the page as well. `avoidKeyboard` in `lib/viewport.ts` measures both while the field has the focus, and ignores what Safari leaves behind afterwards. Opening the terminal doesn't bring up the keyboard, and a tap does.
 - `.frosted` is the blurred black behind it. Keep it on a layer of its own, because a backdrop filter inside another one sees nothing.
-- `session.ts` runs the shell. just-bash starts from nothing for every line, so the session carries over variables, functions, aliases and `$?`.
+- `terminal.ts` puts the shell on the screen, and `session.ts` runs it. just-bash starts from nothing for every line, so the session carries over variables, functions, aliases and `$?`.
 - `files.ts` writes the content of the site as Markdown files, and `commands.ts` has the commands. Both take their words from `content/`. A command returns lines. They only get boxes, colours and links when a person reads them, and stay plain in a pipe.
 - `reveal.ts` draws each answer with a line of light. The terminal has the full text from the start, so screen readers and Motion off get it at once.
-- `rm -rf /` takes the site down. `erases` in `session.ts` spots it, `lib/crash.ts` drops what is on the screen, and `gone.tsx` is the error page that stays, with a way back.
+- `rm -rf /` takes the site down. `erases` in `session.ts` spots it, `lib/crash.ts` drops what is on the screen, and `islands/gone.ts` shows the error page that stays, with a way back.
 - The Node build of just-bash replaces globals such as `performance.now` while a command runs, and the browser build doesn't. The tests load the browser build.
 
 ## Link previews
@@ -139,17 +154,19 @@ Run `bun run verify` and `bun run build` before pushing.
 - `bun run --cwd apps/web open-graph` photographs it with `Bun.WebView` and writes `public/open-graph.jpg`. Run it after changing the hero, and look at the result before committing it.
 - It needs Chrome. On a machine without a GPU, set `BUN_CHROME_PATH` to a `chrome-headless-shell`. Bun starts Chrome with `--disable-gpu`, which kills the scene, so the script starts its own.
 - Some apps show it at 16:9 or squarer and cut off both sides, so everything in it keeps a wide margin left and right.
-- `head()` in `build/prerender.ts` writes every meta tag and the JSON-LD from `content/site.ts`. Previews on Vercel point to their own copy of the picture.
+- `pages/head.tsx` writes every meta tag and the JSON-LD from `content/site.ts`. Previews on Vercel point to their own copy of the picture.
 
 ## Accessibility
 
 - All motion stops with the Motion control, the `motion off` command or reduced motion settings. Nothing may flash more than three times a second.
 - The wordmark is decoration. The real name is in the `h1`.
-- Every control is a UI SDK part with a unique name, so agents can use the page. A test lists them.
+- Every control is a native button or link with a unique name, so agents can use the page. A test lists them.
+- Ids come from names through `slug`, so they are the same in every build. A test checks that none is used twice, and that every reference leads somewhere.
 
 ## Tests
 
-- `apps/web/test/setup.ts` fills the gaps in happy-dom and loads WGSL. `bunfig.toml` turns both on.
+- `pages.test.ts` reads the HTML of every page. `islands.test.ts` starts the islands on that same HTML and uses it like a person would.
+- `setup.ts` fills the gaps in happy-dom and loads WGSL. `bunfig.toml` turns both on, and sets the JSX runtime, because Bun doesn't take that from a `tsconfig.json` that another one extends.
 - `scene.test.ts` renders real frames. It needs a Vulkan driver, such as `mesa-vulkan-drivers`, and skips itself outside CI when there is none.
 - To see the scene in headless Chromium, pass `--enable-unsafe-webgpu --enable-features=Vulkan --use-angle=swiftshader --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader --disable-vulkan-surface --ignore-gpu-blocklist` and open `/?software`.
 
@@ -161,7 +178,7 @@ Run `bun run verify` and `bun run build` before pushing.
 
 ## Skills
 
-Vendor skills are in `.agents/skills`, and `skills-lock.json` pins them. Read `vgpu` before touching shaders and `ui-sdk` or `shadcn` before adding components. Update them with `bunx skills update`.
+Vendor skills are in `.agents/skills`, and `skills-lock.json` pins them. Read `vgpu` before touching shaders and `modern-web-guidance` before adding something that a browser may already do. Update them with `bunx skills update`.
 
 ## Deploying
 
