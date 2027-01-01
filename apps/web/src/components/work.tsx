@@ -1,45 +1,76 @@
-import { ARTICLE, JOBS, PREVIOUS_JOBS, SITE } from '@/content/site'
+import type { LogoName } from '@/content/logos'
+import { SHOTS } from '@/content/shots'
+import { ARTICLE, JOBS, PREVIOUS_JOBS, RECOVERY, SITE } from '@/content/site'
 
 import { CompanyLogo } from './company-logo'
 import { Arrow, External, INLINE_LINK, PANEL, QUIET, Section } from './parts'
+import { Shot } from './shot'
 
 function Article() {
   return (
-    <External
-      href={ARTICLE.href}
-      className={`${PANEL} grid gap-x-12 gap-y-10 border-t px-6 py-8 md:px-10 md:py-10 xl:grid-cols-[1.15fr_1fr]`}
-    >
-      <span className="flex flex-col gap-4">
-        <span className="display flex items-start justify-between gap-6 text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)]">
-          {ARTICLE.title}
-          <span className="xl:hidden">
-            <Arrow />
+    <External href={ARTICLE.href} className={`${PANEL} block border-t`}>
+      <Shot shot={SHOTS.evolve} />
+      <span className="grid gap-x-12 gap-y-10 px-6 py-8 md:px-10 md:py-10 xl:grid-cols-[1.15fr_1fr]">
+        <span className="flex flex-col gap-4">
+          <span className="display flex items-start justify-between gap-6 text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)]">
+            {ARTICLE.title}
+            <span className="xl:hidden">
+              <Arrow />
+            </span>
+          </span>
+          <span className={`${QUIET} max-w-[62ch] leading-relaxed text-pretty`}>
+            {ARTICLE.detail}
           </span>
         </span>
-        <span className={`${QUIET} max-w-[62ch] leading-relaxed text-pretty`}>
-          {ARTICLE.detail}
-        </span>
-      </span>
-      <span className="flex items-start justify-between gap-6">
-        <span className="flex flex-col gap-4">
-          {ARTICLE.results.map(([value, label]) => (
-            <span
-              key={value}
-              className="grid items-baseline gap-x-6 sm:grid-cols-[9.5rem_1fr]"
-            >
-              <span className="display text-3xl whitespace-nowrap">
-                {value}
+        <span className="flex items-start justify-between gap-6">
+          <span className="flex flex-col gap-4">
+            {ARTICLE.results.map(([value, label]) => (
+              <span
+                key={value}
+                className="grid items-baseline gap-x-6 sm:grid-cols-[9.5rem_1fr]"
+              >
+                <span className="display text-3xl whitespace-nowrap">
+                  {value}
+                </span>
+                <span className={`${QUIET} text-sm`}>{label}</span>
               </span>
-              <span className={`${QUIET} text-sm`}>{label}</span>
-            </span>
-          ))}
-        </span>
-        <span className="hidden xl:block">
-          <Arrow />
+            ))}
+          </span>
+          <span className="hidden xl:block">
+            <Arrow />
+          </span>
         </span>
       </span>
     </External>
   )
+}
+
+/** The part of the Fireblocks work that anyone can read. */
+function Recovery() {
+  return (
+    <External
+      href={RECOVERY.href}
+      className={`${PANEL} flex flex-col border-t xl:border-t-0 xl:border-l`}
+    >
+      <Shot shot={SHOTS.fireblocks} />
+      <span className="flex grow items-center justify-between gap-6 px-6 py-6 md:px-10">
+        <span>
+          <span className="display block text-xl">{RECOVERY.name}</span>
+          <span className={`${QUIET} mt-1 block text-sm`}>
+            {RECOVERY.detail}
+          </span>
+        </span>
+        <Arrow />
+      </span>
+    </External>
+  )
+}
+
+// Fireblocks has a picture beside it, and the other three share a row. With two
+// columns, the last one takes both.
+const SPANS: Partial<Record<LogoName, string>> = {
+  Fireblocks: 'grid md:col-span-2 xl:col-span-3 xl:grid-cols-2',
+  Pallet: 'md:col-span-2 xl:col-span-1'
 }
 
 export function Work() {
@@ -72,9 +103,9 @@ export function Work() {
       </ul>
 
       <h3 className="display mt-20 mb-6 text-3xl md:text-4xl">Before that</h3>
-      <ul className="grid gap-px border bg-white/20 md:grid-cols-2">
+      <ul className="grid gap-px border bg-white/20 md:grid-cols-2 xl:grid-cols-3">
         {PREVIOUS_JOBS.map((job) => (
-          <li key={job.name} className="bg-black">
+          <li key={job.name} className={`bg-black ${SPANS[job.name] ?? ''}`}>
             <External
               href={job.href}
               className={`${PANEL} flex h-full flex-col justify-between gap-16 px-6 pt-10 pb-8 md:px-10`}
@@ -93,6 +124,7 @@ export function Work() {
                 {job.detail}
               </span>
             </External>
+            {job.name === 'Fireblocks' && <Recovery />}
           </li>
         ))}
       </ul>

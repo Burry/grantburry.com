@@ -52,6 +52,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Write in full, flowing sentences. Don't give Grant a job title. Keep jokes to a few places.
 - Keep six tools on each shelf of the stack, so that every row is full at one, two and three columns.
 - Don't state where Grant lives.
+- Screenshots go through `Shot`, which shows them in black and white until their link is hovered. Only use public screens, with no customer data and no internal tools.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title.
 
 ## How the scene and the page fit together

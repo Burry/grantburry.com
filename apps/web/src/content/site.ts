@@ -49,6 +49,13 @@ export const ARTICLE = {
   ]
 } as const
 
+/** The open source half of the Fireblocks work. */
+export const RECOVERY = {
+  name: 'Recovery Utility',
+  href: 'https://github.com/fireblocks/recovery',
+  detail: 'The desktop app for the recovery system, open source on GitHub.'
+} as const
+
 export const PREVIOUS_JOBS = [
   {
     name: 'Fireblocks',

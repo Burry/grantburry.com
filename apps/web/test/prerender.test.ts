@@ -47,6 +47,18 @@ test('every tool in the stack has a mark, a link and a full row', async () => {
   }
 })
 
+test('every screenshot is described and keeps its space while loading', async () => {
+  const page = open(await render('home'))
+  const shots = Array.from(page.querySelectorAll('img'))
+  expect(shots.length).toBeGreaterThan(0)
+  for (const shot of shots) {
+    expect(shot.getAttribute('alt')).toBeTruthy()
+    expect(shot.getAttribute('loading')).toBe('lazy')
+    expect(Number(shot.getAttribute('width'))).toBeGreaterThan(0)
+    expect(Number(shot.getAttribute('height'))).toBeGreaterThan(0)
+  }
+})
+
 test('every in-page link has a target', async () => {
   const page = open(await render('home'))
   for (const link of page.querySelectorAll('a[href^="#"]')) {
