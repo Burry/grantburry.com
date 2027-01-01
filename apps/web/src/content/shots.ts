@@ -53,16 +53,16 @@ export const SHOTS = {
   },
   me4u: {
     src: me4uWide,
-    width: 1776,
-    height: 816,
+    width: 2368,
+    height: 1200,
     clip: me4uWideClip,
     narrow: {
       src: me4uNarrow,
-      width: 592,
-      height: 816,
+      width: 888,
+      height: 1350,
       clip: me4uNarrowClip
     },
-    alt: 'Three screens of the Me4U app. Creators to browse, a chat that remembers what it was told about skiing and EDM, and an upgrade to Me4U Premium with a 100% employee discount.'
+    alt: 'Three screens of the Me4U app, rebuilt from a recording. Creators to browse, a chat that remembers what it was told about skiing and EDM, and an upgrade to Me4U Premium with a 100% employee discount, paid for with a made-up card.'
   },
   bigspring: {
     src: bigspringWide,
