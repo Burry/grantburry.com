@@ -3,24 +3,16 @@ import { useSyncExternalStore } from 'react'
 export interface Settings {
   motion: boolean
   hdr: boolean
-  /** Whether the command prompt is unfolded. */
-  prompt: boolean
 }
 
 const KEY = 'settings'
-const DEFAULTS: Settings = { motion: true, hdr: true, prompt: true }
+const DEFAULTS: Settings = { motion: true, hdr: true }
 const listeners = new Set<() => void>()
 let current: Settings | undefined
 
 function load(): Settings {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const initial = {
-    ...DEFAULTS,
-    motion: !reduced,
-    // Across a phone, the open prompt is a bar, and Safari paints everything
-    // below a bar in one colour.
-    prompt: matchMedia('(min-width: 48rem)').matches
-  }
+  const initial = { ...DEFAULTS, motion: !reduced }
   try {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? '{}'

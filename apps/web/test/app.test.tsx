@@ -5,20 +5,17 @@ import {
   fireEvent,
   getConfig,
   render,
-  screen,
-  within
+  screen
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createAgent } from '@ui-sdk/react/agent'
 
 import { App } from '@/app'
 import { PGP_KEY } from '@/content/pgp-key'
-import { DESCRIPTORS } from '@/content/site'
 import { setSetting } from '@/lib/settings'
 
 const agent = createAgent()
-const command = () => screen.getByLabelText<HTMLInputElement>('Command')
-const log = () => screen.getByRole('log', { hidden: true })
+const trigger = () => screen.getByRole('button', { name: 'Terminal' })
 
 test('an agent can find and use every control', async () => {
   render(<App page="home" />)
@@ -28,23 +25,16 @@ test('an agent can find and use every control', async () => {
     .map((entry) => entry.label)
   expect(labels.toSorted()).toEqual([
     'B.S.',
-    'Command',
-    'Command prompt',
     'Copy key',
     'HDR',
-    'Motion'
+    'Motion',
+    'Terminal'
   ])
 
   const result = (await getConfig().asyncWrapper(() =>
-    agent.act({
-      steps: [
-        { ref: 'Command', action: 'setValue', args: ['whoami'] },
-        { ref: 'Motion', action: 'toggle' }
-      ]
-    })
+    agent.act({ steps: [{ ref: 'Motion', action: 'toggle' }] })
   )) as Awaited<ReturnType<typeof agent.act>>
   expect(result.ok, result.error?.message).toBe(true)
-  expect(command().value).toBe('whoami')
   expect(screen.getByRole('button', { name: 'Motion' })).toHaveAttribute(
     'aria-pressed',
     'false'
@@ -52,48 +42,51 @@ test('an agent can find and use every control', async () => {
   expect(document.documentElement.dataset.motion).toBe('off')
 })
 
-test('the terminal answers, completes and remembers', async () => {
-  const user = userEvent.setup()
+test('the terminal starts closed, whatever was saved before', () => {
+  localStorage.setItem('settings', '{"motion":true,"hdr":true,"prompt":true}')
   render(<App page="home" />)
-  await user.keyboard('{Control>}k{/Control}')
-  expect(command()).toHaveFocus()
-
-  await user.keyboard('who{ArrowRight}{Enter}')
-  expect(await within(log()).findByText(DESCRIPTORS[0])).toBeInTheDocument()
-  expect(command().value).toBe('')
-
-  await user.keyboard('{ArrowUp}')
-  expect(command().value).toBe('whoami')
-  await user.keyboard('{Enter}')
-  expect(await within(log()).findByText(DESCRIPTORS[1])).toBeInTheDocument()
-
-  await user.keyboard('clear{Enter}')
-  expect(log()).toBeEmptyDOMElement()
+  expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+  expect(document.documentElement.dataset.terminal).toBe('off')
+  expect(screen.queryByText('Starting the shell…')).toBeNull()
 })
 
-test('the prompt folds away, comes back and keeps its history', async () => {
+test('the shortcut opens the terminal, and the button closes it', async () => {
   const user = userEvent.setup()
   render(<App page="home" />)
-  const trigger = screen.getByRole('button', { name: 'Command prompt' })
-  expect(trigger).toHaveAttribute('aria-expanded', 'true')
-  await user.type(command(), 'whoami{Enter}')
-  expect(await within(log()).findByText(DESCRIPTORS[0])).toBeInTheDocument()
-
-  await user.type(command(), 'exit{Enter}')
-  expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  expect(trigger).toHaveFocus()
-  expect(document.documentElement.dataset.prompt).toBe('off')
-  expect(screen.queryByRole('textbox', { name: 'Command' })).toBeNull()
-
   await user.keyboard('{Control>}k{/Control}')
-  expect(trigger).toHaveAttribute('aria-expanded', 'true')
-  expect(command()).toHaveFocus()
-  expect(within(log()).getByText(DESCRIPTORS[0])).toBeInTheDocument()
+  expect(trigger()).toHaveAttribute('aria-expanded', 'true')
+  expect(document.documentElement.dataset.terminal).toBe('on')
+  expect(await screen.findByRole('textbox', { name: 'Terminal' })).toHaveFocus()
 
-  await user.click(trigger)
-  expect(document.documentElement.dataset.prompt).toBe('off')
-  await user.click(trigger)
-  expect(command()).toHaveFocus()
+  // That one erases to the end of the line in a shell, so it doesn't close it.
+  await user.keyboard('{Control>}k{/Control}')
+  expect(trigger()).toHaveAttribute('aria-expanded', 'true')
+  await user.click(trigger())
+  expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+  expect(trigger()).toHaveFocus()
+  await user.keyboard('{Meta>}k{/Meta}')
+  expect(trigger()).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('a terminal that fills the screen takes the page out of the way', async () => {
+  const user = userEvent.setup()
+  const media = spyOn(globalThis, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query.includes('pointer: coarse'),
+        addEventListener() {},
+        removeEventListener() {}
+      }) as never
+  )
+  render(<App page="home" />)
+  const main = screen.getByRole('main')
+  await user.click(trigger())
+  expect(document.documentElement.dataset.covered).toBe('')
+  expect(main).toHaveProperty('inert', true)
+  await user.click(trigger())
+  expect(document.documentElement.dataset.covered).toBeUndefined()
+  expect(main).toHaveProperty('inert', false)
+  media.mockRestore()
 })
 
 test('recordings wait to be seen, and for motion to be on', () => {

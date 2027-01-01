@@ -14,6 +14,10 @@
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",
     "@workspace/ui": "workspace:*",
+    "@wterm/dom": "0.6.2",
+    "@wterm/just-bash": "0.6.2",
+    "@wterm/react": "0.6.2",
+    "just-bash": "3.6.5",
     "react": "catalog:",
     "react-dom": "catalog:",
     "vgpu": "0.7.1"

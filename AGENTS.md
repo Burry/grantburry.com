@@ -8,6 +8,7 @@ Guidance for coding agents working on **grantburry.com**, Grant Burry's personal
 - **Vite 8** builds a static site. `apps/web/build/prerender.ts` renders each page to HTML with React, in the dev server as well as the build.
 - **React 19**, **Tailwind CSS 4**, **shadcn/ui** tokens and **UI SDK** (`@ui-sdk/react`) components.
 - **vgpu** draws the 3D scene with WebGPU. Shaders are WGSL modules imported as `.wgsl` files.
+- **wterm** and **just-bash** are the terminal and the shell in it. They load when someone opens the terminal, because they are several times the size of everything else.
 - **TypeScript 7.1** provides editor types. `bun check` does the checking.
 
 ## Commands
@@ -39,7 +40,7 @@ Run `bun run verify` and `bun run build` before pushing.
 | `apps/web/src/scene/mount.ts` | Connects the scene to the page: scroll, pointer, settings, HDR, adaptive density. |
 | `apps/web/src/scene/bars.ts`  | Packs the blocks of the letters for the GPU.                                      |
 | `apps/web/src/scene/shaders/` | `grid` (the corridor), `ribbon`, `wordmark` and the shared `stage`.               |
-| `apps/web/src/shell/`         | The terminal. `commands.ts` is pure and returns effects for `terminal.tsx`.       |
+| `apps/web/src/shell/`         | The terminal. See “The terminal” below.                                           |
 | `apps/web/worker/sw.ts`       | The service worker, in its own TypeScript project.                                |
 | `apps/web/scripts/`           | `open-graph.ts` photographs the page that link previews show.                     |
 | `packages/ui/src/styles/`     | Theme tokens and shared utilities.                                                |
@@ -55,7 +56,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Keep six tools on each shelf of the stack, so that every row is full at one, two and three columns.
 - Don't state where Grant lives.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data and no internal tools.
-- Recordings go through `Demo`, which plays a silent loop over a `Shot` of the same size. Keep them under 15 seconds and 1 MB, with one wide and one narrow cut. Remove addresses, payment details, notifications and the names of coworkers first.
+- Recordings go through `Demo`, which plays a silent loop over a `Shot` of the same size. Keep them under 15 seconds and 1 MB, with one wide and one narrow cut. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
 - Private projects share one entry in the side quests. Don't name them.
 - `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide in `school.tsx`.
@@ -78,7 +79,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Copy and controls stay inside `--gutter-left` and `--gutter-right`, which include the safe area insets. Only backgrounds may go past them.
 - Safari on iOS lays its controls over the page, and on an iPhone Duo they take a strip down the side of the outer screen. The strip reports no inset, ignores `viewport-fit=cover` and cuts off anything fixed. It only shows a page that is wider than the viewport.
 - So on Safari 26.4 and later, `lib/viewport.ts` measures how far the screen goes past the page and sets `data-reach`, and `data-rail` when there is a strip. The corridor then moves into the page, as wide as the screen, and a scroll timeline keeps it in place. Everywhere else it is fixed.
-- Safari fills the area past a fixed bar with the colour of that bar. The open prompt relies on that. When it is folded, its wrapper is hidden so that Safari skips it, and below 48rem it starts folded.
+- Safari moves its own controls a little before it moves what is fixed to them. Nothing may therefore be glued to an edge on a phone. The box with the navigation floats there, and the open terminal covers everything in black.
 - Phones on their side are short, so the wordmark goes on one line there. `STACKED` in `letters.ts` and the `line` variant in `app.css` are opposites and must stay that way.
 - iOS zooms in on fields with text under 16px. Fields may only be smaller for `pointer-fine`.
 - There is no Safari here to test with. `viewport.test.ts` checks the sizes that WebKit published, and Chromium can pretend by overriding `CSS.supports` and `screen`. Look at a real device before changing any of this.
@@ -99,11 +100,16 @@ Run `bun run verify` and `bun run build` before pushing.
 - `hdr-ink` and `hdr-outline` paint text with a clipped background, so they need a `<span>` of their own. Inside a `.group` they step aside on hover, when the text turns black.
 - Headless Chromium matches `dynamic-range: high` with `--force-color-profile=scrgb-linear`, which is enough to check layout. Its screenshots stop at white, so judge brightness on a real HDR display.
 
-## The prompt
+## The terminal
 
-- `dock.tsx` is a UI SDK `Collapsible` around the terminal. ⌘K or Ctrl+K opens it, and the button or the `exit` command folds it away.
-- The choice is a setting like motion and HDR. An inline script in `index.html` applies all three before the first paint.
-- `.frosted` is the blurred black behind it and its output. Keep it on a layer of its own, because a backdrop filter inside another one sees nothing.
+- `dock.tsx` is the box in the corner, a UI SDK `Collapsible` around the terminal. It is closed on every visit. ⌘K toggles it, Ctrl+K opens it, and the button or `exit` closes it. The first time, it runs `help` by itself.
+- The terminal covers the whole screen on phones. `FULL` in `dock.tsx` and the `full` variant in `app.css` say when, and must stay the same. The page behind it is then hidden and inert, and the scene stops drawing.
+- iOS lays the keyboard over the page and may move the page as well. `avoidKeyboard` in `lib/viewport.ts` measures both while the field has the focus, and ignores what Safari leaves behind afterwards. Opening the terminal doesn't bring up the keyboard, and a tap does.
+- `.frosted` is the blurred black behind it. Keep it on a layer of its own, because a backdrop filter inside another one sees nothing.
+- `session.ts` runs the shell. just-bash starts from nothing for every line, so the session carries over variables, functions, aliases and `$?`.
+- `files.ts` writes the content of the site as Markdown files, and `commands.ts` has the commands. Both take their words from `content/`. A command returns lines. They only get boxes, colours and links when a person reads them, and stay plain in a pipe.
+- `reveal.ts` draws each answer with a line of light. The terminal has the full text from the start, so screen readers and Motion off get it at once.
+- The Node build of just-bash replaces globals such as `performance.now` while a command runs, and the browser build doesn't. The tests load the browser build.
 
 ## Link previews
 

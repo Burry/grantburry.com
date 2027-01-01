@@ -44,19 +44,21 @@ export function trackReach(corridor: HTMLElement) {
   const events = new AbortController()
   const { signal } = events
 
+  // Every change restyles the whole page, and Safari calls for a measurement in
+  // every frame while its controls move.
+  let measured = ''
   const measure = () => {
     const page = { width: root.clientWidth, height: corridor.offsetHeight }
     const { x, y } = reachOf(page, screen)
-    root.dataset.reach = ''
-    root.toggleAttribute('data-rail', x > 0)
-    root.toggleAttribute(
-      'data-zoomed',
-      (window.visualViewport?.scale ?? 1) > 1.1
-    )
-    root.style.setProperty('--reach-x', `${x}px`)
-    root.style.setProperty('--reach-y', `${y}px`)
+    const zoomed = (window.visualViewport?.scale ?? 1) > 1.1
     // Safari measures its scroll timeline the same way.
     const range = Math.max(0, root.scrollHeight - innerHeight)
+    if (measured === (measured = String([x, y, zoomed, range]))) return
+    root.dataset.reach = ''
+    root.toggleAttribute('data-rail', x > 0)
+    root.toggleAttribute('data-zoomed', zoomed)
+    root.style.setProperty('--reach-x', `${x}px`)
+    root.style.setProperty('--reach-y', `${y}px`)
     root.style.setProperty('--scroll-range', `${range}px`)
   }
   measure()
@@ -84,5 +86,50 @@ export function trackReach(corridor: HTMLElement) {
     for (const name of ['--reach-x', '--reach-y', '--scroll-range']) {
       root.style.removeProperty(name)
     }
+  }
+}
+
+/** A hardware keyboard only brings up a narrow strip, which is not worth a move. */
+const SMALLEST_KEYBOARD = 120
+/** Safari floats its address bar above the keyboard, and doesn't say so. */
+const ADDRESS_BAR = 48
+
+/**
+ * Tells a fixed element how much of it the keyboard of a phone covers, as
+ * `--keyboard`, and how far the browser pushed it up, as `--pushed`. Both are
+ * only there while someone types, because Safari can forget to take back the
+ * push. The element itself keeps its size, so nothing behind it ever shows.
+ */
+export function avoidKeyboard(element: HTMLElement) {
+  const view = window.visualViewport
+  if (!view) return
+  const events = new AbortController()
+  const { signal } = events
+  const floats = CSS.supports('-webkit-touch-callout: none')
+  let measured = ''
+
+  const measure = () => {
+    const typing =
+      document.activeElement?.tagName === 'TEXTAREA' && view.scale < 1.01
+    const covered = element.clientHeight - view.offsetTop - view.height
+    const open = typing && covered + view.offsetTop > SMALLEST_KEYBOARD
+    const keyboard = open
+      ? Math.max(0, covered) + (floats ? ADDRESS_BAR : 0)
+      : 0
+    const pushed = open ? view.offsetTop : 0
+    if (measured === (measured = String([keyboard, pushed]))) return
+    element.style.setProperty('--keyboard', `${keyboard}px`)
+    element.style.setProperty('--pushed', `${pushed}px`)
+  }
+  measure()
+  view.addEventListener('resize', measure, { signal })
+  view.addEventListener('scroll', measure, { signal })
+  element.addEventListener('focusin', measure, { signal })
+  element.addEventListener('focusout', () => setTimeout(measure), { signal })
+
+  return () => {
+    events.abort()
+    element.style.removeProperty('--keyboard')
+    element.style.removeProperty('--pushed')
   }
 }

@@ -1,6 +1,12 @@
 @import '@workspace/ui/globals.css';
 
 /* The wordmark on one line. `STACKED` in letters.ts is the opposite. */
+/* Where the terminal takes the whole screen. `FULL` in dock.tsx is the same. */
+@custom-variant full {
+  @media (pointer: coarse) or (width < 48rem) or (height < 30rem) {
+    @slot;
+  }
+}
 @custom-variant line (@media (min-width: 48rem) or (orientation: landscape));
 
 /* Copy and controls stay this far from the edges, and clear of a notch. */
@@ -296,56 +302,217 @@
 }
 
 /*
- * The bar along the bottom. Folding the prompt away leaves only the buttons in
- * the corner. The attribute is set before the first paint, so a prompt that was
- * folded last time never flashes. The black sits in a layer of its own, because
- * the output above the bar could not blur the page from inside a blurred parent.
+ * The box in the corner, and the terminal that grows out of it. `dock.tsx` sets
+ * the attribute, and animates from one layout to the other. The black sits in a
+ * layer of its own, because a clipped or faded parent would turn off its blur.
  */
-/* Safari continues the colour of a bar under its own controls. That suits the
- * open prompt. Around the folded one it would hide the corridor, and Safari
- * skips bars that are hidden themselves. */
-[data-prompt='off'] .dock-edge {
-  visibility: hidden;
+.dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  isolation: isolate;
+
+  [data-terminal='on'] & {
+    left: 0;
+  }
+
+  /* On a phone the box floats. Safari moves its controls a little before it
+   * moves what is fixed to them, and next to an edge that would show a gap. */
+  @variant full {
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+
+    [data-terminal='on'] & {
+      inset: 0;
+    }
+  }
 }
 
-.dock {
-  flex: 1 1 auto;
-  isolation: isolate;
-  visibility: visible;
+.dock-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-style: solid;
+  border-width: 1px 0 0 1px;
+
+  @variant full {
+    border-width: 1px;
+
+    [data-terminal='on'] & {
+      background: #000;
+      backdrop-filter: none;
+      border-width: 0;
+    }
+  }
+}
+
+/* The bar stays below the terminal, where it was. On a phone it goes above it,
+ * out of reach of the keyboard. */
+.dock-content {
+  display: flex;
+  flex-direction: column-reverse;
+  height: 100%;
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
-  transition: flex-grow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  [data-prompt='off'] & {
-    flex-grow: 0;
-  }
+  @variant full {
+    padding: 0;
 
-  [data-prompt='on'] & {
-    padding-left: env(safe-area-inset-left);
-  }
-
-  /* Close the box where the page goes on past it. */
-  [data-rail] & {
-    border-right-width: 1px;
-  }
-
-  [data-reach][data-prompt='off'] & {
-    border-bottom-width: 1px;
+    [data-terminal='on'] & {
+      flex-direction: column;
+      padding: calc(env(safe-area-inset-top) + var(--pushed, 0px))
+        env(safe-area-inset-right)
+        max(env(safe-area-inset-bottom), var(--keyboard, 0px))
+        env(safe-area-inset-left);
+    }
   }
 }
 
-.dock-prompt {
-  flex: 1 1 0;
-  min-width: 0;
-  transition: opacity 0.35s;
+.dock-title {
+  display: none;
+  padding-left: max(1.25rem, env(safe-area-inset-left));
 
-  [data-prompt='off'] & {
+  [data-terminal='on'] & {
+    display: flex;
+  }
+
+  @variant full {
+    padding-left: 1rem;
+  }
+}
+
+.dock-pages {
+  display: none;
+
+  @variant md {
+    display: block;
+  }
+
+  @variant full {
+    [data-terminal='on'] & {
+      display: none;
+    }
+  }
+}
+
+.dock-panel {
+  height: clamp(18rem, 50svh, 32rem);
+  border-bottom-width: 1px;
+
+  /* UI SDK hides it too, but only after the closed box has been measured. */
+  [data-terminal='off'] & {
+    display: none;
+  }
+
+  @variant full {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    border-width: 1px 0 0;
+  }
+}
+
+[data-covered] {
+  overflow: hidden;
+
+  #root > :not(.dock) {
+    visibility: hidden;
+  }
+}
+
+/* The terminal brings its own styles along, so these have to weigh more. */
+.dock .wterm {
+  --term-bg: transparent;
+  --term-fg: #fff;
+  --term-cursor: #f00;
+  --term-color-0: #000;
+  --term-color-1: #f00;
+  --term-color-2: #fff;
+  --term-color-3: #fff;
+  --term-color-4: #a8a8a8;
+  --term-color-5: #f00;
+  --term-color-6: #a8a8a8;
+  --term-color-7: #d4d4d4;
+  --term-color-8: #8c8c8c;
+  --term-color-9: #f00;
+  --term-color-10: #fff;
+  --term-color-11: #fff;
+  --term-color-12: #d4d4d4;
+  --term-color-13: #f00;
+  --term-color-14: #d4d4d4;
+  --term-color-15: #fff;
+  --term-font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  --term-font-size: 0.875rem;
+  --term-row-height: 1.3125rem;
+  height: 100%;
+  padding: 1rem;
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  border-radius: 0;
+  box-shadow: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+
+  @variant full {
+    padding-left: 1rem;
+  }
+
+  /* Smaller text in a field makes iOS zoom in. */
+  textarea {
+    font-size: 1rem !important;
+  }
+
+  /* A tap goes to `screen.tsx` first, which keeps the page from jumping. */
+  &:not(.focused) textarea {
+    pointer-events: none !important;
+  }
+}
+
+.dock .term-row {
+  position: relative;
+
+  /* The light that draws a line, and what it leaves behind for a moment. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent calc(100% - 16ch),
+      rgb(255 255 255 / 25%) calc(100% - 3px),
+      #fff calc(100% - 3px)
+    );
     opacity: 0;
+    pointer-events: none;
+  }
+
+  &[data-failed]::after {
+    background: linear-gradient(
+      90deg,
+      transparent calc(100% - 16ch),
+      rgb(255 0 0 / 25%) calc(100% - 3px),
+      #f00 calc(100% - 3px)
+    );
   }
 }
 
-[data-motion='off'] :is(.dock, .dock-prompt) {
-  transition: none;
+.dock .term-box {
+  --term-box-stroke: 1px;
+}
+
+.dock .term-link {
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background: #fff;
+      color: #000;
+
+      span {
+        color: inherit !important;
+      }
+    }
+  }
 }
 
 /* A collapsible panel that opens to the height of what is in it. */

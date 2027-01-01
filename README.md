@@ -28,6 +28,8 @@ Then open [localhost:3000](http://localhost:3000).
 
 The picture above is a photo of the site's own components. Run `bun run --cwd apps/web open-graph` to take it again after changing the hero.
 
+Press ⌘K on the site for a terminal. It is [just-bash](https://github.com/vercel-labs/just-bash) in [wterm](https://github.com/vercel-labs/wterm), and the files in it are the page.
+
 [AGENTS.md](AGENTS.md) explains how the code fits together.
 
 ## License

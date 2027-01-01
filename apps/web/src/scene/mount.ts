@@ -206,7 +206,7 @@ export async function mountScene(
 
   function draw(now: number) {
     request = 0
-    if (disposed || !grid || !wordmark) return
+    if (disposed || !grid || !wordmark || 'covered' in root.dataset) return
     const ms = now - last
     const { motion } = getSettings()
     const dt = Math.min(ms / 1000, 0.05)
@@ -345,6 +345,10 @@ export async function mountScene(
     }),
     on('replay', () => {
       introTime = 0
+      invalidate()
+    }),
+    on('uncover', () => {
+      last = performance.now()
       invalidate()
     })
   ]

@@ -1,17 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { Shot as ShotProps } from '@/content/shots'
+import { useMedia } from '@/lib/media'
 import { useSettings } from '@/lib/settings'
 
 import { Shot } from './shot'
-
-const PHONE = '(width < 48rem)'
-
-function onPhoneChange(listener: () => void) {
-  const query = matchMedia(PHONE)
-  query.addEventListener('change', listener)
-  return () => query.removeEventListener('change', listener)
-}
 
 /**
  * A screenshot that comes alive while it is on screen. The recording sits on
@@ -19,11 +12,7 @@ function onPhoneChange(listener: () => void) {
  */
 export function Demo({ shot }: { shot: ShotProps }) {
   const { motion } = useSettings()
-  const phone = useSyncExternalStore(
-    onPhoneChange,
-    () => matchMedia(PHONE).matches,
-    () => false
-  )
+  const phone = useMedia('(width < 48rem)')
   const [seen, setSeen] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)

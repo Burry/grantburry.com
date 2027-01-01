@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { reachOf, trackReach } from '@/lib/viewport'
+import { avoidKeyboard, reachOf, trackReach } from '@/lib/viewport'
 
 const size = (width: number, height: number) => ({ width, height })
 
@@ -73,5 +73,68 @@ describe('tracking', () => {
   test('leaves every other browser alone', () => {
     expect(trackReach(document.createElement('div'))).toBeUndefined()
     expect(root.dataset).not.toHaveProperty('reach')
+  })
+})
+
+describe('the keyboard', () => {
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'visualViewport')
+  const element = document.createElement('div')
+  const field = document.createElement('textarea')
+  const view = Object.assign(new EventTarget(), {
+    scale: 1,
+    offsetTop: 0,
+    height: 660
+  })
+  let stop: (() => void) | undefined
+
+  function move(height: number, offsetTop = 0) {
+    Object.assign(view, { height, offsetTop })
+    view.dispatchEvent(new Event('resize'))
+    return ['--keyboard', '--pushed'].map((name) =>
+      element.style.getPropertyValue(name)
+    )
+  }
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'visualViewport', {
+      value: view,
+      configurable: true
+    })
+    Object.defineProperty(element, 'clientHeight', {
+      value: 660,
+      configurable: true
+    })
+    view.scale = 1
+    move(660)
+    element.append(field)
+    document.body.append(element)
+    stop = avoidKeyboard(element)
+  })
+
+  afterEach(() => {
+    stop?.()
+    element.remove()
+    if (real) Object.defineProperty(globalThis, 'visualViewport', real)
+    else Reflect.deleteProperty(globalThis, 'visualViewport')
+  })
+
+  test('makes room for it, and for a page that Safari moved', () => {
+    field.focus()
+    expect(move(324)).toEqual(['336px', '0px'])
+    expect(move(324, 60)).toEqual(['276px', '60px'])
+  })
+
+  test('forgets the offset that Safari leaves behind', () => {
+    field.focus()
+    move(324)
+    field.blur()
+    expect(move(660, 24)).toEqual(['0px', '0px'])
+  })
+
+  test('ignores an address bar that comes and goes, and zooming in', () => {
+    field.focus()
+    expect(move(600)).toEqual(['0px', '0px'])
+    view.scale = 2
+    expect(move(330)).toEqual(['0px', '0px'])
   })
 })

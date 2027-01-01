@@ -24,9 +24,6 @@
         var motion = 'motion' in saved ? saved.motion : !still
         root.dataset.motion = motion ? 'on' : 'off'
         root.dataset.hdr = saved.hdr === false ? 'off' : 'on'
-        var wide = matchMedia('(min-width: 48rem)').matches
-        var prompt = 'prompt' in saved ? saved.prompt : wide
-        root.dataset.prompt = prompt ? 'on' : 'off'
         if (motion && !location.hash) root.dataset.intro = 'pending'
       })(document.documentElement)
     </script>
