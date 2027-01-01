@@ -1,4 +1,4 @@
-import { type LogoName, LOGOS } from '@/content/logos'
+import { type Logo, type LogoName, LOGOS } from '@/content/logos'
 
 // Heights in em that make marks of different shapes look the same size.
 const HEIGHT: Record<LogoName, number> = {
@@ -17,15 +17,16 @@ export function CompanyLogo({
   name: LogoName
   className?: string
 }) {
-  const { width, paths } = LOGOS[name]
+  const { width, height, paths, seam }: Logo = LOGOS[name]
   return (
     <span className={`flex h-[1.15em] items-center ${className ?? ''}`}>
       <svg
         role="img"
         aria-label={name}
-        viewBox={`0 0 ${width} 100`}
-        className="max-w-full fill-current"
+        viewBox={`0 0 ${width} ${height}`}
+        className="max-w-full overflow-visible fill-current"
         style={{ height: `${HEIGHT[name]}em` }}
+        {...(seam && { stroke: 'currentColor', strokeWidth: seam })}
       >
         <title>{name}</title>
         {paths.map((path) => (

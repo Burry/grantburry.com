@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { PGP_FINGERPRINT, PGP_KEY } from '@/content/pgp-key'
 import { ARTICLE, JOBS, LINKS, PREVIOUS_JOBS, PROJECTS } from '@/content/site'
+import { STACK } from '@/content/stack'
 import { render } from '@/entry-server'
 
 import { fillPage } from '../build/prerender'
@@ -31,6 +32,19 @@ test('the home page is complete without JavaScript', async () => {
     expect(logo?.querySelector('title')?.textContent).toBe(name)
   }
   expect(page.querySelector('pre')?.textContent).toBe(PGP_KEY.trim())
+})
+
+test('every tool in the stack has a mark, a link and a full row', async () => {
+  const page = open(await render('home'))
+  for (const { name, tools } of STACK) {
+    const shelf = page.querySelector(`#stack ul[aria-label="${name}"]`)
+    const links = Array.from(shelf?.querySelectorAll('a') ?? [])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      tools.map((tool) => tool.href)
+    )
+    expect(links.every((link) => link.querySelector('svg path'))).toBe(true)
+    expect(links.length % 6, name).toBe(0)
+  }
 })
 
 test('every in-page link has a target', async () => {

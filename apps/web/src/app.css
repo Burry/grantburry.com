@@ -28,119 +28,157 @@
 }
 
 /*
- * A block of light with the same vanishing point as the scene. The front is
- * ordinary HTML. Behind it are a top and a bottom that lie flat in perspective,
- * and only the one facing the middle of the screen shows. Their angle follows
- * the scroll position on the compositor, so they never trail the page.
+ * Blocks of light that share the scene's vanishing point. The front of each is
+ * ordinary HTML. Behind it are four sides in real perspective, and only those
+ * that face the viewer show. Their angle follows the scroll position on the
+ * compositor, so they never trail the page.
+ *
+ * `--x` and `--y` lead from a block's top left corner to the middle of the
+ * screen, and `slabs.tsx` measures them. `--eye-x` and `--eye-y` are how far
+ * the scene's camera has moved from there, and `mount.ts` sets them.
  */
+[data-slabs] {
+  --eye: max(75vw, 75vh);
+  --eye-x: 0px;
+  --eye-y: 0px;
+  --depth: calc(var(--eye) * 0.2);
+
+  /* Every side stays behind every front. */
+  isolation: isolate;
+}
+
 .slab {
   --height: 5rem;
-  --eye: max(75vw, 75vh);
-  --depth: calc(var(--eye) * 0.16);
-  --light: 255 0 0;
 
   position: relative;
-  isolation: isolate;
   height: var(--height);
-  transition: scale 0.2s ease-out;
   view-timeline: --slab block;
 
-  &::before,
-  &::after {
-    content: '';
+  [data-side] {
+    --vx: calc(var(--x, 0px) + var(--eye-x));
+    --vy: var(--eye-y);
+
     position: absolute;
     z-index: -1;
-    inset-inline: 0;
-    height: var(--depth);
-    transform-origin: 50% 0;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    transform: translate(var(--vx), calc(var(--y, 0px) + var(--vy)))
+      perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), calc(-1 * (var(--y, 0px) + var(--vy))))
+      var(--turn);
+    backface-visibility: hidden;
+    opacity: 0;
     background:
       linear-gradient(
-        90deg,
-        rgb(var(--light)) 2px,
-        transparent 2px calc(100% - 2px),
-        rgb(var(--light)) calc(100% - 2px)
+        var(--across),
+        #f00 1.5px,
+        transparent 1.5px calc(100% - 1.5px),
+        #f00 calc(100% - 1.5px)
       ),
-      linear-gradient(rgb(var(--light) / 80%), rgb(var(--light) / 25%) 60%);
-    mask: linear-gradient(#000, transparent);
-    transition: filter 0.2s;
+      linear-gradient(var(--along), rgb(255 0 0 / 75%), rgb(255 0 0 / 12%) 70%);
+    mask: linear-gradient(var(--along), #000, transparent);
+    transition: opacity 0.3s ease-out;
   }
 
-  &::before {
-    top: 0;
-    transform: translateY(-25vh) perspective(var(--eye)) translateY(25vh)
-      rotateX(-90deg);
+  [data-side='top'],
+  [data-side='bottom'] {
+    --across: 90deg;
+    --along: 180deg;
+
+    width: 100%;
+    height: var(--depth);
   }
 
-  &::after {
+  [data-side='left'],
+  [data-side='right'] {
+    --across: 180deg;
+    --along: 90deg;
+
+    width: var(--depth);
+    height: 100%;
+  }
+
+  /* Each turn leaves the outside of the block facing forwards. */
+  [data-side='top'] {
+    --turn: rotateX(90deg) scaleY(-1);
+  }
+
+  [data-side='bottom'] {
+    --vy: calc(var(--eye-y) - var(--height));
+    --turn: rotateX(-90deg);
+
     top: 100%;
-    visibility: hidden;
   }
 
-  &:is(:hover, :focus-visible) {
-    scale: 1.03;
+  [data-side='left'] {
+    --turn: rotateY(-90deg) scaleX(-1);
   }
 
-  &:active {
+  [data-side='right'] {
+    --vx: calc(var(--x, 0px) + var(--eye-x) - var(--width, 0px));
+    --turn: rotateY(90deg);
+
+    left: 100%;
+  }
+
+  [data-slabs='ready'] & [data-side] {
+    opacity: 0.28;
+  }
+
+  [data-slabs='ready'] &:is(:hover, :focus-visible) [data-side] {
+    opacity: 1;
+    transition-duration: 0.12s;
+  }
+
+  .slab-face {
+    transition: scale 0.15s ease-out;
+  }
+
+  &:active .slab-face {
     scale: 0.985;
   }
 
   @supports (animation-timeline: view()) {
-    &::before,
-    &::after {
-      visibility: visible;
-      animation: slab-top linear both;
+    [data-side] {
+      animation: slab linear both;
       animation-timeline: --slab;
-    }
-
-    &::after {
-      animation-name: slab-bottom;
     }
   }
 
   @media (forced-colors: active) {
     border: 1px solid;
 
-    &::before,
-    &::after {
+    [data-side] {
       display: none;
     }
   }
 }
 
-@keyframes slab-top {
+/* From the moment a block enters at the bottom until it leaves at the top. */
+@keyframes slab {
   from {
-    transform: translateY(-50vh) perspective(var(--eye)) translateY(50vh)
-      rotateX(-90deg);
+    transform: translate(var(--vx), calc(-50vh + var(--vy)))
+      perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), calc(50vh - var(--vy))) var(--turn);
   }
 
   to {
-    transform: translateY(calc(50vh + var(--height))) perspective(var(--eye))
-      translateY(calc(-50vh - var(--height))) rotateX(-90deg);
-  }
-}
-
-@keyframes slab-bottom {
-  from {
-    transform: translateY(calc(-50vh - var(--height))) perspective(var(--eye))
-      translateY(calc(50vh + var(--height))) rotateX(-90deg);
-  }
-
-  to {
-    transform: translateY(50vh) perspective(var(--eye)) translateY(-50vh)
-      rotateX(-90deg);
+    transform: translate(var(--vx), calc(50vh + var(--height) + var(--vy)))
+      perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), calc(-50vh - var(--height) - var(--vy)))
+      var(--turn);
   }
 }
 
 /* One fixed angle, and no movement. */
 [data-motion='off'] .slab {
-  scale: none;
-  transition: none;
-
-  &::before {
+  [data-side] {
     animation: none;
+    transition: none;
   }
 
-  &::after {
-    display: none;
+  .slab-face {
+    scale: none;
   }
 }

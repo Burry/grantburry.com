@@ -6,7 +6,7 @@ import { Terminal } from '@/shell/terminal'
 
 const PAGES = [
   ['#work', 'Work'],
-  ['#agents', 'Agents'],
+  ['#stack', 'Stack'],
   ['#projects', 'Projects'],
   ['#links', 'Links']
 ] as const

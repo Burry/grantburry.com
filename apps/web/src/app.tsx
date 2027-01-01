@@ -1,4 +1,3 @@
-import { Agents } from '@/components/agents'
 import { Dock } from '@/components/dock'
 import { Hero } from '@/components/hero'
 import { Links } from '@/components/links'
@@ -6,6 +5,7 @@ import { External, INLINE_LINK } from '@/components/parts'
 import { Projects } from '@/components/projects'
 import { PublicKey } from '@/components/public-key'
 import { Scene } from '@/components/scene'
+import { Stack } from '@/components/stack'
 import { Work } from '@/components/work'
 import { SITE } from '@/content/site'
 import { Logo } from '@/wordmark/wordmark'
@@ -32,7 +32,7 @@ function Home() {
       <Hero />
       <main className="px-5 md:px-10 lg:pl-66">
         <Work />
-        <Agents />
+        <Stack />
         <Projects />
         <Links />
         <PublicKey />

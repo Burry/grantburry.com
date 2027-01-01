@@ -142,6 +142,7 @@ export async function mountScene(
   let time = 0
   let slow = 0
   let frames = 0
+  let shifted = ''
   let introTime = settled || !getSettings().motion ? Infinity : 0
   let energy = 0
   const pointer = { x: width / 2, y: height / 2, pull: 0, seen: false }
@@ -206,6 +207,15 @@ export async function mountScene(
       energy = pointer.pull = 0
       eye.x = width / 2
       eye.y = height / 2
+    }
+
+    // The blocks in the page look from the same place as the scene.
+    const shift = [eye.x - width / 2, eye.y - height / 2].map(Math.round)
+    if (String(shift) !== shifted) {
+      shifted = String(shift)
+      const slabs = document.querySelector<HTMLElement>('[data-slabs]')
+      slabs?.style.setProperty('--eye-x', `${shift[0]}px`)
+      slabs?.style.setProperty('--eye-y', `${shift[1]}px`)
     }
 
     const page = scrollY / height

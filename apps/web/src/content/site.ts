@@ -7,6 +7,9 @@ export const SITE = {
   source: 'https://github.com/Burry/grantburry.com'
 }
 
+export const INTRO =
+  'I take ideas from a blank page to something people pay for, through the interface, the infrastructure, and the growth experiments in between. I’ve done it at startups I co-founded and at companies like Evolve, Fireblocks, and VMware, and these days I vibe code the whole thing.'
+
 export const RESUME = 'https://burry.link/resume'
 
 export interface Job {
@@ -77,39 +80,6 @@ export const PREVIOUS_JOBS = [
       'Pallet was a procurement marketplace for construction that I co-founded in college, and there is a patent application to show for it.'
   }
 ] as const satisfies readonly Job[]
-
-export const PROCESS = [
-  {
-    name: 'Vibe',
-    detail:
-      'The first version of almost everything I make starts as a prompt, because a working prototype settles an argument faster than a document ever has.'
-  },
-  {
-    name: 'Swarm',
-    detail:
-      'When an idea holds up, I hand it to a swarm of agents that plan, build, and review each other’s work in parallel while I do my best impression of a supervisor.'
-  },
-  {
-    name: 'Ship',
-    detail:
-      'Evals, traces, and real users decide what survives. When that goes well it goes quickly, like the booking calendar sync that went from idea to production in one week and now serves thousands of homeowners.'
-  }
-] as const
-
-export const TOOLS = [
-  'Claude',
-  'Codex',
-  'MCP',
-  'AI SDK',
-  'Mastra',
-  'RAG',
-  'Evals',
-  'LLM tracing',
-  'A/B testing',
-  'TypeScript',
-  'Next.js',
-  'Bun'
-] as const
 
 export interface Project {
   name: string

@@ -32,7 +32,7 @@ Run `bun run verify` and `bun run build` before pushing.
 
 | Path                          | What is there                                                                     |
 | ----------------------------- | --------------------------------------------------------------------------------- |
-| `apps/web/src/content/`       | All copy, links, company logos and the PGP key. Change words here first.          |
+| `apps/web/src/content/`       | All copy, links, logos, the stack and the PGP key. Change words here first.       |
 | `apps/web/src/wordmark/`      | The letters and the timeline that grows gb into grant burry. Plain geometry.      |
 | `apps/web/src/scene/scene.ts` | Turns a `View` (numbers only) into a frame. Knows nothing about the DOM.          |
 | `apps/web/src/scene/mount.ts` | Connects the scene to the page: scroll, pointer, settings, HDR, adaptive density. |
@@ -50,6 +50,8 @@ Run `bun run verify` and `bun run build` before pushing.
 - Chakra Petch for headings and controls, Geist Mono for everything else.
 - Square corners, hairline borders, large tight headlines.
 - Write in full, flowing sentences. Don't give Grant a job title. Keep jokes to a few places.
+- Keep six tools on each shelf of the stack, so that every row is full at one, two and three columns.
+- Don't state where Grant lives.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title.
 
 ## How the scene and the page fit together
@@ -58,7 +60,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - When the scene starts, it sets `data-gpu="on"` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
 - There are two canvases. The corridor fills the viewport and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
 - Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.
-- The hero buttons are therefore CSS. `.slab` adds a top and a bottom in real perspective, with the same eye distance as the scene, and a view timeline turns them with the scroll position.
+- The hero buttons are therefore CSS. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `slabs.tsx` measures where each button sits, `mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
 - `scrim` puts a soft shadow behind copy that sits straight on the grid. Use it on a block, not on inline text.
 - Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws a few frames a second.
 

@@ -1,12 +1,9 @@
 import { ArrowUpRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 
-import { LINKS, RESUME, SITE } from '@/content/site'
+import { INTRO, LINKS, RESUME, SITE } from '@/content/site'
 import { Wordmark } from '@/wordmark/wordmark'
 
-import { External } from './parts'
-
-const face =
-  'flex h-full items-center justify-between gap-6 px-6 font-heading text-2xl font-semibold tracking-tight text-black'
+import { Slab, Slabs } from './slabs'
 
 export function Hero() {
   return (
@@ -23,29 +20,19 @@ export function Hero() {
           {SITE.description}
         </p>
         <div className="mt-8 grid items-end gap-x-12 gap-y-16 md:mt-14 xl:grid-cols-[1fr_auto]">
-          <p className="scrim max-w-[52ch] text-[0.9375rem]/relaxed text-pretty text-white md:text-lg/relaxed">
-            I work out of Seattle, where I run swarms of agents, vibe code the
-            first version of nearly everything, and keep enough evals and
-            tracing around to find out which parts were a mistake.
+          <p className="scrim max-w-[54ch] text-[0.9375rem]/relaxed text-pretty text-white md:text-lg/relaxed">
+            {INTRO}
           </p>
-          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 xl:w-[37rem]">
-            <a href={LINKS[0].href} className="slab">
-              <span
-                className={`${face} hdr-red bg-primary shadow-[0_0_3rem_-1rem_#f00]`}
-              >
-                Prompt me
-                <TerminalWindowIcon aria-hidden="true" className="size-7" />
-              </span>
-            </a>
-            <External href={RESUME} className="slab">
-              <span
-                className={`${face} hdr-white bg-white shadow-[0_0_3rem_-1rem_#fff]`}
-              >
-                Read my résumé
-                <ArrowUpRightIcon aria-hidden="true" className="size-7" />
-              </span>
-            </External>
-          </div>
+          <Slabs className="grid gap-x-6 gap-y-12 sm:grid-cols-2 xl:w-[37rem]">
+            <Slab href={LINKS[0].href} className="hdr-red bg-primary">
+              Prompt me
+              <TerminalWindowIcon aria-hidden="true" className="size-7" />
+            </Slab>
+            <Slab href={RESUME} className="hdr-white bg-white">
+              Read my résumé
+              <ArrowUpRightIcon aria-hidden="true" className="size-7" />
+            </Slab>
+          </Slabs>
         </div>
       </div>
     </header>
