@@ -16,9 +16,9 @@ export function Hero() {
         <span className="sr-only">{SITE.name}</span>
         <Wordmark />
       </h1>
-      <div className="pt-16 md:pt-24 lg:pl-56">
-        <Headline className="text-[clamp(1.75rem,min(10vw,1.35rem+5.3vw),6.5rem)]" />
-        <div className="mt-8 grid items-end gap-x-12 gap-y-16 md:mt-14 xl:grid-cols-[1fr_auto]">
+      <div className="pt-16 md:pt-[clamp(2.5rem,13svh-3.5rem,6rem)] lg:pl-56">
+        <Headline className="text-[clamp(1.75rem,min(10vw,1.35rem+5.3vw,10svh),6.5rem)]" />
+        <div className="mt-8 grid items-end gap-x-12 gap-y-16 md:mt-[clamp(2rem,9svh-2.75rem,3.5rem)] xl:grid-cols-[1fr_auto]">
           <p className="scrim max-w-[54ch] text-[0.9375rem]/relaxed text-pretty text-white md:text-lg/relaxed">
             {INTRO}
           </p>
