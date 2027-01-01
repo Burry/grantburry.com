@@ -176,7 +176,7 @@
 /* For a span of its own. The padding is room for the tails of letters. */
 @utility hdr-ink {
   @variant hdr {
-    &:not(.group:is(:hover, :focus-visible) *) {
+    &:not(.group:is(:hover, :focus-visible, [data-pressed]) *) {
       margin: -0.2em -0.05em;
       padding: 0.2em 0.05em;
       background-image: url('../assets/hdr-white.png');
@@ -206,7 +206,7 @@
   display: none;
 
   @variant hdr {
-    &:not(.group:is(:hover, :focus-visible) *) {
+    &:not(.group:is(:hover, :focus-visible, [data-pressed]) *) {
       display: inline;
     }
   }
@@ -214,7 +214,7 @@
 
 @utility hdr-unlit {
   @variant hdr {
-    &:not(.group:is(:hover, :focus-visible) *) {
+    &:not(.group:is(:hover, :focus-visible, [data-pressed]) *) {
       visibility: hidden;
     }
   }

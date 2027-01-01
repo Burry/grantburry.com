@@ -22,50 +22,8 @@ export interface Graph {
   agents: readonly Link[]
 }
 
-// Multiples of three fill every row of three. In rows of two, the last of an
-// odd number takes both columns.
+// From the top of the pile to the bottom, so each shelf rests on the next one.
 export const STACK: readonly (Shelf | Graph)[] = [
-  {
-    name: 'Foundation',
-    tools: [
-      {
-        name: 'Bun',
-        href: 'https://bun.com',
-        detail:
-          'Installs, runs, tests, lints, and bundles almost everything I write, this site included.'
-      },
-      {
-        name: 'TypeScript',
-        href: 'https://www.typescriptlang.org',
-        detail:
-          'One language from database to browser, and strict enough to catch the agents out.'
-      },
-      {
-        name: 'oRPC',
-        href: 'https://orpc.dev',
-        detail:
-          'Typed APIs that my apps and my agents call the same way, with OpenAPI for everybody else.'
-      },
-      {
-        name: 'Drizzle ORM',
-        href: 'https://orm.drizzle.team',
-        detail:
-          'Schemas and migrations live in TypeScript, and the queries still read like SQL.'
-      },
-      {
-        name: 'Better Auth',
-        href: 'https://better-auth.com',
-        detail:
-          'Passkeys, sessions, and API keys, all kept in a database that belongs to me.'
-      },
-      {
-        name: 'Zod',
-        href: 'https://zod.dev',
-        detail:
-          'A schema at every boundary, because people and models are equally creative with input.'
-      }
-    ]
-  },
   {
     name: 'Interface',
     tools: [
@@ -104,6 +62,47 @@ export const STACK: readonly (Shelf | Graph)[] = [
         href: 'https://tanstack.com/query',
         detail:
           'Caching and optimistic updates, so the interface never waits for the server.'
+      }
+    ]
+  },
+  {
+    name: 'Foundation',
+    tools: [
+      {
+        name: 'Bun',
+        href: 'https://bun.com',
+        detail:
+          'Installs, runs, tests, lints, and bundles almost everything I write, this site included.'
+      },
+      {
+        name: 'TypeScript',
+        href: 'https://www.typescriptlang.org',
+        detail:
+          'One language from database to browser, and strict enough to catch the agents out.'
+      },
+      {
+        name: 'oRPC',
+        href: 'https://orpc.dev',
+        detail:
+          'Typed APIs that my apps and my agents call the same way, with OpenAPI for everybody else.'
+      },
+      {
+        name: 'Drizzle ORM',
+        href: 'https://orm.drizzle.team',
+        detail:
+          'Schemas and migrations live in TypeScript, and the queries still read like SQL.'
+      },
+      {
+        name: 'Better Auth',
+        href: 'https://better-auth.com',
+        detail:
+          'Passkeys, sessions, and API keys, all kept in a database that belongs to me.'
+      },
+      {
+        name: 'Zod',
+        href: 'https://zod.dev',
+        detail:
+          'A schema at every boundary, because people and models are equally creative with input.'
       }
     ]
   },

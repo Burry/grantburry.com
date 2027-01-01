@@ -57,24 +57,27 @@ test('the home page is complete without JavaScript', async () => {
   expect(page.querySelector('pre')?.textContent).toBe(PGP_KEY.trim())
 })
 
-test('every tool in the stack has a mark, a link and a full row', async () => {
+test('every tool in the stack has a block with a mark, and a description with a link', async () => {
   const page = open(await render('home'))
-  for (const shelfOrGraph of STACK) {
-    const { name } = shelfOrGraph
-    const graph = 'hub' in shelfOrGraph
-    const tools = graph ? shelfOrGraph.agents : shelfOrGraph.tools
-    const shelf = page.querySelector(`#stack ul[aria-label="${name}"]`)
-    const links = Array.from(shelf?.querySelectorAll('a') ?? [])
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(
-      tools.map((tool) => tool.href)
+  const stack = page.querySelector('#stack')
+  for (const shelf of STACK) {
+    const graph = 'hub' in shelf
+    const tools = graph ? [shelf.hub, ...shelf.agents] : shelf.tools
+    const list = stack?.querySelector(`ul[aria-label="${shelf.name}"]`)
+    const blocks = Array.from(list?.querySelectorAll('button') ?? [])
+    expect(blocks.map((block) => block.getAttribute('aria-label'))).toEqual(
+      tools.map(({ name }) => name)
     )
-    expect(links.every((link) => link.querySelector('svg path'))).toBe(true)
-    // Rows have one, two or three columns, and the last odd one takes two.
-    if (!graph) expect(links.length % 3, name).toBe(0)
-    else
-      expect(
-        page.querySelector(`#stack a[href="${shelfOrGraph.hub.href}"]`)
-      ).not.toBeNull()
+    expect(blocks.every((block) => block.querySelector('svg path'))).toBe(true)
+    for (const { name, href } of tools) {
+      const text = stack?.querySelector(`a[href="${href}"]`)?.closest('article')
+      expect(text?.textContent).toContain(name)
+      expect(text?.querySelector(`[data-seat="${name}"]`)).not.toBeNull()
+    }
+    for (const detail of graph
+      ? [shelf.detail]
+      : shelf.tools.map((tool) => tool.detail))
+      expect(stack?.textContent).toContain(detail)
   }
 })
 

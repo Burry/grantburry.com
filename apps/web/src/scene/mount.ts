@@ -13,9 +13,14 @@ import { createScene } from './scene'
 
 /** Keeps the corridor's bright frames off the edges of a page at rest. */
 const START = 360
-/** Enough for a 4K display. Anything larger gets slightly fewer pixels. */
-const MAX_PIXELS = 9_000_000
-const SLOW_FRAME = 24
+/** Enough for a 6K display. Anything larger gets slightly fewer pixels. */
+const MAX_PIXELS = 20_400_000
+/** What no display goes below, however slow its GPU, unless it has less. */
+const MIN_DENSITY = 2
+/** The longest a GPU may take for a frame, in milliseconds. */
+const SLOW_FRAME = 22
+/** How many frames in a row have to take that long. */
+const SLOW_FRAMES = 40
 const POWER_ON = 0.55
 const GROW = 1.9
 
@@ -65,7 +70,7 @@ export async function mountScene(
   let wordmark: Surface | undefined
   let drawn = ''
 
-  /** One canvas pixel per device pixel, until that is more than a 4K screen. */
+  /** One canvas pixel per device pixel, until that is more than a 6K screen. */
   const native = () =>
     Math.min(ratio, Math.sqrt(MAX_PIXELS / (reach.width * reach.height)))
 
@@ -173,7 +178,6 @@ export async function mountScene(
   let last = performance.now()
   let time = 0
   let slow = 0
-  let frames = 0
   let shifted = ''
   let introTime = settled || !getSettings().motion ? Infinity : 0
   let energy = 0
@@ -182,14 +186,19 @@ export async function mountScene(
   const eye = { x: width / 2, y: height / 2 }
   const pulse = { age: 99, color: [1, 1, 1] as [number, number, number] }
 
-  function trackSpeed(ms: number) {
-    if (document.hidden || ms > 1000) return
-    slow = damp(slow, ms, 2, ms / 1000)
-    frames += 1
-    const floor = Math.min(1, native())
-    if (frames < 40 || slow < SLOW_FRAME || density <= floor) return
-    density = Math.max(floor, density * 0.8)
-    frames = 0
+  /**
+   * Draws fewer pixels when the GPU can't keep up. The time between frames says
+   * nothing about that. A phone that saves power draws every other frame, and a
+   * busy page skips some, which is no reason to blur the picture.
+   */
+  async function trackSpeed() {
+    const start = performance.now()
+    await gpu.gpu.queue.onSubmittedWorkDone()
+    slow = performance.now() - start > SLOW_FRAME ? slow + 1 : 0
+    const floor = Math.min(MIN_DENSITY, native())
+    if (disposed || slow < SLOW_FRAMES || density <= floor) return
+    density = Math.max(floor, density * 0.85)
+    slow = 0
     grid?.resize(size(reach.width, reach.height, density))
   }
 
@@ -242,7 +251,6 @@ export async function mountScene(
     const dt = Math.min(ms / 1000, 0.05)
     last = now
     if (motion) {
-      if (!force) trackSpeed(ms)
       time += dt
       introTime += force ? Math.min(ms / 1000, 0.25) : dt
       pulse.age += dt
@@ -312,6 +320,7 @@ export async function mountScene(
       const crop = { x: 0, y: top, width, ...strip }
       scene.wordmark(encoder, targets.wordmark, view, crop, bars)
     })
+    if (motion && !force) void trackSpeed()
     if (root.dataset.gpu !== 'on') root.dataset.gpu = 'on'
     if (motion) invalidate()
   }

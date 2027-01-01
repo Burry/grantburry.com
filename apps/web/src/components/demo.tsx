@@ -12,7 +12,7 @@ import { Shot } from './shot'
  */
 export function Demo({ shot }: { shot: ShotProps }) {
   const { motion } = useSettings()
-  const phone = useMedia('(width < 48rem)')
+  const phone = useMedia('(width < 34rem)')
   const [seen, setSeen] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)

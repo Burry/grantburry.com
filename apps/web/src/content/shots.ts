@@ -25,7 +25,7 @@ interface Source {
 
 export interface Shot extends Source {
   alt: string
-  /** Replaces the image on phones, where the wide one is too small to read. */
+  /** Replaces the image on upright phones, where the wide one is too small. */
   narrow?: Source
 }
 
@@ -33,13 +33,13 @@ export interface Shot extends Source {
 export const SHOTS = {
   evolve: {
     src: evolveWide,
-    width: 1920,
-    height: 1020,
+    width: 2880,
+    height: 1530,
     clip: evolveWideClip,
     narrow: {
       src: evolveNarrow,
-      width: 936,
-      height: 1584,
+      width: 1170,
+      height: 1980,
       clip: evolveNarrowClip
     },
     alt: 'Evolve’s RFI, one question at a time. It asks how you would like to get started, then about the property, its bedrooms and address, how it is rented out today and how soon you want to start, and ends with a short contact form.'
@@ -53,13 +53,13 @@ export const SHOTS = {
   },
   me4u: {
     src: me4uWide,
-    width: 2368,
-    height: 1200,
+    width: 2960,
+    height: 1500,
     clip: me4uWideClip,
     narrow: {
       src: me4uNarrow,
-      width: 888,
-      height: 1350,
+      width: 1184,
+      height: 1800,
       clip: me4uNarrowClip
     },
     alt: 'Three screens of the Me4U app, rebuilt from a recording. Creators to browse, a chat that remembers what it was told about skiing and EDM, and an upgrade to Me4U Premium with a 100% employee discount, paid for with a made-up card.'

@@ -40,6 +40,7 @@ Run `bun run verify` and `bun run build` before pushing.
 | `apps/web/src/scene/mount.ts` | Connects the scene to the page: scroll, pointer, settings, HDR, adaptive density. |
 | `apps/web/src/scene/bars.ts`  | Packs the blocks of the letters for the GPU.                                      |
 | `apps/web/src/scene/shaders/` | `grid` (the corridor), `ribbon`, `wordmark` and the shared `stage`.               |
+| `apps/web/src/pile/`          | The physics of the stack. See “The stack” below.                                  |
 | `apps/web/src/shell/`         | The terminal. See “The terminal” below.                                           |
 | `apps/web/worker/sw.ts`       | The service worker, in its own TypeScript project.                                |
 | `apps/web/scripts/`           | `open-graph.ts` photographs the page that link previews show.                     |
@@ -53,15 +54,19 @@ Run `bun run verify` and `bun run build` before pushing.
 - Chakra Petch for headings and controls, Geist Mono for everything else.
 - Square corners, hairline borders, large tight headlines.
 - Write in full, flowing sentences. Don't give Grant a job title. Keep jokes to a few places.
-- Keep six tools on each shelf of the stack, so that every row is full at one, two and three columns.
+- Everything in a card keeps `--pad` from its edges, on all four sides. `trim` cuts text down to its letters, so that the space above a line is the space you asked for. `--between` is the space from one section to the next.
+- The title of a section stands on the top edge of its first card.
 - Don't state where Grant lives.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data and no internal tools.
-- Recordings go through `Demo`, which plays a silent loop over a `Shot` of the same size. Keep them under 15 seconds and 1 MB, with one wide and one narrow cut. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
+- Recordings go through `Demo`, which plays a silent loop over a `Shot` of the same size, with one wide and one narrow cut. Keep them under 35 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
+- Pictures and recordings need at least two pixels for every CSS pixel at their largest, and three on phones. A wide one is up to 1440 CSS pixels wide on a laptop, and a narrow one about 390. Update `shots.ts` along with the files. BigSpring has less, because its recording has no more.
 - Private projects share one entry in the side quests. Don't name them.
 - `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide in `school.tsx`.
 - Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
-- Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title.
+- Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools and links are in `stack-marks.ts` and `link-marks.ts`, cropped to their edges and filled with the even-odd rule. Their comments say where they are from.
+- The trophies in `trophies.ts` are our own drawings. Never use the seal of the Federal Reserve, which federal law protects.
+- Numbers in running text go through `Numbers`, which rolls them as they come into view. `Ink` and `Numbers` can wrap each other.
 
 ## How the scene and the page fit together
 
@@ -70,12 +75,14 @@ Run `bun run verify` and `bun run build` before pushing.
 - There are two canvases. The corridor fills the viewport, and on iPhones a little more, and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
 - Take sizes from layout (`clientWidth`, `clientHeight`), never from `innerWidth` or `innerHeight`. Those shrink when someone zooms in, which draws everything too large a second time.
 - Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.
-- The hero buttons are therefore CSS. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `slabs.tsx` measures where each button sits, `mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
+- The wordmark's canvas is part of the page, and the browser moves it along. Never place it from `scrollY`, which trails by a frame, and turns negative while Safari bounces.
+- The hero buttons are CSS as well. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `usePerspective` measures where each button sits, `mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. The trophies of the awards work the same way. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
 - `scrim` puts a soft shadow behind copy that sits straight on the grid. Use it on a block, not on inline text.
 - Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws a few frames a second.
 
 ### Edges of the screen
 
+- The page can't be zoomed. iOS ignores the viewport tag that says so and zooms by itself, also on the next visit, so `holdZoom` in `lib/viewport.ts` takes it back to 100%. This costs five points in Lighthouse's accessibility score, and is there on purpose.
 - Copy and controls stay inside `--gutter-left` and `--gutter-right`, which include the safe area insets. Only backgrounds may go past them.
 - Safari on iOS lays its controls over the page, and on an iPhone Duo they take a strip down the side of the outer screen. The strip reports no inset, ignores `viewport-fit=cover` and cuts off anything fixed. It only shows a page that is wider than the viewport.
 - So on Safari 26.4 and later, `lib/viewport.ts` measures how far the screen goes past the page and sets `data-reach`, and `data-rail` when there is a strip. The corridor then moves into the page, as wide as the screen, and a scroll timeline keeps it in place. Everywhere else it is fixed.
@@ -86,19 +93,33 @@ Run `bun run verify` and `bun run build` before pushing.
 
 ### Keeping edges smooth
 
-- Both canvases use the full device pixel ratio. The corridor may drop to one pixel per CSS pixel if the GPU can't keep up, but never below.
+- All canvases use the full device pixel ratio. The corridor draws fewer pixels when the GPU needs too long for a frame, but never fewer than two per CSS pixel on a display that has them.
+- Judge that by the time the GPU takes, never by the time between frames. A phone that saves power only draws every other frame, and used to get a blurry corridor for it.
 - Grid lines are box filtered by the size of a pixel, taken from screen derivatives. Cap a light at the brightest value the display can show before filtering it, or its edges turn jagged.
 - The walls twist, so they need segments in both directions. Wide quads fold along their diagonals and make the lines zigzag.
 
 ## HDR
 
+- It turns itself on wherever the display can show it. There is no control for it.
 - The canvas is `rgba16float` with extended tone mapping when the display allows it. `View.peak` is the brightest output, where 1 is SDR white.
 - CSS cannot name a colour brighter than white, so `hdr-white` and `hdr-red` use PQ images behind a `dynamic-range: high` query.
 - Keep SDR white at exactly 255. A test checks it.
 - `HDR_PEAK` in `packages/ui/src/lib/hdr.ts` sets the brightness of both the scene and the swatches, so they match. Run `hdr-swatches.ts` after changing it.
-- Bright things make everything around them look dim, so the whole page shares the range. Headings, logos and icons go above white with `Ink` (text), `Lit` (SVG) or `hdr-outline` (section titles). Running text stays at white, and the corridor fades to SDR below the hero.
-- `hdr-ink` and `hdr-outline` paint text with a clipped background, so they need a `<span>` of their own. Inside a `.group` they step aside on hover, when the text turns black.
+- Bright things make everything around them look dim, so the whole page shares the range. Headings, logos and icons go above white with `Ink` (text), `Lit` (SVG, with the same `viewBox`) or `hdr-outline` (section titles). Running text stays at white, and the corridor fades to SDR below the hero.
+- `hdr-ink` and `hdr-outline` paint text with a clipped background, so they need a `<span>` of their own. Inside a `.group` they step aside on hover and while it is pressed, when the text turns black.
 - Headless Chromium matches `dynamic-range: high` with `--force-color-profile=scrgb-linear`, which is enough to check layout. Its screenshots stop at white, so judge brightness on a real HDR display.
+
+## The stack
+
+- `STACK` lists the shelves from the top of the pile to the bottom. What everything else rests on comes last, and falls first.
+- `world.ts` is the physics, `drop.ts` decides who falls when, `mount.ts` connects both to the page, and `stack.tsx` has the blocks and what is behind them.
+- The blocks are toggles that the browser draws, so they stay sharp and accessible. A canvas under them draws their sides, towards the vanishing point of the corridor.
+- One `em` in `.pile` is one block. Phones always have ten of them from wall to wall, and wider cards at least sixteen.
+- The same drop ends in the same pile in every browser, because `world.ts` only uses arithmetic that is exact. Don't use `Math.sin`, `Math.hypot` or the time of a frame in there. `settle` and the tests rely on it as well.
+- `WIDE` and `NARROW` have the seeds that gave the best triangle out of a few hundred. They only hold for the constants in `world.ts` and for the number of tools. `pile.test.ts` fails when the result is no longer a triangle, and then it is time to try other seeds.
+- A slow pointer changes nothing, so that people can click. A fast one takes blocks along.
+- Picking a tool opens the floor, and the block flies to the `data-seat` in its description. The harnesses always come as a set, in a diagram. Going back throws them up again and replays the drop.
+- Motion off goes straight to the end of everything. Without scripts, the pile is a list of descriptions.
 
 ## The terminal
 
@@ -109,6 +130,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - `session.ts` runs the shell. just-bash starts from nothing for every line, so the session carries over variables, functions, aliases and `$?`.
 - `files.ts` writes the content of the site as Markdown files, and `commands.ts` has the commands. Both take their words from `content/`. A command returns lines. They only get boxes, colours and links when a person reads them, and stay plain in a pipe.
 - `reveal.ts` draws each answer with a line of light. The terminal has the full text from the start, so screen readers and Motion off get it at once.
+- `rm -rf /` takes the site down. `erases` in `session.ts` spots it, `lib/crash.ts` drops what is on the screen, and `gone.tsx` is the error page that stays, with a way back.
 - The Node build of just-bash replaces globals such as `performance.now` while a command runs, and the browser build doesn't. The tests load the browser build.
 
 ## Link previews
@@ -116,7 +138,8 @@ Run `bun run verify` and `bun run build` before pushing.
 - `/open-graph` exists only in the dev server. It is made of `Logo`, `Headline` and the scene, at 1200 by 630.
 - `bun run --cwd apps/web open-graph` photographs it with `Bun.WebView` and writes `public/open-graph.jpg`. Run it after changing the hero, and look at the result before committing it.
 - It needs Chrome. On a machine without a GPU, set `BUN_CHROME_PATH` to a `chrome-headless-shell`. Bun starts Chrome with `--disable-gpu`, which kills the scene, so the script starts its own.
-- `head()` in `build/prerender.ts` writes every meta tag from `content/site.ts`. Previews on Vercel point to their own copy of the picture.
+- Some apps show it at 16:9 or squarer and cut off both sides, so everything in it keeps a wide margin left and right.
+- `head()` in `build/prerender.ts` writes every meta tag and the JSON-LD from `content/site.ts`. Previews on Vercel point to their own copy of the picture.
 
 ## Accessibility
 

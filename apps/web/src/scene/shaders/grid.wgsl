@@ -136,7 +136,8 @@ fn fs_main(in: Varyings) -> @location(0) vec4f {
   let bounce = bounceFrom(spot);
   let size = footprint(in.local);
   let bounceSize = footprint(bounce.p);
-  var color = light(spot, size * 1.3);
+  // A little soft where pixels are large, and sharp where they are small.
+  var color = light(spot, size * max(1.6 - 0.3 * stage.density, 1.0));
 
   // The circuit wakes up around the pointer.
   let near = smoothstep(380.0, 0.0, distance(in.clip.xy / stage.density + stage.origin, stage.pointer)) * stage.pull;

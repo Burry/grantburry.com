@@ -7,7 +7,7 @@ export function Shot({ shot }: { shot: ShotProps }) {
     <picture>
       {narrow && (
         <source
-          media="(width < 48rem)"
+          media="(width < 34rem)"
           srcSet={narrow.src}
           width={narrow.width}
           height={narrow.height}

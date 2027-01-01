@@ -664,7 +664,7 @@ html:not([data-zoomed]) {
   position: relative;
   height: calc(2 * var(--half));
 
-  @variant md {
+  @container (width >= 56rem) {
     --half: 1.75rem;
   }
 }
@@ -731,6 +731,135 @@ html:not([data-zoomed]) {
 
 [data-motion='off'] .sections {
   transition: none;
+}
+
+/*
+ * The stack. One `em` in here is a block, which the script counts on. There is
+ * always the same number of them from wall to wall, so that the same drop ends
+ * in the same pile on every phone.
+ */
+.pile {
+  position: relative;
+  overflow: clip;
+  height: max(12em, 29rem);
+  font-size: calc(100cqi / 10);
+  /* Scrolling stays with the page, and the rest is for knocking things over. */
+  touch-action: pan-y;
+
+  @container (width < 22rem) {
+    height: 31.5rem;
+  }
+
+  @container (width >= 34rem) {
+    height: max(8.6em, 27rem);
+    font-size: min(calc(100cqi / 16), 5rem);
+  }
+}
+
+.pile-hint {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  max-width: min(44ch, 100% - 2 * var(--pad));
+  transition: opacity 300ms;
+
+  @container (width >= 34rem) {
+    max-width: 30ch;
+  }
+
+  [data-picked] > & {
+    opacity: 0;
+  }
+}
+
+.pile-detail {
+  position: absolute;
+  inset: 0 0 3.5rem;
+  display: none;
+  place-items: center;
+  padding: var(--pad);
+
+  &[data-open] {
+    display: grid;
+    animation: surface 400ms 120ms ease-out both;
+  }
+
+  [data-motion='off'] & {
+    animation: none;
+  }
+}
+
+@keyframes surface {
+  from {
+    opacity: 0;
+  }
+}
+
+.block-face {
+  --size: 1;
+
+  position: absolute;
+  bottom: calc(var(--size) * -0.5em);
+  left: calc(50% - var(--size) * 0.5em);
+  display: grid;
+  place-items: center;
+  width: calc(var(--size) * 1em);
+  height: calc(var(--size) * 1em);
+  outline-offset: 3px;
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
+  color: #fff;
+  cursor: pointer;
+  transform: translate(
+    calc(var(--column) * 1em),
+    calc((var(--level) + 0.5) * -1em)
+  );
+  transition:
+    background-color 150ms,
+    color 150ms;
+
+  svg {
+    width: 56%;
+    height: 56%;
+  }
+
+  &:is(:hover, :focus-visible, [data-pressed]) {
+    z-index: 1;
+    background: #fff;
+    box-shadow: none;
+    color: #000;
+  }
+
+  [data-moving] & {
+    will-change: transform;
+  }
+
+  [data-waiting] &,
+  &[data-gone] {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* Nothing falls without a script, and nothing opens, so this becomes a list. */
+@media (scripting: none) {
+  .pile {
+    height: auto;
+  }
+
+  .pile :is(canvas, .pile-hint, .block-face, [data-seat]) {
+    display: none;
+  }
+
+  .pile > [aria-live] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  }
+
+  .pile-detail {
+    position: static;
+    display: block;
+  }
 }
 
 /* What `rm -rf /` leaves: a page that nobody designed. */

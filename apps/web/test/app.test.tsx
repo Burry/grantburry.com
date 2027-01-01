@@ -14,6 +14,7 @@ import { App } from '@/app'
 import { Numbers } from '@/components/numbers'
 import { PGP_KEY } from '@/content/pgp-key'
 import { SECTIONS } from '@/content/site'
+import { type Link, STACK } from '@/content/stack'
 import { setSetting } from '@/lib/settings'
 import { emit } from '@/lib/signals'
 
@@ -24,15 +25,23 @@ test('an agent can find and use every control', async () => {
   render(<App page="home" />)
   const labels = agent
     .snapshot()
-    .filter((entry) => !entry.offPage)
+    // The snapshot ends with a note about what is still folded.
+    .filter((entry) => !entry.offPage && entry.component !== 'closed')
     .map((entry) => entry.label)
-  expect(labels.toSorted()).toEqual([
-    'B.S.',
-    'Copy key',
-    'Motion',
-    'Section: Home',
-    'Terminal'
-  ])
+  const tools = STACK.flatMap((shelf): readonly Link[] =>
+    'hub' in shelf ? [shelf.hub, ...shelf.agents] : shelf.tools
+  )
+  expect(labels.toSorted()).toEqual(
+    [
+      'B.S.',
+      'Copy key',
+      'Motion',
+      'Section: Home',
+      'Stack',
+      'Terminal',
+      ...tools.map(({ name }) => name)
+    ].toSorted()
+  )
 
   const result = (await getConfig().asyncWrapper(() =>
     agent.act({ steps: [{ ref: 'Motion', action: 'toggle' }] })
@@ -55,6 +64,37 @@ test('the section menu leads to every section', async () => {
     ...SECTIONS.map(({ id }) => `#${id}`)
   ])
   expect(items[0]).toHaveAttribute('aria-current', 'location')
+})
+
+test('a tool from the pile shows what it is for', async () => {
+  const user = userEvent.setup()
+  render(<App page="home" />)
+  const shown = () =>
+    Array.from(document.querySelectorAll('.pile-detail[data-open] h3')).map(
+      (heading) => heading.textContent
+    )
+  const block = (name: string) => screen.getByRole('button', { name })
+  expect(shown()).toEqual([])
+
+  await user.click(block('Neon'))
+  expect(block('Neon')).toHaveAttribute('aria-pressed', 'true')
+  expect(shown()).toEqual(['Neon'])
+  await user.click(block('Neon'))
+  expect(shown()).toEqual([])
+
+  // The harnesses come as a set, and only leave as one.
+  const diagram = ['T3 Code and the harnesses it drives']
+  await user.click(block('Codex'))
+  expect(shown()).toEqual(diagram)
+  await user.click(block('Claude Code'))
+  expect(block('Claude Code')).toHaveAttribute('aria-pressed', 'true')
+  expect(shown()).toEqual(diagram)
+  await user.click(block('Next tool'))
+  expect(shown()).toHaveLength(1)
+  expect(shown()).not.toEqual(diagram)
+  await user.keyboard('{Escape}')
+  expect(shown()).toEqual([])
+  expect(screen.queryByRole('button', { name: 'Back to the stack' })).toBeNull()
 })
 
 test('numbers keep their text while they roll', async () => {
