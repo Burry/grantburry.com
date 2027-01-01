@@ -15,18 +15,18 @@ export function Awards() {
         {AWARDS.map(({ name, detail, trophy }, index) => (
           <li
             key={name}
-            className="group/award row-span-2 grid grid-rows-subgrid gap-0 bg-black last:col-span-2 md:col-span-2 md:nth-[n+4]:col-span-3 xl:col-span-1!"
+            className="group/award row-span-2 grid grid-rows-subgrid gap-0 bg-black px-3 py-(--pad) text-center last:col-span-2 md:col-span-2 md:nth-[n+4]:col-span-3 xl:col-span-1!"
           >
-            <div className="grid place-items-end justify-items-center px-4 pt-10 pb-5 md:pt-14 md:pb-7">
+            <div className="grid items-end justify-items-center pb-(--pad)">
               <Trophy name={trophy} turn={middle - index} />
             </div>
-            <h3 className="px-5 pb-7 md:px-6 md:pb-9">
-              <span className="display block text-xl md:text-2xl">
+            <h3 className="flex flex-col gap-4">
+              <span className="display trim block text-xl md:text-2xl">
                 <Ink>
                   <Numbers>{name}</Numbers>
                 </Ink>
               </span>{' '}
-              <span className="text-muted-foreground mt-2 block text-sm">
+              <span className="text-muted-foreground trim block text-sm text-balance">
                 {detail}
               </span>
             </h3>

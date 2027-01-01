@@ -18,7 +18,9 @@ interface SectionProps {
   children: ReactNode
 }
 
+/** The title stands on the first card, on the tail of a q or y if it has one. */
 export function Section({ id, title, children }: SectionProps) {
+  const tail = /[gjpqy]/.test(title)
   return (
     <section
       id={id}
@@ -27,7 +29,7 @@ export function Section({ id, title, children }: SectionProps) {
     >
       <h2
         id={`${id}-title`}
-        className="display display-outline pointer-events-none relative z-10 -mb-[0.16em] -ml-[0.04em] text-[clamp(4rem,2.2rem+9vw,10rem)] select-none"
+        className={`display trim display-outline pointer-events-none relative z-10 -ml-[0.04em] text-[clamp(4rem,2.2rem+9vw,10rem)] select-none ${tail ? 'mb-[0.22em]' : ''}`}
       >
         <span className="hdr-outline">{title}</span>
       </h2>
@@ -47,11 +49,13 @@ export const QUIET =
 export const INLINE_LINK =
   'decoration-primary hover:text-primary text-white underline decoration-2 underline-offset-4'
 
+/** Cropped to the arrow itself, so that it reaches the edges of its place. */
 export function Arrow({ small }: { small?: boolean }) {
   return (
     <ArrowUpRightIcon
       aria-hidden="true"
-      className={`${QUIET} size-6 shrink-0 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1 motion-reduce:transform-none ${small ? '' : 'md:size-8'}`}
+      viewBox="56 56 144 144"
+      className={`${QUIET} size-3.5 shrink-0 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1 motion-reduce:transform-none ${small ? '' : 'md:size-4.5'}`}
     />
   )
 }

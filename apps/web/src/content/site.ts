@@ -64,7 +64,7 @@ export const ARTICLE = {
     'Evolve’s RFI (request for information) flow is the top of its acquisition funnel, where visitors turn into leads. I wrote about rebuilding it at a hackathon and then spending a year on experimentation, Web Vitals, and reliability to raise the lead conversion rate.',
   results: [
     ['+250 bps', 'cumulative lift in leads'],
-    ['20%', 'peak conversion rate, a two-year record'],
+    ['20%', 'peak conversion rate, a two\u2011year record'],
     ['+$3M', 'annualized booking revenue']
   ]
 } as const
@@ -140,7 +140,7 @@ export const PROJECTS: readonly Project[] = [
     href: 'https://mark-of-the-veil.burry.io',
     shot: 'veil',
     detail:
-      'An eight-chapter action game for the browser, which began as one prompt to see how far a single pass of vibe coding could get.'
+      'An eight-chapter action game for the browser, which began as a test of vibe coding with friends through a group chat.'
   },
   {
     name: 'BRRR.money',
@@ -186,7 +186,7 @@ export const AWARDS: readonly Award[] = [
   { name: '7th Grade', detail: 'Science Fair Winner', trophy: 'flask' },
   {
     name: 'Federal Reserve',
-    detail: 'Cease & Desist Recipient',
+    detail: 'Cease\u00A0&\u00A0Desist Recipient',
     trophy: 'sign'
   },
   { name: 'MT.GOX', detail: 'Bankruptcy Creditor', trophy: 'wreck' }

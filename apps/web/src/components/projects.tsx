@@ -14,16 +14,18 @@ function Entry({ project }: { project: Project }) {
   const content = (
     <>
       <span
-        className={`flex grow flex-col gap-3 p-6 md:px-10 md:py-8 ${shot ? 'lg:justify-end' : ''}`}
+        className={`flex grow flex-col gap-5 p-(--pad) ${shot ? 'lg:justify-between' : ''}`}
       >
         <span className="flex items-start justify-between gap-6">
-          <span className={`display ${shot ? 'text-3xl' : 'text-xl'}`}>
+          <span
+            className={`display trim ${shot ? 'text-3xl md:text-4xl' : 'text-xl'}`}
+          >
             <Ink>{name}</Ink>
           </span>
           {href && <Arrow small />}
         </span>
         <span
-          className={`${href ? QUIET : 'text-muted-foreground'} max-w-[54ch] text-sm leading-relaxed text-pretty`}
+          className={`${href ? QUIET : 'text-muted-foreground'} trim max-w-[54ch] text-sm leading-relaxed text-pretty`}
         >
           <Numbers>{detail}</Numbers>
         </span>
@@ -31,7 +33,7 @@ function Entry({ project }: { project: Project }) {
       {shot && <Shot shot={SHOTS[shot]} />}
     </>
   )
-  const layout = shot ? 'grid pt-10 lg:grid-cols-2 lg:pt-0' : 'flex h-full'
+  const layout = shot ? 'grid lg:grid-cols-2' : 'flex h-full'
   return href ? (
     <External href={href} className={`${PANEL} ${layout}`}>
       {content}

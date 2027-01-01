@@ -23,8 +23,8 @@ import { Shot } from './shot'
 function Flow() {
   return (
     <External href={RFI} className={`${PANEL} block border-t`}>
-      <span className="flex items-center justify-between gap-6 px-6 py-4 text-sm md:px-10">
-        {new URL(RFI).host}
+      <span className="flex items-center justify-between gap-6 px-(--pad) py-5 text-sm md:py-6">
+        <span className="trim">{new URL(RFI).host}</span>
         <Arrow />
       </span>
       <Demo shot={SHOTS.evolve} />
@@ -35,33 +35,37 @@ function Flow() {
 function Article() {
   return (
     <External href={ARTICLE.href} className={`${PANEL} block border-t`}>
-      <span className="grid gap-x-12 gap-y-10 px-6 py-8 md:px-10 md:py-10 xl:grid-cols-[1.15fr_1fr]">
-        <span className="flex flex-col gap-4">
-          <span className="display flex items-start justify-between gap-6 text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)]">
-            <Ink>
-              <Numbers>{ARTICLE.title}</Numbers>
-            </Ink>
+      <span className="grid gap-x-12 gap-y-(--pad) p-(--pad) xl:grid-cols-[1.15fr_1fr]">
+        <span className="flex flex-col gap-6 md:gap-7">
+          <span className="flex items-start justify-between gap-6">
+            <span className="display trim text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)]">
+              <Ink>
+                <Numbers>{ARTICLE.title}</Numbers>
+              </Ink>
+            </span>
             <span className="xl:hidden">
               <Arrow />
             </span>
           </span>
-          <span className={`${QUIET} max-w-[62ch] leading-relaxed text-pretty`}>
+          <span
+            className={`${QUIET} trim max-w-[62ch] leading-relaxed text-pretty`}
+          >
             <Numbers>{ARTICLE.detail}</Numbers>
           </span>
         </span>
         <span className="flex items-start justify-between gap-6">
-          <span className="flex flex-col gap-4">
+          <span className="flex flex-col gap-8">
             {ARTICLE.results.map(([value, label]) => (
               <span
                 key={value}
-                className="grid items-baseline gap-x-6 sm:grid-cols-[9.5rem_1fr]"
+                className="grid items-baseline gap-x-6 gap-y-3 sm:grid-cols-[9.5rem_1fr]"
               >
-                <span className="display text-3xl whitespace-nowrap">
+                <span className="display trim text-3xl whitespace-nowrap">
                   <Ink>
                     <Numbers>{value}</Numbers>
                   </Ink>
                 </span>
-                <span className={`${QUIET} text-sm`}>
+                <span className={`${QUIET} trim text-sm`}>
                   <Numbers>{label}</Numbers>
                 </span>
               </span>
@@ -81,12 +85,12 @@ function Recovery() {
   return (
     <External href={RECOVERY.href} className={`${PANEL} block border-t`}>
       <Shot shot={SHOTS.fireblocks} />
-      <span className="flex items-center justify-between gap-6 px-6 py-6 md:px-10">
-        <span>
-          <span className="display block text-xl">
+      <span className="flex items-start justify-between gap-6 p-(--pad)">
+        <span className="flex flex-col gap-5">
+          <span className="display trim block text-xl">
             <Ink>{RECOVERY.name}</Ink>
           </span>
-          <span className={`${QUIET} mt-1 block text-sm`}>
+          <span className={`${QUIET} trim block text-sm/relaxed text-pretty`}>
             <Numbers>{RECOVERY.detail}</Numbers>
           </span>
         </span>
@@ -126,7 +130,7 @@ interface EntryProps {
 }
 
 function Entry({ job, wide, className }: EntryProps) {
-  const layout = `grid gap-x-12 gap-y-10 px-6 py-8 md:p-10 ${wide ? 'items-start xl:grid-cols-[1.15fr_1fr]' : 'h-full content-between'}`
+  const layout = `grid gap-x-12 gap-y-8 p-(--pad) ${wide ? 'items-start xl:grid-cols-[1.15fr_1fr]' : 'h-full content-between'}`
   const body = (
     <>
       <span className="flex items-start justify-between gap-6">
@@ -138,11 +142,13 @@ function Entry({ job, wide, className }: EntryProps) {
         )}
       </span>
       <span className="flex items-start justify-between gap-6">
-        <span className="max-w-[62ch] leading-relaxed text-pretty">
-          <span className={`${QUIET} mb-2 block text-sm`}>
+        <span className="flex max-w-[62ch] flex-col gap-5">
+          <span className={`${QUIET} trim block text-sm`}>
             <Numbers>{job.when}</Numbers>
           </span>
-          <Numbers>{job.detail}</Numbers>
+          <span className="trim block leading-relaxed text-pretty">
+            <Numbers>{job.detail}</Numbers>
+          </span>
         </span>
         {job.href && wide && (
           <span className="hidden xl:block">
@@ -173,7 +179,7 @@ export function Work() {
         {BELOW[JOB.name]}
       </div>
 
-      <h3 className="display mt-20 mb-6 text-3xl md:text-4xl">
+      <h3 className="display trim mt-16 mb-6 text-3xl md:mt-24 md:mb-8 md:text-4xl">
         <Ink>Before that</Ink>
       </h3>
       <ul className="grid gap-px border bg-white/20 md:grid-cols-2">

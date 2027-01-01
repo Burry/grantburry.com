@@ -18,9 +18,13 @@
   /* The space above each section. A link to one skips it. */
   --between: 7rem;
 
+  /* The space on all four sides of a card, up to the letters in it. */
+  --pad: 1.5rem;
+
   @media (min-width: 48rem) {
     --gutter: 2.5rem;
     --between: 15rem;
+    --pad: 2rem;
   }
 }
 

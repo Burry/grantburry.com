@@ -21,14 +21,15 @@ export function CompanyLogo({
   className?: string
 }) {
   const { width, height, paths, seam }: Logo = LOGOS[name]
+  const em = HEIGHT[name]
   return (
-    <span className={`flex h-[1.15em] items-center ${className ?? ''}`}>
+    <span className={`block ${className ?? ''}`}>
       <svg
         role="img"
         aria-label={name}
         viewBox={`0 0 ${width} ${height}`}
-        className="max-w-full overflow-visible fill-current"
-        style={{ height: `${HEIGHT[name]}em` }}
+        className="h-auto max-w-full overflow-visible fill-current"
+        style={{ width: `${(em * width) / height}em` }}
         {...(seam && { stroke: 'currentColor', strokeWidth: seam })}
       >
         <title>{name}</title>

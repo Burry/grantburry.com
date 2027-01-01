@@ -30,7 +30,7 @@ function ToolLink({ tool }: { tool: Tool }) {
   return (
     <External
       href={tool.href}
-      className={`${PANEL} grid h-full grid-cols-[2.25rem_1fr] gap-x-5 px-6 py-7 md:px-8`}
+      className={`${PANEL} grid h-full grid-cols-[2.25rem_1fr] gap-x-5 p-(--pad)`}
     >
       <Mark name={tool.name} className="h-8 w-full" />
       <span>
@@ -38,7 +38,7 @@ function ToolLink({ tool }: { tool: Tool }) {
           <Ink>{tool.name}</Ink>
         </span>
         <span
-          className={`${QUIET} mt-2 block max-w-[54ch] text-sm/relaxed text-pretty`}
+          className={`${QUIET} trim mt-3 block max-w-[54ch] text-sm/relaxed text-pretty`}
         >
           <Numbers>{tool.detail}</Numbers>
         </span>
@@ -113,13 +113,13 @@ function Wires({ count }: { count: number }) {
 /** One tool on top, and lines of light to each of those it drives. */
 function Fan({ graph: { name, detail, hub, agents } }: { graph: Graph }) {
   return (
-    <div className="border-t bg-black/85">
-      <p className="text-muted-foreground max-w-[72ch] px-6 pt-7 text-sm/relaxed text-pretty md:px-8">
+    <div className="flow-root border-t bg-black/85">
+      <p className="text-muted-foreground trim mx-(--pad) mt-(--pad) max-w-[72ch] text-sm/relaxed text-pretty">
         {detail}
       </p>
       <External
         href={hub.href}
-        className={`${PANEL} mx-auto mt-8 flex w-fit items-center gap-4 border px-6 py-5 md:gap-5 md:px-8 md:py-6`}
+        className={`${PANEL} mx-auto mt-(--pad) flex w-fit items-center gap-4 border px-6 py-5 md:gap-5 md:px-8 md:py-6`}
       >
         <Mark name={hub.name} className="h-6 md:h-8" />
         <span className="display text-xl md:text-2xl">
@@ -156,8 +156,10 @@ export function Stack() {
       <ul className="border">
         {STACK.map((shelf) => (
           <li key={shelf.name} className="group/shelf border-b last:border-b-0">
-            <h3 className="display bg-black/85 px-6 py-8 text-3xl md:px-8 md:py-10 md:text-4xl">
-              <Ink>{shelf.name}</Ink>
+            <h3 className="bg-black/85 p-(--pad)">
+              <span className="display trim block text-3xl md:text-4xl">
+                <Ink>{shelf.name}</Ink>
+              </span>
             </h3>
             {'hub' in shelf ? (
               <Fan graph={shelf} />

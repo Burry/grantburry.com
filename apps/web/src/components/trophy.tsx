@@ -62,7 +62,7 @@ export function Trophy({ name, turn }: TrophyProps) {
       role="img"
       aria-label={label}
       viewBox="0 -6 200 194"
-      className="w-full max-w-52 overflow-visible"
+      className="w-full max-w-32 overflow-visible md:max-w-40"
     >
       <defs>
         {sides.map(({ from, to, red }, index) => (

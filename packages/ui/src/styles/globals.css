@@ -128,6 +128,14 @@
   text-wrap: balance;
 }
 
+/*
+ * Takes the empty space above the capitals and below the baseline away, so that
+ * a distance is measured from the letters themselves.
+ */
+@utility trim {
+  text-box: trim-both cap alphabetic;
+}
+
 @utility display-outline {
   color: #000;
   paint-order: stroke fill;

@@ -17,7 +17,7 @@ export function School() {
   const [before, letters, after] = SCHOOL.detail
   return (
     <Collapsible>
-      <div className="grid items-start gap-x-12 gap-y-10 px-6 py-8 md:p-10 xl:grid-cols-[1.15fr_1fr]">
+      <div className="grid items-start gap-x-12 gap-y-8 p-(--pad) xl:grid-cols-[1.15fr_1fr]">
         <External
           href={SCHOOL.href}
           className="group hover:text-primary w-fit max-w-full transition-colors duration-150"
@@ -27,11 +27,11 @@ export function School() {
             className="text-[clamp(2.75rem,2rem+1.5vw,3.75rem)]"
           />
         </External>
-        <div className="max-w-[62ch] leading-relaxed text-pretty">
-          <p className={`${QUIET} mb-2 text-sm`}>
+        <div className="flex max-w-[62ch] flex-col gap-5">
+          <p className={`${QUIET} trim text-sm`}>
             <Numbers>{SCHOOL.when}</Numbers>
           </p>
-          <p>
+          <p className="trim leading-relaxed text-pretty">
             {before}
             <CollapsibleTrigger
               title="See my graduation slide"

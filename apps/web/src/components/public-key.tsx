@@ -28,17 +28,17 @@ export function PublicKey() {
   return (
     <Section id="key" title="PGP key">
       <div className="grid border lg:grid-cols-[1fr_1.15fr]">
-        <div className="flex flex-col justify-between gap-24 bg-black/85 p-6 pt-14 md:p-10 md:pt-20">
-          <p className="display max-w-[20ch] text-3xl md:text-4xl">
+        <div className="flex flex-col justify-between gap-16 bg-black/85 p-(--pad)">
+          <p className="display trim max-w-[20ch] text-3xl md:text-4xl">
             <Ink>
               I don’t need this but it really completes the hacker aesthetic
             </Ink>
           </p>
           <div>
-            <p className="text-muted-foreground text-sm">Fingerprint</p>
-            <p className="display mt-4 grid w-fit grid-cols-5 gap-x-[0.6em] gap-y-2 text-[clamp(1.1rem,0.45rem+3vw,2.25rem)] tracking-normal lg:text-[clamp(1.1rem,0.2rem+1.5vw,2.25rem)]">
+            <p className="text-muted-foreground trim text-sm">Fingerprint</p>
+            <p className="display mt-5 grid w-fit grid-cols-5 gap-x-[0.6em] gap-y-[0.55em] text-[clamp(1.1rem,0.45rem+3vw,2.25rem)] tracking-normal lg:text-[clamp(1.1rem,0.2rem+1.5vw,2.25rem)]">
               {PGP_FINGERPRINT.match(/.{4}/g)?.map((group, index) => (
-                <span key={group + index}>
+                <span key={group + index} className="trim block">
                   <Ink>{group}</Ink>{' '}
                 </span>
               ))}
@@ -49,7 +49,7 @@ export function PublicKey() {
           <pre
             tabIndex={0}
             aria-label="PGP public key"
-            className="h-96 grow overflow-auto p-6 font-mono text-[clamp(0.45rem,calc((100cqw-3rem)/39.5),0.9rem)] leading-relaxed text-[#ccc] md:p-10 md:text-[clamp(0.45rem,calc((100cqw-5rem)/39.5),0.9rem)] lg:h-0"
+            className="h-96 grow overflow-auto p-(--pad) font-mono text-[clamp(0.45rem,calc((100cqw-2*var(--pad))/39.5),0.9rem)] leading-relaxed text-[#ccc] lg:h-0"
           >
             {PGP_KEY.trim()}
           </pre>
