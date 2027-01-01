@@ -41,25 +41,24 @@ export const canReach = () =>
 export function trackReach(corridor: HTMLElement) {
   if (!canReach()) return
   const root = document.documentElement
+  // Safari calls for a measurement in every frame while its controls move. On
+  // the root, each of them would restyle the whole page.
+  const { style } = corridor.parentElement ?? corridor
   const events = new AbortController()
   const { signal } = events
 
-  // Every change restyles the whole page, and Safari calls for a measurement in
-  // every frame while its controls move.
   let measured = ''
   const measure = () => {
     const page = { width: root.clientWidth, height: corridor.offsetHeight }
     const { x, y } = reachOf(page, screen)
-    const zoomed = (window.visualViewport?.scale ?? 1) > 1.1
     // Safari measures its scroll timeline the same way.
     const range = Math.max(0, root.scrollHeight - innerHeight)
-    if (measured === (measured = String([x, y, zoomed, range]))) return
-    root.dataset.reach = ''
+    if (measured === (measured = String([x, y, range]))) return
+    root.toggleAttribute('data-reach', true)
     root.toggleAttribute('data-rail', x > 0)
-    root.toggleAttribute('data-zoomed', zoomed)
-    root.style.setProperty('--reach-x', `${x}px`)
-    root.style.setProperty('--reach-y', `${y}px`)
-    root.style.setProperty('--scroll-range', `${range}px`)
+    style.setProperty('--reach-x', `${x}px`)
+    style.setProperty('--reach-y', `${y}px`)
+    style.setProperty('--scroll-range', `${range}px`)
   }
   measure()
 
@@ -67,13 +66,11 @@ export function trackReach(corridor: HTMLElement) {
   observer.observe(document.body)
   observer.observe(corridor)
   addEventListener('resize', measure, { signal })
-  window.visualViewport?.addEventListener('resize', measure, { signal })
   // Moving the focus can still scroll the page sideways.
   addEventListener(
     'scroll',
     () => {
       if (scrollX <= 0 || !('rail' in root.dataset)) return
-      if ('zoomed' in root.dataset) return
       scrollTo({ left: 0, top: scrollY, behavior: 'instant' })
     },
     { signal, passive: true }
@@ -82,10 +79,24 @@ export function trackReach(corridor: HTMLElement) {
   return () => {
     events.abort()
     observer.disconnect()
-    for (const name of ['reach', 'rail', 'zoomed']) delete root.dataset[name]
+    for (const name of ['reach', 'rail']) delete root.dataset[name]
     for (const name of ['--reach-x', '--reach-y', '--scroll-range']) {
-      root.style.removeProperty(name)
+      style.removeProperty(name)
     }
+  }
+}
+
+/**
+ * Safari on iOS ignores a viewport that forbids zooming. The corridor and the
+ * logo only line up at the natural size, so this stops the gesture itself.
+ */
+export function holdZoom() {
+  if (!CSS.supports('-webkit-touch-callout: none')) return
+  const stop = (event: Event) => event.preventDefault()
+  const gestures = ['gesturestart', 'gesturechange']
+  for (const name of gestures) document.addEventListener(name, stop)
+  return () => {
+    for (const name of gestures) document.removeEventListener(name, stop)
   }
 }
 

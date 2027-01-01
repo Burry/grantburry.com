@@ -30,7 +30,9 @@ export function PublicKey() {
       <div className="grid border lg:grid-cols-[1fr_1.15fr]">
         <div className="flex flex-col justify-between gap-24 bg-black/85 p-6 pt-14 md:p-10 md:pt-20">
           <p className="display max-w-[20ch] text-3xl md:text-4xl">
-            <Ink>I have no real use for a PGP key, but they look cool.</Ink>
+            <Ink>
+              I don’t need this but it really completes the hacker aesthetic
+            </Ink>
           </p>
           <div>
             <p className="text-muted-foreground text-sm">Fingerprint</p>

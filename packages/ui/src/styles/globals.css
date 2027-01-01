@@ -12,9 +12,7 @@
 @custom-variant hdr {
   @supports (dynamic-range-limit: no-limit) {
     @media (dynamic-range: high) and (forced-colors: none) {
-      :root:not([data-hdr='off']) & {
-        @slot;
-      }
+      @slot;
     }
   }
 }
@@ -80,18 +78,15 @@
   html {
     @apply bg-background text-foreground;
     scrollbar-color: #fff #000;
-    scroll-padding-block: 6rem;
+    /* Keeps what has the focus clear of the box at the bottom. */
+    scroll-padding-block: calc(1.5rem + env(safe-area-inset-top)) 6rem;
     -webkit-tap-highlight-color: transparent;
-  }
-
-  html[data-hdr='off'] {
-    dynamic-range-limit: standard;
   }
 
   /* Brighter headings make grey text look darker than it is. */
   @supports (dynamic-range-limit: no-limit) {
     @media (dynamic-range: high) and (forced-colors: none) {
-      html:not([data-hdr='off']) {
+      html {
         --muted-foreground: #c8c8c8;
       }
     }
@@ -179,6 +174,10 @@
       background-image: url('../assets/hdr-white.png');
       background-clip: text;
       color: transparent;
+
+      /* Numbers that roll draw their own digits. `rolling.tsx` uses these. */
+      --ink-image: url('../assets/hdr-white.png');
+      --ink-color: transparent;
     }
   }
 }
@@ -210,5 +209,18 @@
     &:not(.group:is(:hover, :focus-visible) *) {
       visibility: hidden;
     }
+  }
+}
+
+/* Digits that are all as wide, so they can change without moving the text. */
+@utility numeral {
+  font-variant-numeric: tabular-nums;
+  font-kerning: none;
+
+  /* Room for digits that roll past, which takes none from the line. */
+  &:is(number-flow-react) {
+    --number-flow-mask-height: 0.3em;
+    --number-flow-mask-width: 0.05em;
+    margin-block: -0.3em;
   }
 }

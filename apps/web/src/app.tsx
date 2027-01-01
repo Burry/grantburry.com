@@ -1,3 +1,4 @@
+import { Awards } from '@/components/awards'
 import { Dock } from '@/components/dock'
 import { Hero } from '@/components/hero'
 import { Links } from '@/components/links'
@@ -36,10 +37,11 @@ function Home() {
         <Work />
         <Stack />
         <Projects />
+        <Awards />
         <Links />
         <PublicKey />
       </main>
-      <footer className="pt-40 pr-(--gutter-right) pb-40 pl-(--gutter-left) md:pt-64 lg:pl-66">
+      <footer className="pt-(--between) pr-(--gutter-right) pb-40 pl-(--gutter-left) lg:pl-66">
         <p className="display max-w-[22ch] text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)]">
           <Ink>
             In my free time I let AI write code I don’t understand and ship it

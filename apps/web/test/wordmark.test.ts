@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
 import { expand, type LetterPose } from '@/wordmark/expand'
+import { createFollower } from '@/wordmark/follow'
 import { LETTERS, LINE_WIDTH, WORD_WIDTH } from '@/wordmark/letters'
-import { placeWordmark } from '@/wordmark/place'
+import { foldedAt, placeWordmark } from '@/wordmark/place'
 
 const STEPS = Array.from({ length: 101 }, (_, i) => i / 100)
 
@@ -81,7 +82,7 @@ describe('placing', () => {
     dock: { x: 40, y: 32, width: 102 },
     stacked: false,
     scroll: 0,
-    viewportHeight: 900,
+    folded: 0,
     grown: 1
   }
 
@@ -92,7 +93,11 @@ describe('placing', () => {
   })
 
   test('docks as the logo after scrolling', () => {
-    const { x, y, scale, progress } = placeWordmark({ ...input, scroll: 900 })
+    const { x, y, scale, progress } = placeWordmark({
+      ...input,
+      scroll: 900,
+      folded: foldedAt(900, 900)
+    })
     expect({ x, y, progress }).toEqual({ x: 40, y: 32, progress: 0 })
     expect(scale * 170).toBeCloseTo(102)
   })
@@ -100,5 +105,39 @@ describe('placing', () => {
   test('leaves with the page when there is no dock', () => {
     const { y } = placeWordmark({ ...input, dock: undefined, scroll: 300 })
     expect(y).toBe(-260)
+  })
+})
+
+describe('following the scroll position', () => {
+  const FRAME = 1 / 60
+
+  /** Plays the targets one per frame, then waits, and returns what it showed. */
+  function play(targets: readonly number[], rest: number) {
+    const follower = createFollower()
+    follower.jump(targets[0] ?? 0)
+    const last = targets.at(-1) ?? 0
+    const all = [...targets, ...Array.from({ length: rest }, () => last)]
+    return all.map((target) => follower.step(target, FRAME))
+  }
+
+  test('a flick still plays the whole fold, in small steps', () => {
+    const shown = play([0, 0.3, 0.3, 0.8, 1], 40)
+    const steps = shown.map((value, index) => value - (shown[index - 1] ?? 0))
+    expect(Math.max(...steps)).toBeLessThan(0.1)
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0)
+    expect(shown.at(-1)).toBe(1)
+  })
+
+  test('uneven reports of an even scroll come out even', () => {
+    const uneven = Array.from({ length: 60 }, (_, i) => Math.floor(i / 3) / 20)
+    const shown = play(uneven, 0).slice(20)
+    const steps = shown
+      .map((value, index) => value - (shown[index - 1] ?? value))
+      .slice(1)
+    expect(Math.max(...steps) / Math.min(...steps)).toBeLessThan(1.7)
+  })
+
+  test('starts where the page is, without playing anything', () => {
+    expect(createFollower().step(0.7, FRAME)).toBe(0.7)
   })
 })

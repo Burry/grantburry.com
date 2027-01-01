@@ -2,11 +2,10 @@ import { useSyncExternalStore } from 'react'
 
 export interface Settings {
   motion: boolean
-  hdr: boolean
 }
 
 const KEY = 'settings'
-const DEFAULTS: Settings = { motion: true, hdr: true }
+const DEFAULTS: Settings = { motion: true }
 const listeners = new Set<() => void>()
 let current: Settings | undefined
 
@@ -17,7 +16,7 @@ function load(): Settings {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? '{}'
     ) as Partial<Settings>
-    return { ...initial, ...saved }
+    return { motion: saved.motion ?? initial.motion }
   } catch {
     return initial
   }

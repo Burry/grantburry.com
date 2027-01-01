@@ -7,7 +7,7 @@ import type { Plugin } from 'vite'
 
 import type { Page } from '../src/app.tsx'
 import { PGP_KEY } from '../src/content/pgp-key.ts'
-import { LINKS, SITE } from '../src/content/site.ts'
+import { AWARDS, JOB, LINKS, SCHOOL, SITE } from '../src/content/site.ts'
 
 type Render = (page: Page) => Promise<string>
 
@@ -30,19 +30,82 @@ function origin() {
 
 const escape = (text: string) => Bun.escapeHTML(text)
 
+/** The same facts for search engines, as schema.org describes them. */
+function graph(image: string) {
+  const id = (name: string) => ({ '@id': `${SITE.url}/#${name}` })
+  const profiles = ['linkedin', 'github', 'x']
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        ...id('website'),
+        url: `${SITE.url}/`,
+        name: SITE.name,
+        description: SITE.summary,
+        inLanguage: 'en-US',
+        publisher: id('person')
+      },
+      {
+        '@type': 'ProfilePage',
+        ...id('page'),
+        url: `${SITE.url}/`,
+        name: SITE.name,
+        description: SITE.summary,
+        inLanguage: 'en-US',
+        isPartOf: id('website'),
+        mainEntity: id('person'),
+        primaryImageOfPage: {
+          '@type': 'ImageObject',
+          url: image,
+          width: PICTURE.width,
+          height: PICTURE.height,
+          caption: PICTURE.alt
+        }
+      },
+      {
+        '@type': 'Person',
+        ...id('person'),
+        name: SITE.name,
+        givenName: 'Grant',
+        familyName: 'Burry',
+        url: `${SITE.url}/`,
+        description: SITE.description,
+        worksFor: { '@type': 'Organization', name: JOB.name, url: JOB.href },
+        alumniOf: {
+          '@type': 'CollegeOrUniversity',
+          name: SCHOOL.name,
+          url: SCHOOL.href
+        },
+        award: AWARDS.map(({ name, detail }) => `${name} ${detail}`),
+        knowsAbout: SITE.topics,
+        sameAs: LINKS.filter((link) => profiles.includes(link.id)).map(
+          (link) => link.href
+        )
+      }
+    ]
+  }
+}
+
 export function head(page: Page, picture: string, base = origin()): string {
   if (page !== 'home') {
     return `<title>${escape(`Not found · ${SITE.name}`)}</title>
     <meta name="robots" content="noindex" />`
   }
   const handle = LINKS.find((link) => link.id === 'x')?.handle ?? ''
+  const image = `${base}/${PICTURE.file}?v=${picture}`
   const properties = {
-    'og:type': 'website',
+    'og:type': 'profile',
+    'profile:first_name': 'Grant',
+    'profile:last_name': 'Burry',
+    'profile:username': handle.slice(1),
+    'og:site_name': SITE.name,
     'og:locale': 'en_US',
     'og:url': `${base}/`,
     'og:title': SITE.name,
     'og:description': SITE.summary,
-    'og:image': `${base}/${PICTURE.file}?v=${picture}`,
+    'og:image': image,
+    'og:image:secure_url': image,
     'og:image:type': 'image/jpeg',
     'og:image:width': PICTURE.width,
     'og:image:height': PICTURE.height,
@@ -50,9 +113,15 @@ export function head(page: Page, picture: string, base = origin()): string {
   }
   const names = {
     description: SITE.summary,
+    author: SITE.name,
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1',
     'twitter:card': 'summary_large_image',
     'twitter:site': handle,
-    'twitter:creator': handle
+    'twitter:creator': handle,
+    'twitter:title': SITE.name,
+    'twitter:description': SITE.summary,
+    'twitter:image': image,
+    'twitter:image:alt': PICTURE.alt
   }
   const tags = (key: string, all: Record<string, string | number>) =>
     Object.entries(all).map(
@@ -63,7 +132,9 @@ export function head(page: Page, picture: string, base = origin()): string {
     `<title>${escape(SITE.name)}</title>`,
     `<link rel="canonical" href="${SITE.url}/" />`,
     ...tags('name', names),
-    ...tags('property', properties)
+    ...tags('property', properties),
+    // Nothing in a script may look like the end of it.
+    `<script type="application/ld+json">${JSON.stringify(graph(image)).replaceAll('<', '\\u003c')}</script>`
   ].join('\n    ')
 }
 
@@ -98,7 +169,7 @@ export function fillPage(
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${SITE.url}/</loc></url>
+  <url><loc>${SITE.url}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>
 </urlset>
 `
 

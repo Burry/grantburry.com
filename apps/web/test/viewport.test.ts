@@ -59,15 +59,16 @@ describe('tracking', () => {
   })
 
   test('says how far to reach, and cleans up', () => {
-    const stop = trackReach(phone(size(382, 618)))
+    const corridor = phone(size(382, 618))
+    const stop = trackReach(corridor)
     expect(root.dataset).toHaveProperty('reach')
     expect(root.dataset).toHaveProperty('rail')
-    expect(root.style.getPropertyValue('--reach-x')).toBe('84px')
-    expect(root.style.getPropertyValue('--reach-y')).toBe('60px')
+    expect(corridor.style.getPropertyValue('--reach-x')).toBe('84px')
+    expect(corridor.style.getPropertyValue('--reach-y')).toBe('60px')
     stop?.()
     expect(root.dataset).not.toHaveProperty('reach')
     expect(root.dataset).not.toHaveProperty('rail')
-    expect(root.style.getPropertyValue('--reach-x')).toBe('')
+    expect(corridor.style.getPropertyValue('--reach-x')).toBe('')
   })
 
   test('leaves every other browser alone', () => {

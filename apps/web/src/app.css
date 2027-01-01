@@ -1,12 +1,12 @@
 @import '@workspace/ui/globals.css';
 
-/* The wordmark on one line. `STACKED` in letters.ts is the opposite. */
 /* Where the terminal takes the whole screen. `FULL` in dock.tsx is the same. */
 @custom-variant full {
   @media (pointer: coarse) or (width < 48rem) or (height < 30rem) {
     @slot;
   }
 }
+/* The wordmark on one line. `STACKED` in letters.ts is the opposite. */
 @custom-variant line (@media (min-width: 48rem) or (orientation: landscape));
 
 /* Copy and controls stay this far from the edges, and clear of a notch. */
@@ -15,9 +15,19 @@
   --gutter-left: max(var(--gutter), env(safe-area-inset-left));
   --gutter-right: max(var(--gutter), env(safe-area-inset-right));
 
+  /* The space above each section. A link to one skips it. */
+  --between: 7rem;
+
   @media (min-width: 48rem) {
     --gutter: 2.5rem;
+    --between: 15rem;
   }
+}
+
+/* The scene only lines up with the page at its natural size. */
+html,
+body {
+  touch-action: pan-x pan-y;
 }
 
 /* The intro opens on the gb logo: everything but g and b is hidden, and the b
@@ -281,7 +291,7 @@
 }
 
 /* With controls down the side there are none at the top. The page is wider than
- * the screen now, so it must not move sideways unless someone zooms in. */
+ * the screen now, so it must not move sideways. */
 [data-rail] {
   overflow-x: hidden;
 
@@ -289,9 +299,9 @@
     content: none;
   }
 
-  &:not([data-zoomed]),
-  &:not([data-zoomed]) body {
-    touch-action: pan-y pinch-zoom;
+  &,
+  body {
+    touch-action: pan-y;
   }
 }
 
@@ -322,6 +332,11 @@
   @variant full {
     right: max(0.75rem, env(safe-area-inset-right));
     bottom: max(0.75rem, env(safe-area-inset-bottom));
+
+    /* Room for the section on the left, and the controls on the right. */
+    @media (width < 48rem) {
+      left: max(0.75rem, env(safe-area-inset-left));
+    }
 
     [data-terminal='on'] & {
       inset: 0;
@@ -379,6 +394,29 @@
 
   @variant full {
     padding-left: 1rem;
+  }
+}
+
+.dock-sections {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  height: 3.5rem;
+  padding-inline: 1rem;
+  font-size: 0.875rem;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  @variant md {
+    display: none;
+  }
+
+  [data-terminal='on'] & {
+    display: none;
   }
 }
 
@@ -527,5 +565,85 @@
 }
 
 [data-motion='off'] .unfold {
+  transition: none;
+}
+
+/*
+ * The lines from one tool to those it drives: a trunk, a bus, and a drop into
+ * every column. A light takes one route after the other. All of its stretches
+ * share a clock, and each starts when the light gets there.
+ */
+.wires {
+  --half: 1.25rem;
+
+  position: relative;
+  height: calc(2 * var(--half));
+
+  @variant md {
+    --half: 1.75rem;
+  }
+}
+
+.wire {
+  position: absolute;
+  background: #6b6b6b;
+}
+
+.light {
+  position: absolute;
+  overflow: clip;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--way), transparent, #fff);
+    translate: var(--from);
+    animation: travel 12s var(--start) linear infinite;
+  }
+
+  &[data-way='down'] {
+    --way: 180deg;
+    --from: 0 -100%;
+    --to: 0 100%;
+  }
+
+  &[data-way='left'] {
+    --way: 270deg;
+    --from: 100% 0;
+    --to: -100% 0;
+  }
+
+  &[data-way='right'] {
+    --way: 90deg;
+    --from: -100% 0;
+    --to: 100% 0;
+  }
+
+  [data-motion='off'] & {
+    display: none;
+  }
+}
+
+@keyframes travel {
+  4.5%,
+  to {
+    translate: var(--to);
+  }
+}
+
+/* The list of sections that opens from the box in the corner. */
+.sections {
+  transition:
+    opacity 0.15s ease-out,
+    translate 0.15s ease-out;
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+[data-motion='off'] .sections {
   transition: none;
 }

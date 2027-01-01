@@ -4,8 +4,9 @@ import { frame, init, type Surface, surface } from 'vgpu'
 import { getSettings, onSettings } from '@/lib/settings'
 import { on } from '@/lib/signals'
 import { expand } from '@/wordmark/expand'
+import { createFollower } from '@/wordmark/follow'
 import { LOGO_WIDTH, STACKED } from '@/wordmark/letters'
-import { placeWordmark } from '@/wordmark/place'
+import { foldedAt, placeWordmark } from '@/wordmark/place'
 
 import { packBars, type Placement } from './bars'
 import { createScene } from './scene'
@@ -111,7 +112,7 @@ export async function mountScene(
   }
 
   function open() {
-    const hdr = getSettings().hdr && bright.matches
+    const hdr = bright.matches
     peak = hdr ? HDR_PEAK : 1
     grid?.dispose()
     wordmark?.dispose()
@@ -164,6 +165,7 @@ export async function mountScene(
   let shifted = ''
   let introTime = settled || !getSettings().motion ? Infinity : 0
   let energy = 0
+  const fold = createFollower()
   const pointer = { x: width / 2, y: height / 2, pull: 0, seen: false }
   const eye = { x: width / 2, y: height / 2 }
   const pulse = { age: 99, color: [1, 1, 1] as [number, number, number] }
@@ -180,7 +182,9 @@ export async function mountScene(
   }
 
   /** Where the letters are in the viewport, and how much is spelled out. */
-  function letters(): { place: Placement; progress: number } | undefined {
+  function letters(
+    dt: number
+  ): { place: Placement; progress: number } | undefined {
     const logo = document.querySelector('[data-logo]')?.getBoundingClientRect()
     if (logo) {
       const scale = logo.width / LOGO_WIDTH
@@ -190,17 +194,23 @@ export async function mountScene(
       .querySelector('[data-wordmark]')
       ?.getBoundingClientRect()
     if (!box) return
+    const scroll = Math.max(0, scrollY)
+    const target = foldedAt(scroll, height)
+    const folded = getSettings().motion
+      ? fold.step(target, dt)
+      : fold.jump(target)
     const place = placeWordmark({
       home: { x: box.x, y: box.y + scrollY, width: box.width },
       dock: docks.matches
         ? document.querySelector('[data-dock]')?.getBoundingClientRect()
         : undefined,
       stacked: stacked.matches,
-      scroll: Math.max(0, scrollY),
-      viewportHeight: height,
+      scroll,
+      folded,
       grown: clamp((introTime - POWER_ON) / GROW)
     })
-    root.dataset.docked = place.folded >= 1 ? 'yes' : 'no'
+    const docked = folded >= 1 ? 'yes' : 'no'
+    if (root.dataset.docked !== docked) root.dataset.docked = docked
     return { place, progress: place.progress }
   }
 
@@ -257,7 +267,7 @@ export async function mountScene(
     const top = docks.matches
       ? 0
       : canvases.wordmark.getBoundingClientRect().top
-    const spelled = letters()
+    const spelled = letters(dt)
     const gone = top + strip.height < 0
     const flat = 1 - clamp(introTime / POWER_ON)
     const state = JSON.stringify(
@@ -284,7 +294,7 @@ export async function mountScene(
       const crop = { x: 0, y: top, width, ...strip }
       scene.wordmark(encoder, targets.wordmark, view, crop, bars)
     })
-    root.dataset.gpu = 'on'
+    if (root.dataset.gpu !== 'on') root.dataset.gpu = 'on'
     if (motion) invalidate()
   }
 

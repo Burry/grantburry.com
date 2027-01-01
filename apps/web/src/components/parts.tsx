@@ -20,7 +20,11 @@ interface SectionProps {
 
 export function Section({ id, title, children }: SectionProps) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="pt-40 md:pt-64">
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="-scroll-mt-(--between) pt-(--between)"
+    >
       <h2
         id={`${id}-title`}
         className="display display-outline pointer-events-none relative z-10 -mb-[0.16em] -ml-[0.04em] text-[clamp(4rem,2.2rem+9vw,10rem)] select-none"

@@ -1,4 +1,5 @@
-import swatch from '@workspace/ui/assets/hdr-white.png'
+import red from '@workspace/ui/assets/hdr-red.png'
+import white from '@workspace/ui/assets/hdr-white.png'
 import { type ReactNode, useId } from 'react'
 
 /** Text that is brighter than white, on displays that can show it. */
@@ -9,6 +10,8 @@ export function Ink({ children }: { children: ReactNode }) {
 interface LitProps {
   width: number
   height: number
+  /** For shapes in the accent colour. */
+  red?: boolean
   children: ReactNode
 }
 
@@ -16,7 +19,7 @@ interface LitProps {
  * The same for the shapes of an SVG. They are drawn once in the current colour,
  * and once as a mask over a bright swatch, which takes over where it can.
  */
-export function Lit({ width, height, children }: LitProps) {
+export function Lit({ width, height, red: accent, children }: LitProps) {
   const id = useId()
   return (
     <>
@@ -27,7 +30,7 @@ export function Lit({ width, height, children }: LitProps) {
         <use href={`#${id}shape`} />
       </mask>
       <image
-        href={swatch}
+        href={accent ? red : white}
         x={width * -0.05}
         y={height * -0.05}
         width={width * 1.1}

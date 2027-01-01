@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <!--meta-->
     <meta name="theme-color" content="#000000" />
@@ -23,7 +23,6 @@
         var still = matchMedia('(prefers-reduced-motion: reduce)').matches
         var motion = 'motion' in saved ? saved.motion : !still
         root.dataset.motion = motion ? 'on' : 'off'
-        root.dataset.hdr = saved.hdr === false ? 'off' : 'on'
         if (motion && !location.hash) root.dataset.intro = 'pending'
       })(document.documentElement)
     </script>

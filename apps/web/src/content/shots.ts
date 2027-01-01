@@ -33,8 +33,8 @@ export interface Shot extends Source {
 export const SHOTS = {
   evolve: {
     src: evolveWide,
-    width: 1760,
-    height: 934,
+    width: 1920,
+    height: 1020,
     clip: evolveWideClip,
     narrow: {
       src: evolveNarrow,

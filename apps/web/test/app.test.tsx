@@ -11,7 +11,9 @@ import userEvent from '@testing-library/user-event'
 import { createAgent } from '@ui-sdk/react/agent'
 
 import { App } from '@/app'
+import { Numbers } from '@/components/numbers'
 import { PGP_KEY } from '@/content/pgp-key'
+import { SECTIONS } from '@/content/site'
 import { setSetting } from '@/lib/settings'
 
 const agent = createAgent()
@@ -26,8 +28,8 @@ test('an agent can find and use every control', async () => {
   expect(labels.toSorted()).toEqual([
     'B.S.',
     'Copy key',
-    'HDR',
     'Motion',
+    'Section: Home',
     'Terminal'
   ])
 
@@ -40,6 +42,28 @@ test('an agent can find and use every control', async () => {
     'false'
   )
   expect(document.documentElement.dataset.motion).toBe('off')
+})
+
+test('the section menu leads to every section', async () => {
+  const user = userEvent.setup()
+  render(<App page="home" />)
+  await user.click(screen.getByRole('button', { name: 'Section: Home' }))
+  const items = await screen.findAllByRole('menuitem')
+  expect(items.map((item) => item.getAttribute('href'))).toEqual([
+    '#top',
+    ...SECTIONS.map(({ id }) => `#${id}`)
+  ])
+  expect(items[0]).toHaveAttribute('aria-current', 'location')
+})
+
+test('numbers keep their text while they roll', async () => {
+  setSetting('motion', true)
+  const { container } = render(<Numbers>{'About $8.5M in 2024'}</Numbers>)
+  expect(await screen.findByText('$8.5M')).toHaveClass('sr-only')
+  expect(container.querySelectorAll('number-flow-react')).toHaveLength(2)
+  act(() => setSetting('motion', false))
+  expect(container.querySelector('number-flow-react')).toBeNull()
+  expect(container).toHaveTextContent('About $8.5M in 2024')
 })
 
 test('the terminal starts closed, whatever was saved before', () => {

@@ -1,7 +1,8 @@
 import {
+  CaretDownIcon,
+  CaretUpIcon,
   PauseIcon,
   PlayIcon,
-  SunIcon,
   TerminalWindowIcon,
   XIcon
 } from '@phosphor-icons/react'
@@ -10,6 +11,7 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger
 } from '@ui-sdk/react/collapsible'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu'
 import { Toggle } from '@ui-sdk/react/toggle'
 import type { WTerm } from '@wterm/dom'
 import {
@@ -23,17 +25,14 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 
+import { SECTIONS } from '@/content/site'
 import { useMedia } from '@/lib/media'
+import { useSection } from '@/lib/section'
 import { getSettings, setSetting, useSettings } from '@/lib/settings'
 import { emit } from '@/lib/signals'
 import { avoidKeyboard } from '@/lib/viewport'
 
-const PAGES = [
-  ['#work', 'Work'],
-  ['#stack', 'Stack'],
-  ['#projects', 'Projects'],
-  ['#links', 'Links']
-] as const
+const IDS = SECTIONS.map(({ id }) => id)
 
 /** Where the terminal takes the whole screen. The `full` variant in CSS is the same. */
 const FULL = '(pointer: coarse) or (width < 48rem) or (height < 30rem)'
@@ -94,9 +93,47 @@ const button =
   'text-muted-foreground flex h-14 min-w-14 shrink-0 items-center justify-center gap-3 hover:bg-white hover:text-black [&_svg]:size-5'
 const toggle = `${button} border-l data-pressed:text-white data-pressed:hover:text-black`
 
-/** The box in the corner: navigation, display settings, and the terminal. */
+/** The same navigation for phones, where only the current section fits. */
+function Sections({ home, current }: { home: string; current?: string }) {
+  const [open, setOpen] = useState(false)
+  const places = [{ id: 'top', name: 'Home' }, ...SECTIONS]
+  const here = home ? undefined : (current ?? 'top')
+  const name = places.find(({ id }) => id === here)?.name ?? 'Menu'
+  return (
+    <Menu open={open} onOpenChange={setOpen} modal={false}>
+      <MenuTrigger className="dock-sections text-foreground data-open:bg-white data-open:text-black">
+        <span>
+          <span className="sr-only">Section: </span>
+          {name}
+        </span>
+        {open ? <CaretDownIcon /> : <CaretUpIcon />}
+      </MenuTrigger>
+      <MenuContent
+        side="top"
+        align="start"
+        sideOffset={8}
+        collisionPadding={12}
+        className="sections frosted z-50 w-(--anchor-width) border"
+      >
+        {places.map(({ id, name }) => (
+          <MenuItem
+            key={id}
+            aria-current={id === here ? 'location' : undefined}
+            className="text-muted-foreground aria-[current]:text-foreground aria-[current]:before:bg-primary flex h-12 items-center gap-3 border-b px-4 text-sm outline-none before:size-2 last:border-b-0 data-highlighted:bg-white data-highlighted:text-black"
+            render={<a href={id === 'top' && home ? home : `${home}#${id}`} />}
+          >
+            {name}
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </Menu>
+  )
+}
+
+/** The box in the corner: navigation, settings, and the terminal. */
 export function Dock({ home = '' }: { home?: string }) {
-  const { motion, hdr } = useSettings()
+  const { motion } = useSettings()
+  const section = useSection(IDS)
   const full = useMedia(FULL)
   const [open, setOpen] = useState(false)
   const [asked, setAsked] = useState(false)
@@ -186,6 +223,7 @@ export function Dock({ home = '' }: { home?: string }) {
           <p className="dock-title text-muted-foreground min-w-0 grow items-center truncate text-sm">
             guest@burry {folder}
           </p>
+          <Sections home={home} current={section} />
           <CollapsibleTrigger
             ref={trigger}
             aria-label="Terminal"
@@ -200,27 +238,19 @@ export function Dock({ home = '' }: { home?: string }) {
           </CollapsibleTrigger>
           <nav aria-label="Main" className="dock-pages">
             <ul className="flex h-14">
-              {PAGES.map(([href, label]) => (
-                <li key={href} className="border-l">
+              {SECTIONS.map(({ id, name }) => (
+                <li key={id} className="border-l">
                   <a
-                    href={home + href}
-                    className="text-muted-foreground grid h-full place-items-center px-5 text-sm hover:bg-white hover:text-black"
+                    href={`${home}#${id}`}
+                    aria-current={id === section ? 'location' : undefined}
+                    className="text-muted-foreground aria-[current]:text-foreground grid h-full place-items-center px-5 text-sm hover:bg-white hover:text-black"
                   >
-                    {label}
+                    {name}
                   </a>
                 </li>
               ))}
             </ul>
           </nav>
-          <Toggle
-            aria-label="HDR"
-            title="HDR"
-            pressed={hdr}
-            onPressedChange={(value) => setSetting('hdr', value)}
-            className={`${toggle} hidden [@media(dynamic-range:high)]:flex`}
-          >
-            <SunIcon weight={hdr ? 'fill' : 'regular'} />
-          </Toggle>
           <Toggle
             aria-label="Motion"
             title="Motion"

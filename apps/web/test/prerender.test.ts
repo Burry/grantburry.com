@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { PGP_FINGERPRINT, PGP_KEY } from '@/content/pgp-key'
 import {
   ARTICLE,
+  AWARDS,
   JOB,
   LINKS,
   PREVIOUS_JOBS,
@@ -58,14 +59,22 @@ test('the home page is complete without JavaScript', async () => {
 
 test('every tool in the stack has a mark, a link and a full row', async () => {
   const page = open(await render('home'))
-  for (const { name, tools } of STACK) {
+  for (const shelfOrGraph of STACK) {
+    const { name } = shelfOrGraph
+    const graph = 'hub' in shelfOrGraph
+    const tools = graph ? shelfOrGraph.agents : shelfOrGraph.tools
     const shelf = page.querySelector(`#stack ul[aria-label="${name}"]`)
     const links = Array.from(shelf?.querySelectorAll('a') ?? [])
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       tools.map((tool) => tool.href)
     )
     expect(links.every((link) => link.querySelector('svg path'))).toBe(true)
-    expect(links.length % 6, name).toBe(0)
+    // Rows have one, two or three columns, and the last odd one takes two.
+    if (!graph) expect(links.length % 3, name).toBe(0)
+    else
+      expect(
+        page.querySelector(`#stack a[href="${shelfOrGraph.hub.href}"]`)
+      ).not.toBeNull()
   }
 })
 
@@ -102,7 +111,12 @@ test('a link to the site unfolds into its picture', async () => {
   expect(meta('og:url')).toBe(`${origin}/`)
   expect(meta('og:image')).toBe(`${origin}/open-graph.jpg?v=v1`)
   expect(meta('og:image:alt')).toContain(SITE.description)
+  expect(meta('og:type')).toBe('profile')
+  expect(meta('og:site_name')).toBe(SITE.name)
   expect(meta('twitter:card')).toBe('summary_large_image')
+  expect(meta('twitter:image')).toBe(meta('og:image'))
+  expect(meta('twitter:image:alt')).toBe(meta('og:image:alt'))
+  expect(meta('robots')).not.toContain('noindex')
   expect(page.querySelector('link[rel=canonical]')?.getAttribute('href')).toBe(
     `${SITE.url}/`
   )
@@ -113,6 +127,36 @@ test('a link to the site unfolds into its picture', async () => {
     meta('og:image:width') ?? '',
     meta('og:image:height') ?? ''
   ])
+})
+
+test('search engines can tell who this is', () => {
+  const page = open(fillPage(template, 'home', head('home', 'v1'), ''))
+  const script = page.querySelector('script[type="application/ld+json"]')
+  const data = JSON.parse(script?.textContent ?? '') as {
+    '@graph': Record<string, unknown>[]
+  }
+  const person = data['@graph'].find((item) => item['@type'] === 'Person')
+  expect(person).toMatchObject({
+    name: SITE.name,
+    worksFor: { name: JOB.name },
+    alumniOf: { name: SCHOOL.name }
+  })
+  expect(person?.award).toHaveLength(AWARDS.length)
+  expect(person?.sameAs).toContain('https://github.com/Burry')
+  // Neither is on the page either.
+  expect(Object.keys(person ?? {})).not.toContain('address')
+  expect(Object.keys(person ?? {})).not.toContain('jobTitle')
+})
+
+test('every award has a trophy with a description', async () => {
+  const page = open(await render('home'))
+  const awards = Array.from(page.querySelectorAll('#awards li'))
+  expect(awards.map((award) => award.querySelector('h3')?.textContent)).toEqual(
+    AWARDS.map(({ name, detail }) => `${name} ${detail}`)
+  )
+  for (const award of awards) {
+    expect(award.querySelector('svg')?.getAttribute('aria-label')).toBeTruthy()
+  }
 })
 
 test('the 404 page stays out of search results', async () => {

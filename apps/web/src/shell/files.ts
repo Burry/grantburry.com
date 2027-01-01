@@ -1,6 +1,7 @@
 import { PGP_KEY } from '@/content/pgp-key'
 import {
   ARTICLE,
+  AWARDS,
   INTRO,
   JOB,
   LINKS,
@@ -63,15 +64,23 @@ export function files(columns: number): Record<string, string> {
     return [fileOf('work', job.name), text]
   })
 
-  const shelves = STACK.map(({ name, tools }): [string, string] => [
-    fileOf('stack', name),
-    page(
-      name,
-      ...tools.flatMap((tool) => [
-        `## ${tool.name}`,
-        `${tool.detail}\n${tool.href}`
-      ])
-    )
+  const shelves = STACK.map((shelf): [string, string] => [
+    fileOf('stack', shelf.name),
+    'hub' in shelf
+      ? page(
+          shelf.name,
+          shelf.detail,
+          [shelf.hub, ...shelf.agents]
+            .map(({ name, href }) => `- ${name} ${href}`)
+            .join('\n')
+        )
+      : page(
+          shelf.name,
+          ...shelf.tools.flatMap((tool) => [
+            `## ${tool.name}`,
+            `${tool.detail}\n${tool.href}`
+          ])
+        )
   ])
 
   const projects = PROJECTS.map(({ name, detail, href }): [string, string] => [
@@ -86,6 +95,10 @@ export function files(columns: number): Record<string, string> {
       SCHOOL.when,
       SCHOOL.detail.join(''),
       SCHOOL.href
+    ),
+    'awards.md': page(
+      'Awards',
+      AWARDS.map(({ name, detail }) => `- ${name} ${detail}`).join('\n')
     ),
     'links.txt': LINKS.map(
       ({ id, handle }) => `${pad(id, 10)}${handle}\n`

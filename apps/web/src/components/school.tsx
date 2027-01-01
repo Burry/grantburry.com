@@ -8,6 +8,7 @@ import { SHOTS } from '@/content/shots'
 import { SCHOOL } from '@/content/site'
 
 import { CompanyLogo } from './company-logo'
+import { Numbers } from './numbers'
 import { External, INLINE_LINK, QUIET } from './parts'
 import { Shot } from './shot'
 
@@ -27,7 +28,9 @@ export function School() {
           />
         </External>
         <div className="max-w-[62ch] leading-relaxed text-pretty">
-          <p className={`${QUIET} mb-2 text-sm`}>{SCHOOL.when}</p>
+          <p className={`${QUIET} mb-2 text-sm`}>
+            <Numbers>{SCHOOL.when}</Numbers>
+          </p>
           <p>
             {before}
             <CollapsibleTrigger

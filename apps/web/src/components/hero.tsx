@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
+import { ArrowUpRightIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react'
 
 import { INTRO, LINKS, RESUME, SITE } from '@/content/site'
 import { Wordmark } from '@/wordmark/wordmark'
@@ -25,7 +25,7 @@ export function Hero() {
           <Slabs className="grid gap-x-6 gap-y-12 sm:grid-cols-2 xl:w-[37rem]">
             <Slab href={LINKS[0].href} className="hdr-red bg-primary">
               Prompt me
-              <TerminalWindowIcon aria-hidden="true" className="size-7" />
+              <EnvelopeSimpleIcon aria-hidden="true" className="size-7" />
             </Slab>
             <Slab href={RESUME} className="hdr-white bg-white">
               Read my résumé

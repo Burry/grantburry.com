@@ -10,6 +10,7 @@
     "open-graph": "bun --bun scripts/open-graph.ts"
   },
   "dependencies": {
+    "@number-flow/react": "^0.6.2",
     "@phosphor-icons/react": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",

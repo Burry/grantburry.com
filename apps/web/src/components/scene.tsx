@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { getSettings } from '@/lib/settings'
 import { on } from '@/lib/signals'
-import { trackReach } from '@/lib/viewport'
+import { holdZoom, trackReach } from '@/lib/viewport'
 import type { Canvases } from '@/scene/mount'
 import { playFallback } from '@/wordmark/fallback'
 
@@ -19,6 +19,8 @@ export function Scene() {
     () => (corridor.current ? trackReach(corridor.current) : undefined),
     []
   )
+
+  useEffect(holdZoom, [])
 
   useEffect(() => {
     const root = document.documentElement

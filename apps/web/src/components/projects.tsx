@@ -2,6 +2,7 @@ import { SHOTS } from '@/content/shots'
 import { type Project, PROJECTS, SITE } from '@/content/site'
 
 import { Ink } from './lit'
+import { Numbers } from './numbers'
 import { Arrow, External, INLINE_LINK, PANEL, QUIET, Section } from './parts'
 import { Shot } from './shot'
 
@@ -24,7 +25,7 @@ function Entry({ project }: { project: Project }) {
         <span
           className={`${href ? QUIET : 'text-muted-foreground'} max-w-[54ch] text-sm leading-relaxed text-pretty`}
         >
-          {detail}
+          <Numbers>{detail}</Numbers>
         </span>
       </span>
       {shot && <Shot shot={SHOTS[shot]} />}
@@ -48,7 +49,7 @@ export function Projects() {
         {[...pictured, ...rest].map((project) => (
           <li
             key={project.name}
-            className={`bg-black ${project.shot ? 'col-span-full' : ''}`}
+            className={`bg-black ${project.shot ? 'col-span-full' : 'md:last:col-span-2'}`}
           >
             <Entry project={project} />
           </li>

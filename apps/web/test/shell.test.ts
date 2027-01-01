@@ -25,7 +25,7 @@ async function start(width: number) {
   calls = []
   screen = ''
   columns = width
-  const settings = { motion: true, hdr: true }
+  const settings = { motion: true }
   const note =
     (name: string) =>
     (...details: unknown[]) => {
@@ -134,11 +134,11 @@ describe('the commands of this site', () => {
       'work',
       'stack',
       'projects',
+      'awards',
       'links',
       'open',
       'copy',
       'motion',
-      'hdr',
       'replay',
       'neofetch',
       'clear',
@@ -223,8 +223,7 @@ describe('the commands of this site', () => {
     await run('echo résumé | copy')
     expect(calls).toContain('copy résumé\n')
     expect(await run('motion')).toBe('motion off')
-    expect(await run('hdr on')).toBe('hdr on')
-    expect(await run('hdr maybe')).toBe('hdr: it can only be on or off.')
+    expect(await run('motion maybe')).toBe('motion: it can only be on or off.')
     await run('replay')
     expect(calls).toContain('replay')
   })

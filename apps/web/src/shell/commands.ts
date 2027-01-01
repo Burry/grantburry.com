@@ -3,12 +3,14 @@ import { defineCommand } from 'just-bash'
 import { PGP_KEY } from '@/content/pgp-key'
 import {
   ARTICLE,
+  AWARDS,
   DESCRIPTORS,
   JOB,
   LINKS,
   PREVIOUS_JOBS,
   PROJECTS,
-  RECOVERY
+  RECOVERY,
+  SECTIONS
 } from '@/content/site'
 import { STACK } from '@/content/stack'
 import { LETTERS } from '@/wordmark/letters'
@@ -26,7 +28,7 @@ export interface Host {
   go: (section: string) => void
   copy: (text: string) => Promise<boolean>
   /** Switches a setting, or turns it over, and returns what it is now. */
-  setting: (name: 'motion' | 'hdr', value?: boolean) => boolean
+  setting: (name: 'motion', value?: boolean) => boolean
   replay: () => void
   clear: () => void
 }
@@ -142,14 +144,17 @@ function work([name]: readonly string[], { ink, width }: Context): Output {
 
 function stack([name]: readonly string[], { ink, width }: Context): Output {
   if (!name) {
-    const rows = STACK.map((shelf): Row => [
-      ink.run(`stack ${slug(shelf.name)}`, shelf.name),
-      shelf.tools.map(
-        (tool, index) =>
-          tool.name.replaceAll(' ', '\u00A0') +
-          (index < shelf.tools.length - 1 ? ',' : '')
-      )
-    ])
+    const rows = STACK.map((shelf): Row => {
+      const tools = 'hub' in shelf ? [shelf.hub, ...shelf.agents] : shelf.tools
+      return [
+        ink.run(`stack ${slug(shelf.name)}`, shelf.name),
+        tools.map(
+          (tool, index) =>
+            tool.name.replaceAll(' ', '\u00A0') +
+            (index < tools.length - 1 ? ',' : '')
+        )
+      ]
+    })
     return table(rows, width)
   }
   const shelf = find(STACK, name)
@@ -159,6 +164,17 @@ function stack([name]: readonly string[], { ink, width }: Context): Output {
       name,
       STACK.map((item) => slug(item.name))
     )
+  if ('hub' in shelf) {
+    return [
+      ...wrap(shelf.detail.split(' '), width),
+      '',
+      ink.link(shelf.hub.href, shelf.hub.name),
+      ...shelf.agents.map(
+        ({ name, href }, index) =>
+          `${index < shelf.agents.length - 1 ? '├' : '└'}── ${ink.link(href, name)}`
+      )
+    ]
+  }
   return table(
     shelf.tools.map((tool) => [ink.link(tool.href, tool.name), tool.detail]),
     width
@@ -174,10 +190,8 @@ function projects(_args: readonly string[], { ink, width }: Context): Output {
   )
 }
 
-const SECTIONS = ['work', 'stack', 'projects', 'links'] as const
-
 const open: Command['run'] = ([name], { host }) => {
-  const names = [...LINKS.map(({ id }) => id), ...SECTIONS]
+  const names = [...LINKS.map(({ id }) => id), ...SECTIONS.map(({ id }) => id)]
   if (!name) return new Failure(`open: say what to open: ${names.join(', ')}.`)
   const key = name.toLowerCase()
   const link = LINKS.find(({ id }) => id === key)
@@ -185,9 +199,9 @@ const open: Command['run'] = ([name], { host }) => {
     host.open(link.href)
     return [`Opening ${link.name}.`]
   }
-  const section = SECTIONS.find((id) => id === key)
+  const section = SECTIONS.find(({ id }) => id === key)
   if (!section) return nothing('open', name, names)
-  host.go(section)
+  host.go(section.id)
   return []
 }
 
@@ -208,15 +222,13 @@ const copy: Command['run'] = async ([name], { host, stdin }) => {
     : new Failure('copy: the browser refused clipboard access.')
 }
 
-const setting =
-  (name: 'motion' | 'hdr'): Command['run'] =>
-  ([value], { host }) => {
-    if (value && value !== 'on' && value !== 'off') {
-      return new Failure(`${name}: it can only be on or off.`)
-    }
-    const on = host.setting(name, value ? value === 'on' : undefined)
-    return [`${name} ${on ? 'on' : 'off'}`]
+const motion: Command['run'] = ([value], { host }) => {
+  if (value && value !== 'on' && value !== 'off') {
+    return new Failure('motion: it can only be on or off.')
   }
+  const on = host.setting('motion', value ? value === 'on' : undefined)
+  return [`motion ${on ? 'on' : 'off'}`]
+}
 
 /** The gb logo. A cell is two blocks high, so each half is one of 10 by 10. */
 function logo() {
@@ -260,6 +272,14 @@ const LISTED = {
   },
   stack: { usage: '[shelf]', help: 'What I build with', run: stack },
   projects: { help: 'Side quests', run: projects },
+  awards: {
+    help: 'What is on the mantelpiece',
+    run: (_args, { ink, width }) =>
+      table(
+        AWARDS.map(({ name, detail }) => [ink.bright(name), detail]),
+        width
+      )
+  },
   links: {
     help: 'How to reach me',
     run: (_args, { ink, width }) =>
@@ -284,9 +304,8 @@ const LISTED = {
   motion: {
     usage: '[on|off]',
     help: 'Turns animations on or off',
-    run: setting('motion')
+    run: motion
   },
-  hdr: { usage: '[on|off]', help: 'Turns HDR on or off', run: setting('hdr') },
   replay: {
     help: 'Plays the intro again',
     run: (_args, { host }) => {

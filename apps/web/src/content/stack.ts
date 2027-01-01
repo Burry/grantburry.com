@@ -1,8 +1,11 @@
 import type { ToolName } from './stack-marks'
 
-export interface Tool {
+export interface Link {
   name: ToolName
   href: string
+}
+
+export interface Tool extends Link {
   detail: string
 }
 
@@ -11,8 +14,17 @@ export interface Shelf {
   tools: readonly Tool[]
 }
 
-// Six tools on a shelf fill every row, whether it has one, two or three columns.
-export const STACK: readonly Shelf[] = [
+/** One window, and the coding agents it drives. */
+export interface Graph {
+  name: string
+  detail: string
+  hub: Link
+  agents: readonly Link[]
+}
+
+// Multiples of three fill every row of three. In rows of two, the last of an
+// odd number takes both columns.
+export const STACK: readonly (Shelf | Graph)[] = [
   {
     name: 'Foundation',
     tools: [
@@ -129,10 +141,28 @@ export const STACK: readonly Shelf[] = [
           'Pallet ran on Aurora, AppSync, and Amplify, and it’s still home for most companies.'
       },
       {
+        name: 'Infisical',
+        href: 'https://infisical.com',
+        detail:
+          'Keeps the secrets of every app and environment out of my repositories and my prompts.'
+      },
+      {
+        name: 'PostHog',
+        href: 'https://posthog.com',
+        detail:
+          'Product analytics, session replay, feature flags, experiments, and surveys in one place.'
+      },
+      {
         name: 'OpenTelemetry',
         href: 'https://opentelemetry.io',
         detail:
-          'Traces from the browser to the model call, so I can see what an agent did and why.'
+          'Traces from the browser to the model call, with Sentry to tell me what broke and why.'
+      },
+      {
+        name: 'Tailscale',
+        href: 'https://tailscale.com',
+        detail:
+          'A private network for my personal services, which the rest of the internet can’t see.'
       }
     ]
   },
@@ -158,51 +188,10 @@ export const STACK: readonly Shelf[] = [
           'Agents as folders of TypeScript and Markdown that survive a crash or a deploy.'
       },
       {
-        name: 'Mastra',
-        href: 'https://mastra.ai',
-        detail:
-          'For agents that need memory, workflows, and evals more than they need another prompt.'
-      },
-      {
-        name: 'Claude Managed Agents',
-        href: 'https://platform.claude.com/docs/en/managed-agents/overview',
-        detail:
-          'Runs the internal agents I built at Evolve, with custom tools, skills, and memory.'
-      },
-      {
         name: 'OpenRouter',
         href: 'https://openrouter.ai',
         detail:
           'One API key for every model, which makes them easy to compare and easy to replace.'
-      }
-    ]
-  },
-  {
-    name: 'Workbench',
-    tools: [
-      {
-        name: 'Claude Code',
-        href: 'https://claude.com/product/claude-code',
-        detail:
-          'Writes most of my code, from one-line fixes to the whole of this site.'
-      },
-      {
-        name: 'Codex',
-        href: 'https://openai.com/codex/',
-        detail:
-          'A second opinion for reviews, and for problems that deserve two different answers.'
-      },
-      {
-        name: 'T3 Code',
-        href: 'https://t3.codes',
-        detail:
-          'One window for all of my coding agents, so I can supervise several at once.'
-      },
-      {
-        name: 'Grok Build',
-        href: 'https://grok.com/product/build',
-        detail:
-          'Another agent in the terminal, for when I want a fast draft or a fresh pair of eyes.'
       },
       {
         name: 'Grok Bot',
@@ -211,10 +200,64 @@ export const STACK: readonly Shelf[] = [
           'Always on, with a computer of its own, for the errands that don’t need me watching.'
       },
       {
-        name: 'MCP',
-        href: 'https://modelcontextprotocol.io',
+        name: 'Obsidian',
+        href: 'https://obsidian.md',
         detail:
-          'Connects the agents to everything outside the repo, for better or worse.'
+          'My notes, and the context my agents start from, in one folder of plain Markdown.'
+      }
+    ]
+  },
+  {
+    name: 'Harnesses',
+    detail:
+      'I build through T3 Code, which lets me switch between the right harnesses and models for the job. I use GPT to glaze my self-esteem, Claude for moral lectures, Grok to ignore Claude’s lectures, and Gemini to simulate empathy.',
+    hub: { name: 'T3 Code', href: 'https://t3.codes' },
+    agents: [
+      { name: 'Claude Code', href: 'https://claude.com/product/claude-code' },
+      { name: 'Codex', href: 'https://openai.com/codex/' },
+      { name: 'Grok Build', href: 'https://grok.com/product/build' },
+      { name: 'OpenCode', href: 'https://opencode.ai' },
+      { name: 'Antigravity', href: 'https://antigravity.google' }
+    ]
+  },
+  {
+    name: 'Workbench',
+    tools: [
+      {
+        name: 'Tower',
+        href: 'https://www.git-tower.com',
+        detail:
+          'Git with the history in plain sight, which helps when several agents are writing it at once.'
+      },
+      {
+        name: 'Kaleidoscope',
+        href: 'https://kaleidoscope.app',
+        detail:
+          'Where I read the diffs, and settle the merges that the agents would rather not discuss.'
+      },
+      {
+        name: 'Greptile',
+        href: 'https://www.greptile.com',
+        detail:
+          'Reviews every pull request with the whole codebase in mind, and never gets tired of me.'
+      },
+      {
+        name: 'CleanShot X',
+        href: 'https://cleanshot.com',
+        detail:
+          'Screenshots and recordings, mostly of bugs, with arrows that point at what I meant.'
+      },
+      {
+        name: 'HyperFrames',
+        href: 'https://hyperframes.heygen.com',
+        detail:
+          'A video studio that renders HTML, so an agent can edit a film like any other page.'
+      },
+      {
+        name: 'Bloodshot',
+        href: 'https://github.com/anomalyco/bloodshot',
+        detail:
+          'The other video studio, where a film is code from the first cut to the last.'
       }
     ]
   }

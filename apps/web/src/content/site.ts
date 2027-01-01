@@ -9,11 +9,30 @@ export const SITE = {
   /** What search results and link previews say under the name. */
   summary:
     'My work at Evolve, Me4U, Fireblocks, and elsewhere, the stack I build it with, and a few side quests.',
-  source: 'https://github.com/Burry/grantburry.com'
+  source: 'https://github.com/Burry/grantburry.com',
+  /** What search engines hear about, and nobody else sees. */
+  topics: [
+    'AI agents',
+    'Growth engineering',
+    'TypeScript',
+    'React',
+    'WebGPU',
+    'Cloudflare Workers',
+    'PostgreSQL'
+  ]
 }
 
+/** The sections of the page, in order. The menus and the terminal list them. */
+export const SECTIONS = [
+  { id: 'work', name: 'Work' },
+  { id: 'stack', name: 'Stack' },
+  { id: 'projects', name: 'Projects' },
+  { id: 'awards', name: 'Awards' },
+  { id: 'links', name: 'Links' }
+] as const
+
 export const INTRO =
-  'I take ideas from a blank page to something people pay for, through the interface, the infrastructure, and the growth experiments in between. I’ve done it at startups I co-founded and at companies like Evolve, Fireblocks, and VMware, and these days I vibe code the whole thing.'
+  'I take ideas from prompt to revenue, through interface, infrastructure, and the growth experiments in between. I’ve built startups and worked with world-class teams at companies like Evolve, Fireblocks, and VMware.'
 
 export const RESUME = 'https://burry.link/resume'
 
@@ -150,12 +169,27 @@ export const PROJECTS: readonly Project[] = [
     href: 'https://github.com/Burry/homebridge-smartrent',
     detail:
       'A plugin that put the locks, switches, and sensors of SmartRent apartments in Apple HomeKit, until I moved out of mine.'
-  },
-  {
-    name: 'Everything else',
-    detail:
-      'I build most things in private now, since distribution is the moat and AI will copy any source code it can read. The cease and desist I got from the Federal Reserve also taught me some discretion.'
   }
+]
+
+export type TrophyName = 'cup' | 'plaque' | 'flask' | 'sign' | 'wreck'
+
+export interface Award {
+  name: string
+  detail: string
+  trophy: TrophyName
+}
+
+export const AWARDS: readonly Award[] = [
+  { name: 'WWDC 2012', detail: 'Student Scholarship Winner', trophy: 'cup' },
+  { name: 'WWDC 2016', detail: 'Student Scholarship Winner', trophy: 'plaque' },
+  { name: '7th Grade', detail: 'Science Fair Winner', trophy: 'flask' },
+  {
+    name: 'Federal Reserve',
+    detail: 'Cease & Desist Recipient',
+    trophy: 'sign'
+  },
+  { name: 'MT.GOX', detail: 'Bankruptcy Creditor', trophy: 'wreck' }
 ]
 
 export const LINKS = [
@@ -164,6 +198,12 @@ export const LINKS = [
     name: 'Email',
     handle: 'grant@burry.me',
     href: 'mailto:grant@burry.me?subject=Hello!'
+  },
+  {
+    id: 'meet',
+    name: 'Meet',
+    handle: 'Find a time',
+    href: 'https://fantastical.app/burry/grant'
   },
   {
     id: 'linkedin',
@@ -184,22 +224,16 @@ export const LINKS = [
     href: 'https://x.com/grantburry'
   },
   {
-    id: 'cash',
-    name: 'Cash App',
-    handle: '$grant',
-    href: 'https://cash.app/$grant'
+    id: 'wallet',
+    name: 'Wallet',
+    handle: 'grantburry.eth',
+    href: 'https://app.ens.domains/grantburry.eth'
   },
   {
     id: 'resume',
     name: 'Résumé',
     handle: 'burry.link/resume',
     href: RESUME
-  },
-  {
-    id: 'fbi',
-    name: 'Arrest me',
-    handle: 'tips.fbi.gov',
-    href: 'https://tips.fbi.gov'
   }
 ] as const
 
