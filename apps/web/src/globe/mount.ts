@@ -55,13 +55,10 @@ export async function mountGlobe(
   let request = 0
   let last = 0
 
-  function locate(width: number, height: number, scale: number) {
+  /** Where the towers are in the picture that `camera` takes. */
+  function locate(width: number, height: number, scale: number): Pin[] {
     const { state, atlas, picked } = motion
     if (state.shown < 0.6) return []
-    const order = (index: number) => {
-      const { name, weight } = PINS[index] ?? { name: '', weight: 0 }
-      return name === picked ? Infinity : weight
-    }
     return PINS.flatMap((pin, index) => {
       const label = names[index]
       const direction = globe.directions[index]
@@ -72,9 +69,9 @@ export async function mountGlobe(
       const at = camera.project([x * top, y * top, z * top])
       const foot = camera.project(direction)
       const inside = at.x > 0 && at.x < width && at.y > 0 && at.y < height
-      return inside ? [{ ...at, foot, label, order: order(index) }] : []
-      // The lowest ones come first, because names go up from there.
-    }).sort((a, b) => b.order - a.order || b.y - a.y)
+      const weight = pin.name === picked ? Infinity : pin.weight
+      return inside ? [{ ...at, foot, label, weight }] : []
+    })
   }
 
   function draw(now: number) {

@@ -1,6 +1,6 @@
 import { draw, type Frame, type Gpu, type Surface, type Target } from 'vgpu'
 
-import { ATLASES, ROUTES } from '@/content/places'
+import { ATLASES, ROUTES, type Spot, SURFACE } from '@/content/places'
 
 import type { Camera } from './camera'
 import { createCells, type Side, towards, type Vector } from './cells'
@@ -128,14 +128,23 @@ export function createGlobe(gpu: Gpu) {
     )
   )
   const most = Math.sqrt(Math.max(...ROUTES.map(({ flights }) => flights)))
-  const routes = new Float32Array(
-    ROUTES.flatMap(({ from, to, flights }, index) => [
-      ...towards(from),
-      Math.sqrt(flights) / most,
-      ...towards(to),
-      scatter(index)
-    ])
-  )
+  /** Planes rise over the ground. Ships and cars don't. */
+  const line = (from: Spot, to: Spot, flights: number, lift: number) => [
+    ...towards(from),
+    Math.sqrt(flights) / most,
+    ...towards(to),
+    scatter(from[0] + to[1]),
+    lift
+  ]
+  const routes = new Float32Array([
+    ...ROUTES.flatMap(({ from, to, flights }) => line(from, to, flights, 1)),
+    ...SURFACE.flatMap((stops) =>
+      stops.flatMap((to, index) => {
+        const from = stops[index - 1]
+        return from ? line(from, to, 0, 0) : []
+      })
+    )
+  ])
 
   const heights = gpu.gpu.createBuffer({
     label: 'towers',
@@ -179,17 +188,18 @@ export function createGlobe(gpu: Gpu) {
     shader: routeShader,
     geometry: {
       vertexCount: ROUTE_VERTICES,
-      instanceCount: ROUTES.length,
+      instanceCount: routes.length / 9,
       vertexBuffers: [upload('routes', routes)],
       vertexBufferLayouts: [
         {
-          arrayStride: 32,
+          arrayStride: 36,
           stepMode: 'instance',
           attributes: attributes(
             ['float32x3', 0],
             ['float32', 12],
             ['float32x3', 16],
-            ['float32', 28]
+            ['float32', 28],
+            ['float32', 32]
           )
         }
       ]

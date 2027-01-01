@@ -74,7 +74,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - The title of a section stands on the top edge of its first card.
 - Don't state where Grant lives.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data and no internal tools.
-- Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. They all play by themselves, without sound or controls. Keep them under 35 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
+- Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. The DJ sets only have a wide one. They all play by themselves, without sound or controls. Keep them under 35 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
 - Pictures and recordings need at least two pixels for every CSS pixel at their largest, and three on phones. A wide one is up to 1440 CSS pixels wide on a laptop, and a narrow one about 390. Update `content/shots.ts` along with the files. BigSpring has less, because its recording has no more.
 - Private projects share one entry in the side quests. Don't name them.
 - Every company in Work has one card. What came out of a job sits inside that card, next to the company on wide screens and below it on others.
@@ -142,6 +142,7 @@ Run `bun run verify` and `bun run build` before pushing.
 ## The globe
 
 - `content/places.ts` has every place, and how often each route was flown. Only publish cities, airports and totals. Never add dates, flight numbers, addresses, companions or trips that are still to come, and don't mark where Grant lives now.
+- `FLIGHTS` has every flight on record, and only those count in the totals. `CHILDHOOD` has routes from before, and `SURFACE` the trips by ship and by car.
 - `cells.ts` covers the earth in hexagons. `land.ts` has one bit for each of them, so run the `land` script after changing the cells or adding a place.
 - `views.ts` says what each map shows, `motion.ts` how it moves, and `globe.ts` how it is drawn. Those three know nothing of the page, which `mount.ts` connects them to. `islands/places.ts` has the tabs and lists, and loads the rest when it comes near.
 - It shares `scene/surface.ts` and some WGSL with the scene, and uses the same library. Globe.gl would add 474 KB for a second 3D engine.

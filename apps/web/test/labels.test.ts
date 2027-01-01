@@ -13,7 +13,7 @@ function pin(name: string, x: number, y: number): Pin {
   for (const [key, value] of Object.entries(size))
     Object.defineProperty(text, key, { value })
   label.dataset.place = name
-  return { label, x, y, foot: { x, y: y + 10 } }
+  return { label, x, y, foot: { x, y: y + 10 }, weight: 0 }
 }
 
 function boxOf({ label, x, y }: Pin) {
@@ -34,7 +34,8 @@ test('names stay clear of each other, of every pole and of every tower', () => {
     pin('Woodinville', 100, 197),
     pin('Boulder', 190, 260),
     pin('Denver', 196, 270),
-    pin('Manhattan', 390, 250)
+    pin('Manhattan', 390, 250),
+    pin('Sunnyvale', 20, 280)
   ]
   createLabels(pins.map(({ label }) => label)).place(pins, WIDTH, true)
   expect(pins.every(isShown)).toBe(true)

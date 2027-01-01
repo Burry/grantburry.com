@@ -15,13 +15,19 @@ interface Point {
 /** The top of a tower, where its name belongs. */
 export interface Pin extends Point {
   label: HTMLElement
+  /** The heaviest get the best places. */
+  weight: number
   foot: Point
 }
 
 interface Spot {
   level: number
-  /** Most names point away from the middle, where there is more room. */
   left: boolean
+}
+
+interface Scene {
+  pins: readonly Pin[]
+  width: number
 }
 
 interface Box {
@@ -77,64 +83,64 @@ export function createLabels(labels: readonly HTMLElement[]) {
     return size
   }
 
-  function raise({ label, x, y }: Pin, pins: readonly Pin[], width: number) {
+  /** Tries both sides of a pole of one length. */
+  function raise(pin: Pin, level: number, polite: boolean, scene: Scene) {
+    const { label, x, y } = pin
     const size = sizes.get(label) ?? measure(label)
     const before = spots.get(label)
-    const middle = x - width / 2
-    const left = before && Math.abs(middle) < 40 ? before.left : middle < 0
-    const order = Array.from({ length: LEVELS * 2 }, (_, index): Spot => ({
-      level: index >> 1,
-      left: index % 2 ? !left : left
-    }))
-    const current = order.findIndex(
-      (spot) => spot.level === before?.level && spot.left === before.left
-    )
-    const options = order.map((spot, index) => {
-      const edge = spot.left ? x - size.width : x
-      const bottom = y - POLE - spot.level * (size.height + GAP)
+    const middle = x - scene.width / 2
+    // Away from the middle, there is more room.
+    const first = before && Math.abs(middle) < 40 ? before.left : middle < 0
+    const bottom = y - POLE - level * (size.height + GAP)
+    const gap = before && level < before.level ? SLACK : GAP - 1
+
+    for (const left of [first, !first]) {
+      const edge = left ? x - size.width : x
       const box = {
         left: edge,
         right: edge + size.width,
         top: bottom - size.height,
         bottom
       }
-      const gap = index < current ? SLACK : GAP - 1
-      return { spot, gap, flag: { label, x, y, box } }
-    })
-    const fitting = options.filter(
-      ({ gap, flag }) =>
-        flag.box.top > 0 &&
-        flag.box.left > 0 &&
-        flag.box.right < width &&
-        !pins.some((pin) => meet(flag.box, towerOf(pin), 0)) &&
+      const flag = { label, x, y, box }
+      const fits =
+        box.top > 0 &&
+        box.left > 0 &&
+        box.right < scene.width &&
+        !scene.pins.some((other) => meet(box, towerOf(other), 0)) &&
+        !(polite && scene.pins.some((other) => blocks(box, other))) &&
         flags.every(
           (other) =>
-            !meet(flag.box, other.box, gap) &&
+            !meet(box, other.box, gap) &&
             !crosses(flag, other.box) &&
-            !crosses(other, flag.box)
+            !crosses(other, box)
         )
-    )
-    const polite = ({ flag }: (typeof options)[0]) =>
-      !pins.some((pin) => blocks(flag.box, pin))
-    return fitting.find(polite) ?? fitting[0]
+      if (!fits) continue
+      flags.push(flag)
+      spots.set(label, { level, left })
+      return true
+    }
+    return false
   }
 
   return {
     /**
-     * The first pins get the best places. Names don't move to a slightly better
-     * one, unless the earth has come to rest.
+     * Everyone tries the shortest pole first. Names don't move to a slightly
+     * better place, unless the earth has come to rest.
      */
     place(pins: readonly Pin[], width: number, rests: boolean) {
       if (rests) spots.clear()
       flags = []
-      for (const pin of pins) {
-        const raised = raise(pin, pins, width)
-        if (!raised) continue
-        const { flag, spot } = raised
-        const { label, x, y, box } = flag
-        flags.push(flag)
-        spots.set(label, spot)
-        label.toggleAttribute('data-left', spot.left)
+      const scene = { pins, width }
+      // The lowest ones come first, because names go up from there.
+      const sorted = pins.toSorted((a, b) => b.weight - a.weight || b.y - a.y)
+      for (let waiting of Map.groupBy(sorted, (pin) => pin.weight).values())
+        for (const polite of [true, false])
+          for (let level = 0; level < LEVELS; level++)
+            waiting = waiting.filter((pin) => !raise(pin, level, polite, scene))
+
+      for (const { label, x, y, box } of flags) {
+        label.toggleAttribute('data-left', box.left < x)
         label.style.transform = `translate(${x}px, ${y}px)`
         label.style.setProperty('--pole', String(y - box.bottom))
       }

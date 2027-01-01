@@ -1,5 +1,5 @@
-// A flight: the shortest way between two airports, raised over the ground, with
-// a light that travels along it.
+// The shortest way between two places, with a light that travels along it. It
+// rises over the ground for a flight, and stays down for a ship or a car.
 import { Globe, widen } from "./globe.wgsl";
 import { RED, corner, display } from "../../scene/shaders/stage.wgsl";
 
@@ -19,9 +19,9 @@ struct Varyings {
   @location(6) away: f32,
 }
 
-fn on_route(a: vec3f, b: vec3f, angle: f32, t: f32) -> vec3f {
+fn on_route(a: vec3f, b: vec3f, angle: f32, lift: f32, t: f32) -> vec3f {
   let p = (a * sin((1.0 - t) * angle) + b * sin(t * angle)) / sin(angle);
-  return p * (1.003 + angle * 0.16 * sin(PI * t));
+  return p * (1.003 + lift * angle * 0.16 * sin(PI * t));
 }
 
 @vertex
@@ -31,17 +31,18 @@ fn vs_main(
   @location(1) weight: f32,
   @location(2) b: vec3f,
   @location(3) seed: f32,
+  @location(4) lift: f32,
 ) -> Varyings {
   let at = corner(vertex);
   let t = (f32(vertex / 6u) + at.x) / f32(SEGMENTS);
   let angle = acos(clamp(dot(a, b), -1.0, 1.0));
-  let world = on_route(a, b, angle, t);
+  let world = on_route(a, b, angle, lift, t);
 
   // In canvas pixels, with one more on both sides to fade out.
   let half = 0.5 * globe.density * mix(1.0, 2.2, weight);
   let wide = half + 1.0;
   let side = (at.y * 2.0 - 1.0) * wide;
-  let clip = widen(globe, world, on_route(a, b, angle, t + 0.002), side);
+  let clip = widen(globe, world, on_route(a, b, angle, lift, t + 0.002), side);
   let away = acos(clamp(dot(normalize(world), globe.middle), -1.0, 1.0)) / PI;
   return Varyings(clip, side, t, half, weight, seed, angle, away);
 }

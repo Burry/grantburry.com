@@ -21,21 +21,26 @@ const AIRPORTS = {
   CMH: [40, -82.89],
   CTG: [10.44, -75.51],
   CUN: [21.04, -86.88],
+  DBV: [42.56, 18.27],
+  DCA: [38.85, -77.04],
   DEN: [39.86, -104.67],
   DTW: [42.21, -83.35],
   EWR: [40.69, -74.17],
   FCO: [41.8, 12.24],
+  FLL: [26.07, -80.15],
   GEG: [47.62, -117.53],
   HDN: [40.48, -107.22],
   HKG: [22.31, 113.92],
   HND: [35.55, 139.78],
   IAH: [29.98, -95.34],
   JFK: [40.64, -73.78],
+  JNU: [58.35, -134.58],
   KIX: [34.43, 135.24],
   LAS: [36.08, -115.15],
   LAX: [33.94, -118.41],
   LGA: [40.78, -73.87],
   LGB: [33.82, -118.15],
+  LGW: [51.15, -0.18],
   LHR: [51.47, -0.46],
   LIN: [45.45, 9.28],
   MDW: [41.79, -87.75],
@@ -57,10 +62,13 @@ const AIRPORTS = {
   SLC: [40.79, -111.98],
   SMF: [38.7, -121.59],
   SNA: [33.68, -117.87],
+  SPU: [43.54, 16.3],
+  STN: [51.89, 0.24],
   SXF: [52.38, 13.52],
   SZX: [22.64, 113.81],
   TLV: [32.01, 34.89],
-  TPE: [25.08, 121.23]
+  TPE: [25.08, 121.23],
+  YYC: [51.11, -114.02]
 } as const satisfies Record<string, Spot>
 
 export type Airport = keyof typeof AIRPORTS
@@ -90,6 +98,7 @@ const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'CUN-JFK': 1,
   'CUN-LAX': 1,
   'CUN-SLC': 1,
+  'DBV-STN': 1,
   'DEN-DTW': 1,
   'DEN-EWR': 2,
   'DEN-GEG': 1,
@@ -115,20 +124,22 @@ const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'IAH-SEA': 1,
   'JFK-LAS': 4,
   'JFK-LAX': 5,
+  'JFK-LHR': 2,
   'JFK-PHX': 5,
   'JFK-SEA': 35,
   'JFK-SJU': 1,
   'JFK-TLV': 4,
   'LAS-LAX': 1,
-  'LAS-SEA': 9,
+  'LAS-SEA': 10,
   'LAS-SJC': 1,
   'LAX-OGG': 1,
   'LAX-PDX': 1,
   'LAX-PHX': 1,
-  'LAX-SEA': 15,
+  'LAX-SEA': 14,
   'LGA-MDW': 2,
   'LGA-MSP': 1,
   'LGB-PDX': 1,
+  'LGW-SPU': 1,
   'LHR-LIN': 1,
   'LHR-SEA': 1,
   'MSY-PHX': 1,
@@ -149,8 +160,50 @@ const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'SEA-SMF': 1,
   'SEA-SNA': 2,
   'SEA-SZX': 1,
-  'SEA-TPE': 1
+  'SEA-TPE': 1,
+  'SEA-YYC': 2
 }
+
+/** From before I kept records. These are on the globe, but not in the totals. */
+const CHILDHOOD = ['DCA-SEA', 'FLL-SEA', 'JNU-SEA'] as const
+
+/** Trips by ship and by car, with the points where they turned. */
+export const SURFACE: readonly (readonly Spot[])[] = [
+  // Fort Lauderdale to Roatán, around Cuba.
+  [
+    [26.07, -80.1],
+    [24.2, -81.6],
+    [22.3, -85.9],
+    [16.32, -86.54]
+  ],
+  // Fort Lauderdale to Nassau.
+  [
+    [26.07, -80.1],
+    [25.08, -77.34]
+  ],
+  // Split to Dubrovnik.
+  [
+    [43.5, 16.44],
+    [42.95, 16.6],
+    [42.65, 18.05]
+  ],
+  // Seattle to Vancouver and Whistler.
+  [
+    [47.61, -122.33],
+    [49.28, -123.12],
+    [50.12, -122.96]
+  ],
+  // Seattle to Cannon Beach.
+  [
+    [47.61, -122.33],
+    [45.89, -123.96]
+  ],
+  // Calgary to Banff.
+  [
+    [51.11, -114.02],
+    [51.18, -115.57]
+  ]
+]
 
 export interface Route {
   ends: readonly [Airport, Airport]
@@ -159,12 +212,16 @@ export interface Route {
   flights: number
 }
 
-export const ROUTES: readonly Route[] = Object.entries(FLIGHTS).map(
-  ([pair, flights]) => {
-    const ends = pair.split('-') as [Airport, Airport]
-    return { ends, from: AIRPORTS[ends[0]], to: AIRPORTS[ends[1]], flights }
-  }
-)
+function routeOf(pair: string, flights: number): Route {
+  const ends = pair.split('-') as [Airport, Airport]
+  return { ends, from: AIRPORTS[ends[0]], to: AIRPORTS[ends[1]], flights }
+}
+
+const FLOWN = Object.entries(FLIGHTS).map((entry) => routeOf(...entry))
+export const ROUTES: readonly Route[] = [
+  ...FLOWN,
+  ...CHILDHOOD.map((pair) => routeOf(pair, 0))
+]
 
 const LIVED: readonly Place[] = [
   { name: 'Bothell', at: [47.76, -122.21] },
@@ -181,16 +238,22 @@ const TRAVELED: readonly Place[] = [
   { name: 'Amsterdam', at: [52.37, 4.9], airports: ['AMS'] },
   { name: 'Athens', at: [37.98, 23.73], airports: ['ATH'] },
   { name: 'Austin', at: [30.27, -97.74], airports: ['AUS'] },
+  { name: 'Banff', at: [51.18, -115.57], airports: ['YYC'] },
   { name: 'Barcelona', at: [41.39, 2.17], airports: ['BCN'] },
   { name: 'Berlin', at: [52.52, 13.4], airports: ['SXF'] },
   { name: 'Boston', at: [42.36, -71.06], airports: ['BOS'] },
   { name: 'Cancún', at: [21.16, -86.85], airports: ['CUN'] },
+  { name: 'Cannon Beach', at: [45.89, -123.96] },
   { name: 'Cartagena', at: [10.39, -75.48], airports: ['CTG'] },
   { name: 'Chicago', at: [41.88, -87.63], airports: ['MDW'] },
   { name: 'Columbus', at: [39.96, -83], airports: ['CMH'] },
   { name: 'Denver', at: [39.74, -104.99], airports: ['DEN'] },
+  { name: 'Dubrovnik', at: [42.65, 18.09], airports: ['DBV'] },
+  { name: 'Fort Lauderdale', at: [26.12, -80.14], airports: ['FLL'] },
   { name: 'Hong Kong', at: [22.32, 114.17], airports: ['HKG'] },
+  { name: 'Juneau', at: [58.3, -134.42], airports: ['JNU'] },
   { name: 'Las Vegas', at: [36.17, -115.14], airports: ['LAS'] },
+  { name: 'London', at: [51.51, -0.13], airports: ['LHR', 'LGW', 'STN'] },
   {
     name: 'Los Angeles',
     at: [34.05, -118.24],
@@ -200,6 +263,7 @@ const TRAVELED: readonly Place[] = [
   { name: 'Maui', at: [20.8, -156.33], airports: ['OGG'] },
   { name: 'Milan', at: [45.46, 9.19], airports: ['LIN'] },
   { name: 'Moab', at: [38.57, -109.55] },
+  { name: 'Nassau', at: [25.06, -77.34] },
   { name: 'New Orleans', at: [29.95, -90.07], airports: ['MSY'] },
   {
     name: 'New York',
@@ -210,6 +274,7 @@ const TRAVELED: readonly Place[] = [
   { name: 'Pereira', at: [4.81, -75.69], airports: ['PEI'] },
   { name: 'Phoenix', at: [33.45, -112.07], airports: ['PHX'] },
   { name: 'Puerto Vallarta', at: [20.65, -105.23], airports: ['PVR'] },
+  { name: 'Roatán', at: [16.32, -86.54] },
   { name: 'Rome', at: [41.9, 12.5], airports: ['FCO'] },
   { name: 'Salt Lake City', at: [40.76, -111.89], airports: ['SLC'] },
   { name: 'San Diego', at: [32.72, -117.16], airports: ['SAN'] },
@@ -218,10 +283,13 @@ const TRAVELED: readonly Place[] = [
   { name: 'San Juan', at: [18.47, -66.11], airports: ['SJU'] },
   { name: 'Seattle', at: [47.61, -122.33], airports: ['SEA'] },
   { name: 'Shenzhen', at: [22.54, 114.06], airports: ['SZX'] },
+  { name: 'Split', at: [43.51, 16.44], airports: ['SPU'] },
   { name: 'Spokane', at: [47.66, -117.43], airports: ['GEG'] },
   { name: 'Tel Aviv', at: [32.09, 34.78], airports: ['TLV'] },
   { name: 'Telluride', at: [37.94, -107.81] },
   { name: 'Tokyo', at: [35.68, 139.69], airports: ['NRT', 'HND'] },
+  { name: 'Vancouver', at: [49.28, -123.12] },
+  { name: 'Washington, DC', at: [38.9, -77.04], airports: ['DCA'] },
   { name: 'Whistler', at: [50.12, -122.96] }
 ]
 
@@ -263,10 +331,11 @@ function miles([a, b]: Spot, [c, d]: Spot) {
 }
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value)
-const flights = sum(ROUTES.map((route) => route.flights))
+const flights = sum(FLOWN.map((route) => route.flights))
 const distance = sum(
-  ROUTES.map(({ from, to, flights }) => flights * miles(from, to))
+  FLOWN.map(({ from, to, flights }) => flights * miles(from, to))
 )
+const airports = new Set(FLOWN.flatMap(({ ends }) => ends)).size
 const whole = (value: number) => Math.round(value).toLocaleString('en-US')
 
 export interface Atlas {
@@ -294,7 +363,7 @@ export const ATLASES: readonly Atlas[] = [
     places: TRAVELED,
     stats: [
       [whole(flights), 'flights'],
-      [whole(Object.keys(AIRPORTS).length), 'airports'],
+      [whole(airports), 'airports'],
       [whole(Math.round(distance / 1000) * 1000), 'miles']
     ],
     detail: `That is ${whole(distance / (2 * Math.PI * EARTH_IN_MILES))} times around the world since 2011, and ${FLIGHTS['DEN-SEA']} of those flights were between Seattle and Denver.`

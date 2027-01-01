@@ -150,10 +150,13 @@ test('the work of a company is in the card of that company', () => {
   expect(cardOf(RECOVERY.detail)).toEqual(cardOf(fireblocks?.detail ?? ''))
 })
 
-test('the artists are in alphabetical order', () => {
-  const names = ARTISTS.map(({ name }) => name)
-  const sorted = names.toSorted((a, b) => a.localeCompare(b, 'en'))
-  expect(names).toEqual(sorted)
+test('the longer lists are in alphabetical order', () => {
+  const [, traveled, skied] = ATLASES.map(({ places }) => places)
+  for (const list of [ARTISTS, traveled, skied]) {
+    const names = list?.map(({ name }) => name)
+    const sorted = names?.toSorted((a, b) => a.localeCompare(b, 'en'))
+    expect(names).toEqual(sorted)
+  }
 })
 
 test('every place is in the list of its map, and has a name on the globe', () => {
