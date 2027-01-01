@@ -121,6 +121,23 @@ export function prerender(): Plugin {
       }
     }),
 
+    // The headline is on screen before the stylesheet asks for its font.
+    transformIndexHtml(_html, { bundle }) {
+      return Object.keys(bundle ?? {})
+        .filter((file) => /\/geist-latin-wght-normal/.test(file))
+        .map((file) => ({
+          tag: 'link',
+          attrs: {
+            rel: 'preload',
+            href: `/${file}`,
+            as: 'font',
+            type: 'font/woff2',
+            crossorigin: true
+          },
+          injectTo: 'head-prepend' as const
+        }))
+    },
+
     generateBundle() {
       if (this.environment.name !== 'client') return
       for (const [fileName, source] of Object.entries(FILES)) {

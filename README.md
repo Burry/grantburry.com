@@ -1,6 +1,6 @@
 <h1 align="center">
   <a href="https://grantburry.com">
-    <img src="apps/web/public/open-graph.png" alt="Grant Burry" />
+    <img src="apps/web/public/open-graph.jpg" alt="Grant Burry" />
     <br />
     grantburry.com
   </a>
