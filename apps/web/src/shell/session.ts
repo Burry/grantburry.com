@@ -9,6 +9,10 @@ export interface SessionHost extends Omit<Host, 'clear'> {
   write: (data: string) => void
   /** Folds the terminal away. */
   exit: () => void
+  /** Everything is gone, and the page with it. */
+  erase: () => void
+  /** How long to wait between two files that are deleted, in milliseconds. */
+  pace: () => number
   /** A line is done, and its output comes next. */
   onAnswer: (failed: boolean) => void
   /** The prompt is about to show this folder. */
@@ -59,6 +63,24 @@ const EMPTY = '\u0005\u0015'
 const LEAVING = `${EMPTY}exit\r`
 const CLEAR = '\u001B[H\u001B[2J\u001B[3J'
 
+/**
+ * Whether a line deletes everything there is. The shell would only delete its
+ * own copy, so the session plays this out instead.
+ */
+export const erases = (line: string) =>
+  line.split(/&&|\|\||[;|&]/).some((part) => {
+    const words = part
+      .trim()
+      .replace(/^sudo\s+/, '')
+      .split(/\s+/)
+    const flags = words.filter((word) => word.startsWith('-'))
+    return (
+      words[0] === 'rm' &&
+      flags.some((flag) => /^(-\w*r\w*|--recursive)$/i.test(flag)) &&
+      words.some((word) => /^\/+[*.]?$/.test(word))
+    )
+  })
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const answer = (stdout = ''): BashExecResult => ({
@@ -83,12 +105,8 @@ export async function openSession(host: SessionHost) {
     host.onPrompt(folder)
     return `\u001B[90m${folder}\u001B[0m \u001B[31m%\u001B[0m `
   }
-  const shell = new BashShell({
-    env: ENV,
-    cwd: HOME,
-    files: files(host.columns()),
-    prompt
-  })
+  const content = files(host.columns())
+  const shell = new BashShell({ env: ENV, cwd: HOME, files: content, prompt })
   await shell.attach(host.write)
   const { bash } = shell
   if (!bash) throw new Error('The shell did not start')
@@ -130,6 +148,27 @@ export async function openSession(host: SessionHost) {
     )
   }
 
+  async function erase() {
+    const pace = host.pace()
+    const gone = [
+      ...Object.keys(content).toReversed(),
+      '/home/user',
+      '/usr/bin/vim',
+      '/usr/bin/rm'
+    ]
+    for (const path of gone) {
+      host.write(`\u001B[90mremoved '${path}'\u001B[0m\r\n`)
+      if (pace) await wait(pace)
+    }
+    host.write(
+      "\u001B[31mrm: cannot remove '/home/grant/ego': Device or resource busy\u001B[0m\r\n"
+    )
+    if (pace) await wait(pace * 12)
+    host.erase()
+    // There is no shell to come back to.
+    if (pace) await wait(60_000)
+  }
+
   const exec = bash.exec.bind(bash)
   bash.exec = async (line, options) => {
     // What Tab asks for has no signal. It looks for files, and for commands.
@@ -143,6 +182,11 @@ export async function openSession(host: SessionHost) {
     history.push(line)
     if (LEAVE.test(line)) {
       host.exit()
+      return answer()
+    }
+
+    if (erases(line)) {
+      await erase()
       return answer()
     }
 

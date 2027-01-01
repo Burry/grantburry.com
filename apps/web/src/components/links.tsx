@@ -8,7 +8,6 @@ const RED = 'not-hover:hdr-red bg-primary text-black hover:bg-white'
 
 function Mark({ id }: { id: LinkId }) {
   const { viewBox, size, paths } = LINK_MARKS[id]
-  const [, , width = 0, height = 0] = viewBox.split(' ').map(Number)
   const shapes = paths.map((path) => <path key={path} d={path} />)
   return (
     <svg
@@ -18,13 +17,7 @@ function Mark({ id }: { id: LinkId }) {
       className="w-auto fill-current"
       style={{ height: `${size}em` }}
     >
-      {id === 'email' ? (
-        shapes
-      ) : (
-        <Lit width={width} height={height}>
-          {shapes}
-        </Lit>
-      )}
+      {id === 'email' ? shapes : <Lit viewBox={viewBox}>{shapes}</Lit>}
     </svg>
   )
 }

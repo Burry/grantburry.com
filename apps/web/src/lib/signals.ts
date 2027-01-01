@@ -7,6 +7,8 @@ export interface Signals {
   replay: undefined
   /** The page is back after the terminal covered all of it. */
   uncover: undefined
+  /** Someone deleted everything. */
+  erase: undefined
 }
 
 type Listener<T> = (detail: T) => void
@@ -15,7 +17,8 @@ const listeners: { [K in keyof Signals]: Set<Listener<Signals[K]>> } = {
   pulse: new Set(),
   key: new Set(),
   replay: new Set(),
-  uncover: new Set()
+  uncover: new Set(),
+  erase: new Set()
 }
 
 export function emit<K extends keyof Signals>(

@@ -22,18 +22,19 @@ export function CompanyLogo({
 }) {
   const { width, height, paths, seam }: Logo = LOGOS[name]
   const em = HEIGHT[name]
+  const viewBox = `0 0 ${width} ${height}`
   return (
     <span className={`block ${className ?? ''}`}>
       <svg
         role="img"
         aria-label={name}
-        viewBox={`0 0 ${width} ${height}`}
+        viewBox={viewBox}
         className="h-auto max-w-full overflow-visible fill-current"
         style={{ width: `${(em * width) / height}em` }}
         {...(seam && { stroke: 'currentColor', strokeWidth: seam })}
       >
         <title>{name}</title>
-        <Lit width={width} height={height}>
+        <Lit viewBox={viewBox}>
           {paths.map((path) => (
             <path key={path} d={path} />
           ))}

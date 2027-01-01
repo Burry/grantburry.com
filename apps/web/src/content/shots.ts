@@ -67,15 +67,15 @@ export const SHOTS = {
   bigspring: {
     src: bigspringWide,
     width: 2368,
-    height: 900,
+    height: 1176,
     clip: bigspringWideClip,
     narrow: {
       src: bigspringNarrow,
       width: 592,
-      height: 900,
+      height: 1176,
       clip: bigspringNarrowClip
     },
-    alt: 'Four screens of the BigSpring app. A home page with a ProScore of 14 and a skill called “How to not run a central bank”, a lesson on SQL, a survey about it, and a short video on tables.'
+    alt: 'Four screens of the BigSpring app. A home page with a ProScore of 14 and a skill called “How to not run a central bank”, a finished survey, a video lesson on SQL tables, and a trophy that has to wait for two missed cards.'
   },
   veil: {
     src: veil,

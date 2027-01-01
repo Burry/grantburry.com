@@ -86,10 +86,13 @@ export function Scene() {
           <canvas ref={grid} className={canvas} />
         </div>
       </div>
-      <canvas
-        ref={wordmark}
-        className={`${canvas} pointer-events-none absolute inset-x-0 top-0 -z-10 w-full lg:fixed`}
-      />
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-clip">
+        <canvas
+          ref={wordmark}
+          data-letters
+          className={`${canvas} absolute w-full`}
+        />
+      </div>
     </div>
   )
 }

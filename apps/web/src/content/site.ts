@@ -172,7 +172,8 @@ export const PROJECTS: readonly Project[] = [
   }
 ]
 
-export type TrophyName = 'cup' | 'plaque' | 'flask' | 'sign' | 'wreck'
+export type TrophyName =
+  'cup' | 'plaque' | 'banter' | 'flask' | 'sign' | 'wreck'
 
 export interface Award {
   name: string
@@ -183,6 +184,7 @@ export interface Award {
 export const AWARDS: readonly Award[] = [
   { name: 'WWDC 2012', detail: 'Student Scholarship Winner', trophy: 'cup' },
   { name: 'WWDC 2016', detail: 'Student Scholarship Winner', trophy: 'plaque' },
+  { name: 'Hackathon 2025', detail: 'Banter Champion', trophy: 'banter' },
   { name: '7th Grade', detail: 'Science Fair Winner', trophy: 'flask' },
   {
     name: 'Federal Reserve',

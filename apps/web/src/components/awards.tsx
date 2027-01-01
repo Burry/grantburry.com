@@ -1,26 +1,31 @@
+import { useRef } from 'react'
+
 import { AWARDS } from '@/content/site'
+import { usePerspective } from '@/lib/perspective'
 
 import { Ink } from './lit'
 import { Numbers } from './numbers'
 import { Section } from './parts'
 import { Trophy } from './trophy'
 
-/** The trophies recede to one point, above the one in the middle. */
-const middle = (AWARDS.length - 1) / 2
-
 export function Awards() {
+  const ref = useRef<HTMLUListElement>(null)
+  usePerspective(ref, '.trophy')
   return (
     <Section id="awards" title="Awards">
-      <ul className="grid auto-rows-auto grid-cols-2 gap-px border bg-white/20 md:grid-cols-6 xl:grid-cols-5">
-        {AWARDS.map(({ name, detail, trophy }, index) => (
+      <ul
+        ref={ref}
+        className="grid auto-rows-auto grid-cols-2 gap-px border bg-white/20 md:grid-cols-3"
+      >
+        {AWARDS.map(({ name, detail, trophy }) => (
           <li
             key={name}
-            className="group/award row-span-2 grid grid-rows-subgrid gap-0 bg-black px-3 py-(--pad) text-center last:col-span-2 md:col-span-2 md:nth-[n+4]:col-span-3 xl:col-span-1!"
+            className="group/award row-span-2 grid grid-rows-subgrid gap-0 bg-black px-3 py-(--pad) text-center"
           >
             <div className="grid items-end justify-items-center pb-(--pad)">
-              <Trophy name={trophy} turn={middle - index} />
+              <Trophy name={trophy} />
             </div>
-            <h3 className="flex flex-col gap-4">
+            <h3 className="relative flex flex-col gap-4">
               <span className="display trim block text-xl md:text-2xl">
                 <Ink>
                   <Numbers>{name}</Numbers>

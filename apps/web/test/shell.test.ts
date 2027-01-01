@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { DESCRIPTORS, LINKS, PREVIOUS_JOBS } from '@/content/site'
 import { commandIn, plain, widthOf, wrap } from '@/shell/ansi'
-import { openSession, type Session } from '@/shell/session'
+import { erases, openSession, type Session } from '@/shell/session'
 
 const ENTER = '\r'
 let calls: string[] = []
@@ -43,6 +43,8 @@ async function start(width: number) {
     exit: note('exit'),
     onAnswer: note('answer'),
     onPrompt: note('prompt'),
+    erase: note('erase'),
+    pace: () => 0,
     copy: (text) => {
       calls.push(`copy ${text}`)
       return Promise.resolve(true)
@@ -240,6 +242,34 @@ describe('the commands of this site', () => {
     await session.send('half a thought')
     await session.type('echo typed', 0)
     expect(plain(screen)).toMatch(/\r\ntyped\r\n/)
+  })
+})
+
+describe('deleting everything', () => {
+  test.each([
+    'rm -rf /',
+    'rm -fr /*',
+    'rm -r -f --no-preserve-root /',
+    'sudo rm -rf /',
+    'echo bye && rm -Rf //'
+  ])('%s does', (line) => expect(erases(line)).toBe(true))
+
+  test.each(['rm -rf /tmp', 'rm -f /', 'echo rm -rf /', 'rm -rf work', 'ls /'])(
+    '%s does not',
+    (line) => expect(erases(line)).toBe(false)
+  )
+
+  test('lists what goes, and takes the page along', async () => {
+    const output = await run('rm -rf /')
+    expect(output).toContain("removed '/home/user/readme.md'")
+    expect(output).toContain('Device or resource busy')
+    expect(calls).toContain('erase')
+  })
+
+  test('a folder of the shell is only a folder', async () => {
+    await run('rm -rf work')
+    expect(await run('ls work')).toContain('No such file')
+    expect(calls).not.toContain('erase')
   })
 })
 

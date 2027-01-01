@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react'
+
 import { Awards } from '@/components/awards'
 import { Dock } from '@/components/dock'
+import { Gone } from '@/components/gone'
 import { Hero } from '@/components/hero'
 import { Links } from '@/components/links'
 import { Ink } from '@/components/lit'
@@ -11,6 +14,8 @@ import { Scene } from '@/components/scene'
 import { Stack } from '@/components/stack'
 import { Work } from '@/components/work'
 import { SITE } from '@/content/site'
+import { crash } from '@/lib/crash'
+import { on } from '@/lib/signals'
 import { Logo } from '@/wordmark/wordmark'
 
 export type Page = 'home' | 'not-found' | 'open-graph'
@@ -79,6 +84,10 @@ function NotFound() {
 }
 
 export function App({ page }: { page: Page }) {
+  const [gone, setGone] = useState(false)
+  useEffect(() => on('erase', () => void crash().then(() => setGone(true))), [])
+  if (gone) return <Gone />
+
   return (
     <>
       <Scene />

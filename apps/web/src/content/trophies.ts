@@ -58,6 +58,15 @@ const FIRST: Mark = {
   paths: ['M6 0H14V24H20V30H0V24H6V9H0V5Z']
 }
 
+/** The two letters of a good punch line. */
+const LAUGH: Mark = {
+  width: 74,
+  height: 36,
+  paths: [
+    'M0 0H10V13H22V0H32V36H22V23H10V36H0ZM42 0H74V36H64V26H52V36H42ZM52 10V16H64V10Z'
+  ]
+}
+
 const box = (x: number, y: number, width: number, height: number): Point[] => [
   [x, y],
   [x + width, y],
@@ -152,6 +161,29 @@ export const TROPHIES: Record<TrophyName, Trophy> = {
       ...BASE
     ],
     mark: { ...APPLE, x: 100, y: 86, size: 56 }
+  },
+  banter: {
+    label: 'A speech bubble that laughs',
+    solids: [
+      {
+        points: [
+          [44, 12],
+          [156, 12],
+          [170, 26],
+          [170, 84],
+          [156, 98],
+          [124, 98],
+          [124, 124],
+          [96, 98],
+          [44, 98],
+          [30, 84],
+          [30, 26]
+        ]
+      },
+      { points: box(84, 128, 32, 14), red: true },
+      ...BASE
+    ],
+    mark: { ...LAUGH, x: 100, y: 55, size: 84 }
   },
   flask: {
     label: 'A flask, for first place',

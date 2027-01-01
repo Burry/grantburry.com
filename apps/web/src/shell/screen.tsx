@@ -12,6 +12,8 @@ import { openSession, type Session } from './session'
 
 /** Between the keys of a command that types itself. */
 const KEYSTROKE = 55
+/** Between two files that are deleted. */
+const ERASING = 32
 /** How long a window has to hold still before it counts as resized. */
 const SETTLED = 200
 const WELCOME = 'help'
@@ -100,7 +102,12 @@ export default function Screen({
         uncover()
         window.scrollTo({ top: 0 })
         emit('replay')
-      }
+      },
+      erase() {
+        finish.current()
+        emit('erase')
+      },
+      pace: () => (getSettings().motion ? ERASING : 0)
     })
     await type(WELCOME)
     welcomed.current = terminal.cols

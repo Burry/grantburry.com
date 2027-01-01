@@ -79,9 +79,8 @@ test('letters stay clear of the b as it slides past', () => {
 describe('placing', () => {
   const input = {
     home: { x: 40, y: 40, width: 1360 },
-    dock: { x: 40, y: 32, width: 102 },
+    dock: { x: 40, width: 102 },
     stacked: false,
-    scroll: 0,
     folded: 0,
     grown: 1
   }
@@ -95,16 +94,17 @@ describe('placing', () => {
   test('docks as the logo after scrolling', () => {
     const { x, y, scale, progress } = placeWordmark({
       ...input,
-      scroll: 900,
       folded: foldedAt(900, 900)
     })
-    expect({ x, y, progress }).toEqual({ x: 40, y: 32, progress: 0 })
+    expect({ x, y, progress }).toEqual({ x: 40, y: 40, progress: 0 })
     expect(scale * 170).toBeCloseTo(102)
   })
 
-  test('leaves with the page when there is no dock', () => {
-    const { y } = placeWordmark({ ...input, dock: undefined, scroll: 300 })
-    expect(y).toBe(-260)
+  test('keeps its size when there is no dock', () => {
+    const folded = { ...input, dock: undefined, folded: 1 }
+    const { x, y, scale, progress } = placeWordmark(folded)
+    expect({ x, y, progress }).toEqual({ x: 40, y: 40, progress: 0 })
+    expect(scale * LINE_WIDTH).toBe(1360)
   })
 })
 

@@ -15,6 +15,7 @@ import { Numbers } from '@/components/numbers'
 import { PGP_KEY } from '@/content/pgp-key'
 import { SECTIONS } from '@/content/site'
 import { setSetting } from '@/lib/settings'
+import { emit } from '@/lib/signals'
 
 const agent = createAgent()
 const trigger = () => screen.getByRole('button', { name: 'Terminal' })
@@ -177,6 +178,35 @@ test('says when the clipboard is blocked', async () => {
     await screen.findByText('The browser refused clipboard access')
   ).toBeInTheDocument()
   write.mockRestore()
+})
+
+test('deleting everything leaves a dead site, with a way back', async () => {
+  setSetting('motion', false)
+  render(<App page="home" />)
+  act(() => emit('erase'))
+  const heading = await screen.findByRole('heading', { name: '404: NOT_FOUND' })
+  expect(heading).toHaveFocus()
+  expect(screen.queryByRole('link')).toBeNull()
+  const labels = agent
+    .snapshot()
+    .filter((entry) => !entry.offPage)
+    .map((entry) => entry.label)
+  expect(labels).toEqual(['Restore the site'])
+})
+
+test('the bright copy of a mark covers all of it', () => {
+  const { container } = render(<App page="home" />)
+  const lit = Array.from(container.querySelectorAll('svg image'))
+  expect(lit.length).toBeGreaterThan(40)
+  for (const image of lit) {
+    const value = (name: string) => Number(image.getAttribute(name))
+    const view = image.closest('svg')?.getAttribute('viewBox') ?? ''
+    const [x = 0, y = 0, width = 0, height = 0] = view.split(' ').map(Number)
+    expect(value('x')).toBeLessThan(x)
+    expect(value('y')).toBeLessThan(y)
+    expect(value('x') + value('width')).toBeGreaterThan(x + width)
+    expect(value('y') + value('height')).toBeGreaterThan(y + height)
+  }
 })
 
 test('the 404 page leads home', () => {

@@ -28,6 +28,11 @@
   }
 }
 
+/* What the scene draws on covers the whole page, not only the first screen. */
+body {
+  position: relative;
+}
+
 /* The scene only lines up with the page at its natural size. */
 html:not([data-zoomed]) {
   &,
@@ -158,11 +163,11 @@ html:not([data-zoomed]) {
     left: 100%;
   }
 
-  [data-slabs='ready'] & [data-side] {
+  [data-measured] & [data-side] {
     opacity: 0.28;
   }
 
-  [data-slabs='ready'] &:is(:hover, :focus-visible) [data-side] {
+  [data-measured] &:is(:hover, :focus-visible) [data-side] {
     opacity: 1;
     transition-duration: 0.12s;
   }
@@ -204,6 +209,84 @@ html:not([data-zoomed]) {
       perspective(var(--eye))
       translate(calc(-1 * var(--vx)), calc(-50vh - var(--height) - var(--vy)))
       var(--turn);
+  }
+}
+
+/*
+ * An award stands in the same corridor. Its front is an SVG of 200 by 194, and
+ * behind every edge of that is a plane that goes straight back. They all turn
+ * with the group they are in, so a trophy is a single animation.
+ */
+.trophy {
+  --size: 8rem;
+  --unit: calc(var(--size) / 200);
+  --height: calc(194 * var(--unit));
+  --eye: max(75vw, 75vh);
+  --vx: var(--x, 50%);
+  --vy: -20vh;
+
+  position: relative;
+  width: var(--size);
+  height: var(--height);
+  view-timeline: --trophy block;
+
+  @media (min-width: 48rem) {
+    --size: 11rem;
+  }
+}
+
+.trophy-sides {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transform: translate(var(--vx), var(--vy)) perspective(var(--eye))
+    translate(calc(-1 * var(--vx)), calc(-1 * var(--vy)));
+  transform-style: preserve-3d;
+
+  span {
+    --light: 255 255 255;
+
+    position: absolute;
+    top: calc(6 * var(--unit));
+    left: 0;
+    width: calc(var(--length) * var(--unit));
+    height: 3.5rem;
+    transform-origin: 0 0;
+    transform: translate(
+        calc(var(--from-x) * var(--unit)),
+        calc(var(--from-y) * var(--unit))
+      )
+      rotateZ(var(--angle)) rotateX(-90deg);
+    backface-visibility: hidden;
+    background:
+      linear-gradient(rgb(var(--light) / 70%), rgb(var(--light) / 6%)), #000;
+  }
+
+  span[data-red] {
+    --light: 255 0 0;
+  }
+
+  @supports (animation-timeline: view()) {
+    animation: trophy linear both;
+    animation-timeline: --trophy;
+  }
+
+  [data-motion='off'] & {
+    animation: none;
+  }
+}
+
+/* The middle of the screen passes from above a trophy to below it. */
+@keyframes trophy {
+  from {
+    transform: translate(var(--vx), -50vh) perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), 50vh);
+  }
+
+  to {
+    transform: translate(var(--vx), calc(50vh + var(--height)))
+      perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), calc(-50vh - var(--height)));
   }
 }
 
@@ -250,10 +333,6 @@ html:not([data-zoomed]) {
 }
 
 [data-reach] {
-  body {
-    position: relative;
-  }
-
   .corridor-page {
     position: absolute;
     inset: 0 calc(-1 * var(--reach-x));
@@ -652,4 +731,56 @@ html:not([data-zoomed]) {
 
 [data-motion='off'] .sections {
   transition: none;
+}
+
+/* What `rm -rf /` leaves: a page that nobody designed. */
+.gone {
+  display: grid;
+  align-content: center;
+  min-height: 100svh;
+  padding: 2rem max(1.5rem, env(safe-area-inset-left));
+  font:
+    1rem/1.6 system-ui,
+    sans-serif;
+  background: #000;
+
+  h1 {
+    outline: none;
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  h1 + p {
+    margin-top: 1rem;
+  }
+
+  code {
+    font-family: ui-monospace, monospace;
+  }
+
+  p:nth-of-type(3) {
+    margin-top: 1rem;
+  }
+
+  button {
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+/* Long enough to believe it. */
+.gone-rescue {
+  margin-top: 4rem;
+  color: #a1a1a1;
+  animation: rescue 1s 3.5s both;
+
+  &:focus-within {
+    animation: none;
+  }
+}
+
+@keyframes rescue {
+  from {
+    opacity: 0;
+  }
 }

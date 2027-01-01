@@ -90,15 +90,27 @@ export async function mountScene(
     const home = document
       .querySelector('[data-wordmark], [data-logo]')
       ?.getBoundingClientRect()
+    const above = root.getBoundingClientRect().top
     // Room under the letters for their depth and their glow.
     const room = 40 + (home?.height ?? 0) * 0.9
+    const tall = (home ? home.bottom - above : 0) + room
     strip = {
       top: 0,
-      height: Math.ceil((home ? home.bottom + scrollY : 0) + room),
+      // Positions come out a hair different at every scroll position, and a new
+      // size clears the canvas.
+      height:
+        Math.abs(tall - strip.height) < 1 ? strip.height : Math.ceil(tall),
       // Ordinary displays get four pixels for every one of their own.
       density: ratio < 2 ? ratio * 2 : ratio
     }
-    canvases.wordmark.style.height = `${strip.height}px`
+    const { style } = canvases.wordmark
+    style.height = `${strip.height}px`
+    // The canvas scrolls with the page, until its letters are where they dock.
+    const dock = docks.matches
+      ? document.querySelector('[data-dock]')?.getBoundingClientRect()
+      : undefined
+    style.position = dock ? 'sticky' : 'absolute'
+    style.top = dock && home ? `${dock.top - (home.top - above)}px` : '0px'
     const changed =
       JSON.stringify([width, height, reach, ratio, strip]) !== before
     if (changed) density = native()
@@ -181,9 +193,15 @@ export async function mountScene(
     grid?.resize(size(reach.width, reach.height, density))
   }
 
-  /** Where the letters are in the viewport, and how much is spelled out. */
+  /**
+   * Where the letters are in the viewport, and how much is spelled out. `top` is
+   * where their canvas is. The browser moves that, so all positions come from
+   * the same measurement and none from `scrollY`. That one goes below zero when
+   * Safari lets the page bounce, and then the two don't add up.
+   */
   function letters(
-    dt: number
+    dt: number,
+    top: number
   ): { place: Placement; progress: number } | undefined {
     const logo = document.querySelector('[data-logo]')?.getBoundingClientRect()
     if (logo) {
@@ -194,18 +212,20 @@ export async function mountScene(
       .querySelector('[data-wordmark]')
       ?.getBoundingClientRect()
     if (!box) return
-    const scroll = Math.max(0, scrollY)
-    const target = foldedAt(scroll, height)
+    const target = foldedAt(Math.max(0, scrollY), height)
     const folded = getSettings().motion
       ? fold.step(target, dt)
       : fold.jump(target)
     const place = placeWordmark({
-      home: { x: box.x, y: box.y + scrollY, width: box.width },
+      home: {
+        x: box.x,
+        y: top + box.y - root.getBoundingClientRect().top,
+        width: box.width
+      },
       dock: docks.matches
         ? document.querySelector('[data-dock]')?.getBoundingClientRect()
         : undefined,
       stacked: stacked.matches,
-      scroll,
       folded,
       grown: clamp((introTime - POWER_ON) / GROW)
     })
@@ -262,12 +282,10 @@ export async function mountScene(
       peak
     }
 
-    // On small screens the letters scroll with the page, and so does their
-    // canvas, which keeps the two together whatever the frame rate.
-    const top = docks.matches
-      ? 0
-      : canvases.wordmark.getBoundingClientRect().top
-    const spelled = letters(dt)
+    // The browser scrolls the canvas of the letters, which keeps them together
+    // with the page whatever the frame rate.
+    const top = canvases.wordmark.getBoundingClientRect().top
+    const spelled = letters(dt, top)
     const gone = top + strip.height < 0
     const flat = 1 - clamp(introTime / POWER_ON)
     const state = JSON.stringify(

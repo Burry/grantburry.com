@@ -8,8 +8,8 @@ export function Ink({ children }: { children: ReactNode }) {
 }
 
 interface LitProps {
-  width: number
-  height: number
+  /** The same as the SVG has, because not every one starts at 0. */
+  viewBox: string
   /** For shapes in the accent colour. */
   red?: boolean
   children: ReactNode
@@ -19,8 +19,9 @@ interface LitProps {
  * The same for the shapes of an SVG. They are drawn once in the current colour,
  * and once as a mask over a bright swatch, which takes over where it can.
  */
-export function Lit({ width, height, red: accent, children }: LitProps) {
+export function Lit({ viewBox, red: accent, children }: LitProps) {
   const id = useId()
+  const [x = 0, y = 0, width = 0, height = 0] = viewBox.split(' ').map(Number)
   return (
     <>
       <g className="hdr-unlit">
@@ -31,8 +32,8 @@ export function Lit({ width, height, red: accent, children }: LitProps) {
       </mask>
       <image
         href={accent ? red : white}
-        x={width * -0.05}
-        y={height * -0.05}
+        x={x - width * 0.05}
+        y={y - height * 0.05}
         width={width * 1.1}
         height={height * 1.1}
         preserveAspectRatio="none"

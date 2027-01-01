@@ -9,7 +9,6 @@ import { External, PANEL, QUIET, Section } from './parts'
 
 function Mark({ name, className }: { name: Link['name']; className: string }) {
   const { viewBox, paths } = MARKS[name]
-  const [, , width = 0, height = 0] = viewBox.split(' ').map(Number)
   return (
     <svg
       aria-hidden="true"
@@ -17,7 +16,7 @@ function Mark({ name, className }: { name: Link['name']; className: string }) {
       fillRule="evenodd"
       className={`fill-current ${className}`}
     >
-      <Lit width={width} height={height}>
+      <Lit viewBox={viewBox}>
         {paths.map((path) => (
           <path key={path} d={path} />
         ))}
