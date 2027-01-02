@@ -68,10 +68,12 @@ export function files(columns: number): Record<string, string> {
         )
   ])
 
-  const projects = PROJECTS.map(({ name, detail, href }): [string, string] => [
-    fileOf('projects', name),
-    page(name, detail, href)
-  ])
+  const projects = PROJECTS.map(
+    ({ name, when, detail, href, back }): [string, string] => [
+      fileOf('projects', name),
+      page(name, when, detail, back?.detail, href)
+    ]
+  )
 
   const all: Record<string, string> = {
     'readme.md': page('Grant Burry', SITE.description, INTRO, SITE.source),

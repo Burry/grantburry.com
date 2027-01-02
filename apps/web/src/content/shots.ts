@@ -6,6 +6,12 @@ import bigspringNarrow from '@/assets/work/bigspring-narrow.avif'
 import bigspringNarrowClip from '@/assets/work/bigspring-narrow.mp4'
 import bigspringWide from '@/assets/work/bigspring-wide.avif'
 import bigspringWideClip from '@/assets/work/bigspring-wide.mp4'
+import consolePicture from '@/assets/work/brrr-console.avif'
+import consoleClip from '@/assets/work/brrr-console.mp4'
+import printerNarrow from '@/assets/work/brrr-meme-narrow.avif'
+import printerNarrowClip from '@/assets/work/brrr-meme-narrow.mp4'
+import printerWide from '@/assets/work/brrr-meme-wide.avif'
+import printerWideClip from '@/assets/work/brrr-meme-wide.mp4'
 import eva from '@/assets/work/eva.avif'
 import evaClip from '@/assets/work/eva.mp4'
 import evolveNarrow from '@/assets/work/evolve-rfi-narrow.avif'
@@ -15,6 +21,8 @@ import evolveWideClip from '@/assets/work/evolve-rfi-wide.mp4'
 import fireblocksNarrow from '@/assets/work/fireblocks-relay-narrow.avif'
 import fireblocksWide from '@/assets/work/fireblocks-relay-wide.avif'
 import graduation from '@/assets/work/graduation-slide.avif'
+import homebridge from '@/assets/work/homebridge.avif'
+import homebridgeClip from '@/assets/work/homebridge.mp4'
 import veil from '@/assets/work/mark-of-the-veil.avif'
 import veilClip from '@/assets/work/mark-of-the-veil.mp4'
 import me4uNarrow from '@/assets/work/me4u-narrow.avif'
@@ -23,6 +31,12 @@ import me4uWide from '@/assets/work/me4u-wide.avif'
 import me4uWideClip from '@/assets/work/me4u-wide.mp4'
 import palletNarrow from '@/assets/work/pallet-narrow.avif'
 import palletWide from '@/assets/work/pallet-wide.avif'
+import panic from '@/assets/work/panic-button.avif'
+import panicClip from '@/assets/work/panic-button.mp4'
+import plex from '@/assets/work/plex-theme.avif'
+import plexClip from '@/assets/work/plex-theme.mp4'
+import sigmaker from '@/assets/work/sigmaker.avif'
+import sigmakerClip from '@/assets/work/sigmaker.mp4'
 import vmware from '@/assets/work/vmware.avif'
 
 interface Source {
@@ -113,6 +127,54 @@ export const SHOTS = {
     height: 800,
     clip: veilClip,
     alt: 'A boss fight in Mark of the Veil. A purple unicorn in a leather harness shoots at the Skybell Seraph, a winged bell with a halo of blue light, between the towers of a ruined city at night, until it falls.'
+  },
+  console: {
+    src: consolePicture,
+    width: 1176,
+    height: 1226,
+    clip: consoleClip,
+    alt: 'A trading console with made-up prices. A chart follows bitcoin above its strike while a clock counts down, and below it are the depth of the market and the order book.'
+  },
+  printer: {
+    src: printerWide,
+    width: 1600,
+    height: 880,
+    clip: printerWideClip,
+    narrow: {
+      src: printerNarrow,
+      width: 1104,
+      height: 1504,
+      clip: printerNarrowClip
+    },
+    alt: 'The “money printer go brrr” meme as a web page. A furious pink man in a suit cranks a press that spits out dollar bills, below a stock chart, and next to a slider that makes him faster.'
+  },
+  panic: {
+    src: panic,
+    width: 1600,
+    height: 1000,
+    clip: panicClip,
+    alt: 'The button of Panic Button. A gray hexagon says ARM, turns red and says PANIC, pulses while the alarm goes out, and ends with a checkmark.'
+  },
+  homebridge: {
+    src: homebridge,
+    width: 1600,
+    height: 1000,
+    clip: homebridgeClip,
+    alt: 'The plugin at work in Homebridge, with a made-up apartment. The front door unlocks, and the lights in the living room, the hallway, and the kitchen go on and off.'
+  },
+  sigmaker: {
+    src: sigmaker,
+    width: 1600,
+    height: 1000,
+    clip: sigmakerClip,
+    alt: 'Sigmaker, with a form on the left and the signature on the right. Jon Doe, Chief Executive Dog Walker at Pyramid Scheme, Inc., becomes Sig Nature as the form fills in, and a button copies the HTML.'
+  },
+  plex: {
+    src: plex,
+    width: 1600,
+    height: 1000,
+    clip: plexClip,
+    alt: 'Organizr in the colors of Plex, with a rail of apps on the left and rows of open movies by the Blender Studio. One of them, Spring, opens with its details.'
   },
   kompromat: {
     src: kompromat,

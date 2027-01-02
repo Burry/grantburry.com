@@ -1,7 +1,13 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["vite/client", "bun", "@webgpu/types", "@vgpu/wgsl/wgsl-types"],
+    "types": [
+      "vite/client",
+      "bun",
+      "@webgpu/types",
+      "@vgpu/wgsl/wgsl-types",
+      "@serwist/vite/typings"
+    ],
     "paths": {
       "@/*": ["./src/*"],
       "@workspace/ui/*": ["../../packages/ui/src/*"]

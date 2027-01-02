@@ -44,6 +44,7 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-muted-foreground: var(--muted-foreground);
+  --color-prose: var(--prose);
   --color-border: var(--border);
   --color-ring: var(--ring);
 }
@@ -54,7 +55,8 @@
   --background: #000;
   --foreground: #fff;
   --primary: #f00;
-  --muted-foreground: #a8a8a8;
+  --muted-foreground: #a0a0a0;
+  --prose: #dcdcdc;
   --border: rgb(255 255 255 / 20%);
   --ring: #fff;
 }
@@ -76,7 +78,8 @@
   @supports (dynamic-range-limit: no-limit) {
     @media (dynamic-range: high) and (forced-colors: none) {
       html {
-        --muted-foreground: #c8c8c8;
+        --muted-foreground: #b4b4b4;
+        --prose: #f0f0f0;
       }
     }
   }

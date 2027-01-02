@@ -42,7 +42,7 @@ const Slab = ({ href, icon, class: className, children }: SlabProps) => (
 )
 
 export const Hero = () => (
-  <header id="top" class="opening pb-4 md:pb-14">
+  <header id="top" class="opening pb-4">
     <h1>
       <span class="sr-only">{SITE.name}</span>
       <Wordmark />

@@ -1,4 +1,5 @@
 import type { LogoName } from './logos'
+import type { ProjectName } from './project-marks'
 import type { ShotName } from './shots'
 
 export const SITE = {
@@ -144,9 +145,9 @@ export const PREVIOUS_JOBS: readonly Job[] = [
     name: 'Pallet',
     when: 'Co-founder, 2018 to 2020',
     detail:
-      'Pallet was a procurement marketplace for construction that I co-founded in college, and there is a patent application to show for it.',
+      'Pallet was a procurement marketplace for construction that I co-founded in college. We applied for patent US20200242174A1.',
     proof: {
-      words: 'patent application',
+      words: 'US20200242174A1',
       href: 'https://patents.google.com/patent/US20200242174A1/en'
     },
     shot: 'pallet',
@@ -157,11 +158,13 @@ export const PREVIOUS_JOBS: readonly Job[] = [
 export const JOBS: readonly Job[] = [JOB, ...PREVIOUS_JOBS]
 
 export interface Project {
-  name: string
+  name: ProjectName
   href?: string
+  when: string
   detail: string
-  /** Only for one that is worth looking at. */
-  shot?: ShotName
+  shot: ShotName
+  /** What shows when someone turns the card over. */
+  back?: { detail: string; shot: ShotName }
 }
 
 export const SCHOOL = {
@@ -176,41 +179,58 @@ export const SCHOOL = {
   ]
 } as const
 
+/** The newest first. The page puts those with a picture in front. */
 export const PROJECTS: readonly Project[] = [
   {
     name: 'Mark of the Veil',
     href: 'https://mark-of-the-veil.burry.io',
+    when: '2026',
     shot: 'veil',
     detail:
       'An eight-chapter action game for the browser, which began as a test of vibe coding with friends through a group chat.'
   },
   {
     name: 'BRRR.money',
+    when: '2026',
+    shot: 'console',
     detail:
-      'An experimental trading system run by agents, which grew out of a viral novelty site that more than a million people visited for some reason.'
+      'An experimental trading system run by agents, who work around the clock so that I don’t have to.',
+    back: {
+      shot: 'printer',
+      detail:
+        'It began as a viral meme, which over a million people visited for some reason.'
+    }
   },
   {
     name: 'Panic Button',
+    when: '2023',
+    shot: 'panic',
     detail:
       'An obnoxious alerting system that reports urgent problems through the speakers, the lights, the HVAC, and the telephone.'
   },
   {
-    name: 'Plex Theme for Organizr',
-    href: 'https://github.com/Burry/Organizr-Plex-Theme',
+    name: 'homebridge-smartrent',
+    href: 'https://github.com/Burry/homebridge-smartrent',
+    when: '2022',
+    shot: 'homebridge',
     detail:
-      'A theme that makes the Organizr home server dashboard look like Plex, and somehow my most starred repository.'
+      'A plugin that put the locks, switches, and sensors of SmartRent apartments in Apple HomeKit, until I moved out of mine.'
   },
   {
     name: 'Sigmaker',
     href: 'https://sigmaker.app',
+    when: '2019',
+    shot: 'sigmaker',
     detail:
       'A generator for email signatures, so that nobody has to write HTML for Outlook by hand.'
   },
   {
-    name: 'homebridge-smartrent',
-    href: 'https://github.com/Burry/homebridge-smartrent',
+    name: 'Plex Theme for Organizr',
+    href: 'https://github.com/Burry/Organizr-Plex-Theme',
+    when: '2018',
+    shot: 'plex',
     detail:
-      'A plugin that put the locks, switches, and sensors of SmartRent apartments in Apple HomeKit, until I moved out of mine.'
+      'A theme that makes the Organizr home server dashboard look like Plex, and somehow my most starred repository.'
   }
 ]
 

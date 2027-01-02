@@ -75,6 +75,7 @@ test('every control has a name of its own', () => {
       'Motion',
       'Section: Home',
       'Terminal',
+      'Turn over BRRR.money',
       ...STACK.flatMap(toolsOf).map(({ name }) => name)
     ].toSorted()
   )
@@ -409,6 +410,29 @@ test('recordings play while they can be seen, and motion is on', () => {
   expect(clip.hasAttribute('src')).toBe(false)
   restore()
   play.mockRestore()
+})
+
+test('a card with a back turns for a mouse, a tap and a key', async () => {
+  const user = open()
+  const card = control('Turn over BRRR.money')
+  const over = () => card.getAttribute('aria-pressed')
+  expect(over()).toBe('false')
+
+  const pass = (type: string, pointerType: string) =>
+    card.dispatchEvent(new PointerEvent(type, { pointerType }))
+  pass('pointerenter', 'mouse')
+  expect(over()).toBe('true')
+  pass('pointerleave', 'mouse')
+  expect(over()).toBe('false')
+  // A finger also enters and leaves, around a click that turns the card.
+  pass('pointerenter', 'touch')
+  expect(over()).toBe('false')
+
+  card.focus()
+  await user.keyboard('{Enter}')
+  expect(over()).toBe('true')
+  await user.keyboard('{Enter}')
+  expect(over()).toBe('false')
 })
 
 test('the graduation slide stays folded until someone opens it', async () => {

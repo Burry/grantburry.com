@@ -13,19 +13,36 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 </urlset>
 `
 
+// This is a page and not an app, and `browser` keeps it from being installed.
+// Someone can still put it on a home screen, which is what the icons are for.
 const manifest = {
+  id: '/',
   name: SITE.name,
   short_name: SITE.name,
   description: SITE.summary,
+  lang: 'en',
+  dir: 'ltr',
   start_url: '/',
-  display: 'standalone',
+  scope: '/',
+  display: 'browser',
   background_color: '#000000',
   theme_color: '#000000',
-  icons: [192, 512].map((size) => ({
-    src: `/android-chrome-${size}x${size}.png`,
-    sizes: `${size}x${size}`,
-    type: 'image/png'
-  }))
+  icons: [
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    {
+      src: '/icon-maskable-512.png',
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'maskable'
+    },
+    {
+      src: '/icon-monochrome.svg',
+      sizes: 'any',
+      type: 'image/svg+xml',
+      purpose: 'monochrome'
+    }
+  ]
 }
 
 /** What the site has at its root besides pages, by file name. */

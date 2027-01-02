@@ -15,6 +15,7 @@ import { scene } from './scene'
 import { sections } from './sections'
 import { slide } from './slide'
 import { stack } from './stack'
+import { twoSided } from './two-sided'
 
 /** What comes to life, for every element that matches. */
 const ISLANDS: readonly (readonly [selector: string, island: Island])[] = [
@@ -29,6 +30,7 @@ const ISLANDS: readonly (readonly [selector: string, island: Island])[] = [
   ['#key', key],
   ['[data-atlas]', places],
   ['#work [aria-controls="slide"]', slide],
+  ['.two-sided button', twoSided],
   ['[data-clip]', recording],
   ['.numeral', numbers]
 ]

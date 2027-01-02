@@ -51,13 +51,6 @@ export async function fill(
   return html
 }
 
-/** The script, styles and fonts that a page asks for by itself. */
-const assetsOf = (html: string) =>
-  Array.from(
-    html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/gu),
-    ([, path = '']) => path
-  )
-
 function send(response: ServerResponse, status: number, html: string) {
   response.statusCode = status
   response.setHeader('Content-Type', 'text/html')
@@ -96,21 +89,10 @@ export function prerender(): Plugin {
             pathToFileURL(join(server, 'pages.js')).href
           )) as typeof Pages
           const template = await Bun.file(join(dist, 'index.html')).text()
-          const worker = await Bun.build({
-            entrypoints: [join(root, 'worker/sw.ts')],
-            minify: true,
-            define: {
-              VERSION: JSON.stringify(Bun.hash(template).toString(36)),
-              ASSETS: JSON.stringify(assetsOf(template))
-            }
-          })
           await Promise.all([
             cp(join(server, 'assets'), join(dist, 'assets'), {
               recursive: true
             }),
-            ...worker.outputs.map((script) =>
-              Bun.write(join(dist, 'sw.js'), script)
-            ),
             ...Object.entries(pages.files).map(([name, text]) =>
               Bun.write(join(dist, name), text)
             ),

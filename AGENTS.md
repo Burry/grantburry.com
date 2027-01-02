@@ -11,6 +11,7 @@ Guidance for coding agents working on **grantburry.com**, Grant Burry's personal
 - **Tailwind CSS 4** for the styles, with the tokens in `packages/ui`.
 - **vgpu** draws the 3D scene with WebGPU. Shaders are WGSL modules imported as `.wgsl` files.
 - **wterm** and **just-bash** are the terminal and the shell in it, and **NumberFlow** rolls the numbers. They load when they are needed.
+- **Serwist** is the service worker, with its adapters for Vite and the page.
 - **TypeScript 7.1** provides editor types. `bun check` does the checking.
 
 ## Commands
@@ -26,6 +27,7 @@ bun lint --type-aware  # lint only, add --fix to fix
 bun fmt                # format in place
 bun test               # tests only
 bun run --cwd apps/web open-graph  # retake the OpenGraph picture
+bun run --cwd apps/web icons       # draw the icons again
 bun run --cwd apps/web land        # work out the land on the globe again
 ```
 
@@ -43,24 +45,24 @@ Run `bun run verify` and `bun run build` before pushing.
 
 ## Layout
 
-| Path                   | What is there                                                                 |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `packages/html/`       | The JSX runtime, and the attributes it accepts.                               |
-| `packages/ui/`         | Theme tokens, shared utilities and the HDR swatches.                          |
-| `apps/web/build/`      | The Vite plugins that write the pages and the service worker.                 |
-| `apps/web/scripts/`    | `open-graph.ts` takes the picture for link previews, `land.ts` maps the land. |
-| `apps/web/worker/`     | The service worker, in its own TypeScript project.                            |
-| `apps/web/src/content` | All copy, links, logos, the stack and the PGP key. Change words here first.   |
-| `…/src/pages/`         | The pages, their `<head>`, and files such as `robots.txt`. Only for Node.     |
-| `…/src/components/`    | The markup of each part. Only for the build, so no events and no state.       |
-| `…/src/islands/`       | The behaviour of each part. `index.ts` lists them.                            |
-| `…/src/lib/`           | What the islands share: motion, signals, loading, loops, the GPU, Safari.     |
-| `…/src/styles/`        | One file for each part that needs more than utilities.                        |
-| `…/src/wordmark/`      | The letters and the timeline that grows gb into grant burry.                  |
-| `…/src/scene/`         | The WebGPU scene. See “The scene and the page” below.                         |
-| `…/src/pile/`          | The physics of the stack. See “The stack” below.                              |
-| `…/src/globe/`         | The globe in Places. See “The globe” below.                                   |
-| `…/src/shell/`         | The terminal. See “The terminal” below.                                       |
+| Path                   | What is there                                                               |
+| ---------------------- | --------------------------------------------------------------------------- |
+| `packages/html/`       | The JSX runtime, and the attributes it accepts.                             |
+| `packages/ui/`         | Theme tokens, shared utilities and the HDR swatches.                        |
+| `apps/web/build/`      | The Vite plugins that write the pages and the service worker.               |
+| `apps/web/scripts/`    | The picture for link previews, the icons, and the land on the globe.        |
+| `apps/web/worker/`     | The service worker, in its own TypeScript project.                          |
+| `apps/web/src/content` | All copy, links, logos, the stack and the PGP key. Change words here first. |
+| `…/src/pages/`         | The pages, their `<head>`, and files such as `robots.txt`. Only for Node.   |
+| `…/src/components/`    | The markup of each part. Only for the build, so no events and no state.     |
+| `…/src/islands/`       | The behaviour of each part. `index.ts` lists them.                          |
+| `…/src/lib/`           | What the islands share: motion, signals, loading, loops, the GPU, Safari.   |
+| `…/src/styles/`        | One file for each part that needs more than utilities.                      |
+| `…/src/wordmark/`      | The letters and the timeline that grows gb into grant burry.                |
+| `…/src/scene/`         | The WebGPU scene. See “The scene and the page” below.                       |
+| `…/src/pile/`          | The physics of the stack. See “The stack” below.                            |
+| `…/src/globe/`         | The globe in Places. See “The globe” below.                                 |
+| `…/src/shell/`         | The terminal. See “The terminal” below.                                     |
 
 ## Islands
 
@@ -80,18 +82,21 @@ Run `bun run verify` and `bun run build` before pushing.
 - Square corners, hairline borders, large tight headlines.
 - Write in full, flowing sentences, and end each with a full stop. Don't give Grant a job title. Keep jokes to a few places.
 - Everything in a card keeps `--pad` from its edges, on all four sides. `trim` cuts text down to its letters, so that the space above a line is the space you asked for. `--between` is the space from one section to the next.
+- Small text is either a `label` or `prose`. Dates, captions and handles are labels, in a darker grey and a medium weight. Whatever describes something is prose, in a lighter grey. Controls are `quiet`. The sentences that matter most are white.
 - The title of a section stands on the top edge of its first card. `section-title` sees to that, also where a title breaks into two lines.
 - Don't state where Grant lives.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data. Eva is the one internal tool, and its recording uses a demo listing.
-- Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. The DJ sets and Eva only have a wide one. They all play by themselves, without sound or controls. Keep them under 45 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
+- Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. The DJ sets, Eva and the side quests only have a wide one, apart from the money printer. They all play by themselves, without sound or controls. Keep them under 45 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
 - Pictures and recordings need at least two pixels for every CSS pixel at their largest, and three on phones. A wide one is up to 1440 CSS pixels wide on a laptop, and a narrow one about 390. Update `content/shots.ts` along with the files. BigSpring has less, because its recording has no more.
 - Private projects share one entry in the side quests. Don't name them.
 - Every company in Work has one card. What came out of a job is in its `results`, and sits inside that card, next to the company on wide screens and below it on others. All of them start at the same height, with the words above the screens. The grids only start where there is room for two columns, because a phone takes seconds to lay out grids inside grids.
-- `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose, apart from Pallet's patent application, which is the `proof` of that job.
+- `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose, apart from the number of Pallet's patent application, which is the `proof` of that job.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide.
-- Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
-- Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools and links are in `stack-marks.ts` and `link-marks.ts`, cropped to their edges and filled with the even-odd rule. Their comments say where they are from.
-- The trophies in `trophies.ts` are our own drawings. Never use the seal of the Federal Reserve, which federal law protects.
+- Side quests stay small. `PROJECTS` is newest first, and each has the year of its first real commit. The first two cards are bigger, so every row is full at one, two and three columns. Only link to what is public.
+- Every side quest has a recording of the real thing with made-up data. Films and shows in it are open ones, such as those of the Blender Studio, and no score or review is made up for them. BRRR.money is private, so its front only shows the demo of its console, without names of markets or strategies.
+- A card with a `back` turns over while a mouse is on it, and with each tap or key. `TwoSided` covers it with a button that stays flat, so the card never turns away from under the pointer. Without scripts, the back is below the front. Only the side that shows plays its recording. The back of BRRR.money is white, like the meme site it shows. Keep that recording's slider under 90, because the word flashes too often above that.
+- Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools, links and side quests are in `stack-marks.ts`, `link-marks.ts` and `project-marks.ts`, cropped to their edges and filled with the even-odd rule. Side quests get a glyph and never a wordmark, because their name is next to it. Their comments say where they are from.
+- The trophies in `trophies.ts` are our own drawings. Never use the real seal of the Federal Reserve, which federal law protects. The one in the money printer meme is a drawing of ours as well, with a flag, a fan of bills and other words.
 - Numbers in running text go through `Numbers`, which rolls them as they come into view. `Ink` and `Numbers` can wrap each other.
 
 ## The scene and the page
@@ -177,6 +182,13 @@ Run `bun run verify` and `bun run build` before pushing.
 - `rm -rf /` takes the site down. `erases` in `erase.ts` spots it, `lib/crash.ts` drops what is on the screen, and `islands/gone.ts` shows the error page that stays, with a way back.
 - The Node build of just-bash replaces globals such as `performance.now` while a command runs, and the browser build doesn't. The tests load the browser build.
 
+## The service worker
+
+- `worker/sw.ts` configures Serwist, and `main.ts` registers it through `virtual:serwist`, in builds only. It is there for when the connection is gone.
+- Pages always come from the network. `index.html` is saved with the script, styles and fonts that it can't start without, and only shows up offline. Serwist answers from its saved files first, so the route for pages goes in front of its own.
+- Other files in `/assets` are kept once someone has seen them, and a new version starts over.
+- `build/worker.ts` uses the parts of `@serwist/vite` instead of its `serwist()` plugin, which would build the worker before `prerender` has written the pages.
+
 ## Link previews
 
 - `/open-graph` exists only in the dev server. It is made of `Logo`, `Headline` and the scene, at 1200 by 630.
@@ -184,6 +196,13 @@ Run `bun run verify` and `bun run build` before pushing.
 - It needs Chrome. On a machine without a GPU, set `BUN_CHROME_PATH` to a `chrome-headless-shell`. Bun starts Chrome with `--disable-gpu`, which kills the scene, so the script starts its own.
 - Some apps show it at 16:9 or squarer and cut off both sides, so everything in it keeps a wide margin left and right.
 - `pages/head.tsx` writes every meta tag and the JSON-LD from `content/site.ts`. Previews on Vercel point to their own copy of the picture.
+
+## Icons
+
+- `icon.svg` is the gb in black or white, whichever the browser's colours ask for. It is drawn on 16 pixels, so it stays sharp in a tab. `favicon.ico` is the same in red, which shows on both, for browsers that don't take the other one.
+- `bun run --cwd apps/web icons` draws that one and the PNGs with the scene itself, and needs a GPU or a Vulkan driver, but no browser. Run it after changing the letters or how they look.
+- The icon for home screens lines up with Apple's grid, and is black up to the corners, because the phone rounds them. The maskable one has smaller letters, since launchers may cut off everything outside of a circle that is 80% as wide.
+- The manifest is in `pages/files.ts`. Its `display` is `browser`, because this is a page and not an app, and nothing should offer to install it. Leave out what only installed apps use, such as screenshots and shortcuts, even where PWABuilder asks for it.
 
 ## Accessibility
 

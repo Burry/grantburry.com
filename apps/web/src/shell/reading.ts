@@ -124,9 +124,13 @@ export function reading() {
       help: 'Side quests',
       run: (_args, { ink, width }) =>
         between(
-          PROJECTS.map(({ name, href, detail }) => [
+          PROJECTS.map(({ name, href, when, detail, back }) => [
             href ? ink.link(href, name) : ink.bright(name),
-            ...wrap(detail.split(' '), width)
+            ink.dim(when),
+            ...wrap(
+              (back ? `${detail} ${back.detail}` : detail).split(' '),
+              width
+            )
           ])
         )
     },

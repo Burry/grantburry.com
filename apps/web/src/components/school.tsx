@@ -22,7 +22,7 @@ export function School() {
           />
         </External>
         <div class="flex max-w-[62ch] flex-col gap-5">
-          <p class="text-sm quiet trim">
+          <p class="text-sm label trim">
             <Numbers>{SCHOOL.when}</Numbers>
           </p>
           <p class="leading-relaxed text-pretty trim">

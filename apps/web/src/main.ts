@@ -1,3 +1,5 @@
+import { getSerwist } from 'virtual:serwist'
+
 import './styles/index.css'
 import { mount } from './islands'
 
@@ -9,9 +11,11 @@ if (import.meta.hot) {
   import.meta.hot.dispose(stop)
 }
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD) {
   // oxlint-disable-next-line unicorn/prefer-top-level-await -- What imports from here would wait for it.
-  void navigator.serviceWorker.register('/sw.js').catch(() => {
-    // The site only needs it offline.
-  })
+  void getSerwist()
+    .then((worker) => worker?.register())
+    .catch(() => {
+      // The site only needs it offline.
+    })
 }

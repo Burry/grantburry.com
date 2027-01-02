@@ -3,105 +3,172 @@ import { runInNewContext } from 'node:vm'
 
 const ORIGIN = 'https://grantburry.com'
 
-/** Runs the worker as `build/prerender.ts` makes it, over a fake network. */
+/** Runs the worker as `build/worker.ts` makes it, over a fake network. */
 const { outputs } = await Bun.build({
   entrypoints: [new URL('../worker/sw.ts', import.meta.url).pathname],
-  define: { VERSION: '"new"', ASSETS: '["/assets/index.js"]' }
+  format: 'iife',
+  define: {
+    MANIFEST: JSON.stringify([
+      { url: 'index.html', revision: 'new' },
+      'assets/index.js'
+    ]),
+    'process.env.NODE_ENV': '"production"'
+  }
 })
 const code = (await outputs[0]?.text()) ?? ''
 
-interface Lifecycle {
-  waitUntil: (work: Promise<unknown>) => void
+type Network = (path: string) => Promise<Response>
+const addressOf = (request: Request | string) =>
+  new URL(typeof request === 'string' ? request : request.url, ORIGIN).href
+
+/** Only what the worker needs: one entry for each address. */
+function createCache() {
+  const kept = new Map<string, Response>()
+  return {
+    put: mock((request: Request | string, response: Response) => {
+      kept.set(addressOf(request), response)
+      return Promise.resolve()
+    }),
+    match: (request: Request | string) =>
+      Promise.resolve(kept.get(addressOf(request))?.clone()),
+    keys: () =>
+      Promise.resolve(Array.from(kept.keys(), (url) => new Request(url))),
+    delete: (request: Request | string) =>
+      Promise.resolve(kept.delete(addressOf(request)))
+  }
 }
 
-function start(
-  network: (request: Request | string) => Promise<Response>,
-  put = mock(() => Promise.resolve())
-) {
-  const listeners = new Map<string, (event: unknown) => void>()
-  const kept = new Map<string, string>()
-  const cache = {
-    put,
-    addAll: (paths: string[]) => {
-      for (const path of paths) kept.set(path, `cached ${path}`)
-      return Promise.resolve()
-    }
+class WorkerEvent extends Event {
+  answer: Promise<Response> | undefined
+  readonly request: Request
+  private readonly work: Promise<unknown>[] = []
+  constructor(name: string, request = new Request(ORIGIN)) {
+    super(name)
+    this.request = request
   }
-  const caches = {
-    open: () => Promise.resolve(cache),
-    match: (request: Request | string) => {
-      const { pathname } = new URL(
-        typeof request === 'string' ? request : request.url,
-        ORIGIN
-      )
-      const text = kept.get(pathname)
-      return Promise.resolve(
-        text === undefined ? undefined : new Response(text)
-      )
+  respondWith(answer: Promise<Response>) {
+    this.answer = answer
+  }
+  waitUntil(task: Promise<unknown>) {
+    this.work.push(task)
+  }
+  async done() {
+    // Work can lead to more of it.
+    for (const task of this.work) await task
+  }
+}
+
+function start(network: Network, left: readonly string[] = []) {
+  const stored = new Map(left.map((name) => [name, createCache()]))
+  const open = (name: string) => {
+    const cache = stored.get(name) ?? createCache()
+    stored.set(name, cache)
+    return Promise.resolve(cache)
+  }
+  const target = new EventTarget()
+  const scope = Object.assign(target, {
+    caches: {
+      open,
+      keys: () => Promise.resolve([...stored.keys()]),
+      delete: (name: string) => Promise.resolve(stored.delete(name)),
+      match: async (
+        request: Request | string,
+        { cacheName }: { cacheName: string }
+      ) => stored.get(cacheName)?.match(request)
     },
-    keys: () => Promise.resolve(['grantburry-old', 'grantburry-new']),
-    delete: mock(() => Promise.resolve(true))
-  }
-  const scope = {
-    addEventListener: (name: string, listener: (event: unknown) => void) =>
-      listeners.set(name, listener),
+    fetch: (request: Request | string) =>
+      network(new URL(addressOf(request)).pathname),
+    location: new URL('/sw.js', ORIGIN),
+    registration: { scope: `${ORIGIN}/` },
     skipWaiting: () => Promise.resolve(),
     clients: { claim: () => Promise.resolve() },
-    location: { origin: ORIGIN }
-  }
-  const globals = { self: scope, caches, fetch: network, URL, Response }
-  runInNewContext(code, globals)
+    ExtendableEvent: WorkerEvent,
+    FetchEvent: WorkerEvent,
+    Headers,
+    Request,
+    Response,
+    URL,
+    setTimeout
+  })
+  runInNewContext(code, Object.assign(scope, { self: scope }))
 
   async function live(name: string) {
-    const work: Promise<unknown>[] = []
-    const event: Lifecycle = { waitUntil: (task) => work.push(task) }
-    listeners.get(name)?.(event)
-    await Promise.all(work)
+    const event = new WorkerEvent(name)
+    target.dispatchEvent(event)
+    await event.done()
   }
   async function get(path: string, mode = 'cors', headers = {}) {
-    let answer: Promise<Response> | undefined
-    const work: Promise<unknown>[] = []
-    const url = new URL(path, ORIGIN).href
-    listeners.get('fetch')?.({
-      request: { url, mode, method: 'GET', headers: new Headers(headers) },
-      respondWith: (response: Promise<Response>) => (answer = response),
-      waitUntil: (task: Promise<unknown>) => work.push(task)
-    })
-    const response = await answer
-    await Promise.all(work)
-    return response?.text()
+    const request = new Request(new URL(path, ORIGIN), { headers })
+    Object.defineProperty(request, 'mode', { value: mode })
+    const event = new WorkerEvent('fetch', request)
+    target.dispatchEvent(event)
+    const response = await event.answer
+    const text = await response?.text()
+    await event.done().catch(() => {})
+    return text
   }
-  return { live, get, put, caches }
+  return { live, get, open, stored }
 }
 
-const online = () => Promise.resolve(new Response('fresh'))
+const online = (path: string) => Promise.resolve(new Response(`fresh ${path}`))
 const offline = () => Promise.reject(new TypeError('Failed to fetch'))
 
-test('pages come from the network, and from the cache without one', async () => {
-  const connected = start(online)
-  await connected.live('install')
-  expect(await connected.get('/', 'navigate')).toBe('fresh')
-  expect(connected.put).toHaveBeenCalledTimes(1)
+/** A visitor whose connection can go away after the worker was installed. */
+async function visit(left?: readonly string[]) {
+  let network: Network = online
+  const worker = start((path) => network(path), left)
+  await worker.live('install')
+  await worker.live('activate')
+  return Object.assign(worker, {
+    disconnect: () => {
+      network = offline
+    },
+    deploy: () => {
+      network = (path) => Promise.resolve(new Response(`newer ${path}`))
+    }
+  })
+}
 
-  const alone = start(offline)
-  await alone.live('install')
-  expect(await alone.get('/', 'navigate')).toBe('cached /')
-  expect(await alone.get('/nowhere', 'navigate')).toBe('cached /')
-  expect(await alone.get('/assets/index.js')).toBe('cached /assets/index.js')
+test('pages come from the network, and from the cache without one', async () => {
+  const { get, disconnect } = await visit()
+  expect(await get('/', 'navigate')).toBe('fresh /')
+  expect(await get('/nowhere', 'navigate')).toBe('fresh /nowhere')
+
+  disconnect()
+  expect(await get('/', 'navigate')).toBe('fresh /index.html')
+  expect(await get('/nowhere', 'navigate')).toBe('fresh /index.html')
+  expect(await get('/assets/index.js')).toBe('fresh /assets/index.js')
+})
+
+test('a saved page never stands in for a newer one', async () => {
+  const { get, deploy, disconnect } = await visit()
+  const addresses = ['/', '/index.html', '/index', '/index.html?utm_source=a']
+  deploy()
+  for (const address of addresses)
+    expect(await get(address, 'navigate')).toStartWith('newer /')
+
+  disconnect()
+  for (const address of addresses)
+    expect(await get(address, 'navigate')).toBe('fresh /index.html')
+})
+
+test('it keeps hashed files that it has seen', async () => {
+  const { get, disconnect } = await visit()
+  expect(await get('/assets/globe.js')).toBe('fresh /assets/globe.js')
+  disconnect()
+  expect(await get('/assets/globe.js')).toBe('fresh /assets/globe.js')
 })
 
 test('a cache without room changes nothing', async () => {
-  const full = new DOMException('Full', 'QuotaExceededError')
-  const put = mock(() => Promise.reject(full))
-  const { live, get } = start(online, put)
-  await live('install')
-  expect(await get('/', 'navigate')).toBe('fresh')
-  expect(await get('/assets/globe.js')).toBe('fresh')
-  expect(put).toHaveBeenCalledTimes(2)
+  const { get, open } = await visit()
+  const { put } = await open('assets')
+  put.mockRejectedValue(new DOMException('Full', 'QuotaExceededError'))
+  expect(await get('/assets/globe.js')).toBe('fresh /assets/globe.js')
+  expect(put).toHaveBeenCalledTimes(1)
 })
 
 test('it leaves recordings and other sites to the browser', async () => {
-  const { get } = start(online)
+  const { get } = await visit()
   expect(await get('/assets/eva.mp4', 'cors', { range: 'bytes=0-' })).toBe(
     undefined
   )
@@ -109,8 +176,7 @@ test('it leaves recordings and other sites to the browser', async () => {
   expect(await get('/resume')).toBe(undefined)
 })
 
-test('a new version throws away the last one', async () => {
-  const { live, caches } = start(online)
-  await live('activate')
-  expect(caches.delete.mock.calls).toEqual([['grantburry-old']] as never)
+test('a new version throws away everything that older ones kept', async () => {
+  const { stored } = await visit(['grantburry-old', 'workbox-old', 'assets'])
+  expect([...stored.keys()]).toEqual([`serwist-precache-v2-${ORIGIN}/`])
 })
