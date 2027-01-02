@@ -160,9 +160,13 @@ Run `bun run verify` and `bun run build` before pushing.
 - `STACK` lists the shelves from the top of the pile to the bottom. What everything else rests on comes last, and falls first.
 - `world.ts` is the physics, with the blocks in `body.ts` and what pushes them in `impulses.ts`. `drop.ts` decides who falls when, `hand.ts` what a pointer does, `sides.ts` draws what is behind the blocks, and `mount.ts` connects them to the page. `islands/stack.ts` has the keys and the detail views.
 - The blocks are buttons that the browser draws, so they stay sharp and accessible. Only their sides are on a canvas.
-- One `em` in `.pile` is one block. Phones always have ten of them from wall to wall, and wider cards at least sixteen.
-- The same drop ends in the same pile in every browser, because the physics only use arithmetic that is exact. Don't use `Math.sin`, `Math.hypot` or the time of a frame there. `settle` and the tests rely on it as well.
-- `WIDE` and `NARROW` have the seeds that gave the best triangle out of a few thousand, in under three seconds. They only hold for the constants in `world.ts` and for the number of tools. `pile.test.ts` fails when the result is no longer a triangle, and then it is time to try other seeds.
+- The pile is as high as the globe, which `--stage` in `index.css` sets for both. Only small phones and phones on their side get a higher one, because a description needs the room.
+- One `em` in `.pile` is one block, and `stack.css` makes it as large as it can be while everything still fits. `heightFor` in `pile.test.ts` repeats those numbers, so change both together.
+- Everything is dumped through one opening as wide as the pile, and every other row is half a place to the side, which packs it tighter.
+- `mount.ts` works out the end before anything falls, a few steps per frame, and draws each icon a quarter turn further where it needs one. That is why they all end up more or less upright.
+- The bar below the pile has the hint, and the controls while a tool is open. Nothing else may cover the blocks.
+- The same drop ends in the same pile in every browser, because the physics only use arithmetic that is exact. Don't use `Math.sin`, `Math.hypot` or the time of a frame there. The look ahead and the tests rely on it as well.
+- `SEED` in `drop.ts` is one that fits at every width and lies still in under three seconds. It only holds for the constants in `drop.ts` and `impulses.ts`, and for the number of tools. `pile.test.ts` fails when something sticks out or takes too long, and then it is time to try other seeds. About two in five work.
 - Every block can be picked up, dragged and thrown. It hangs from the point where someone holds it, and keeps its speed when they let go. A press that hardly moves opens the tool instead.
 - A finger on a block doesn't scroll the page, and one beside the blocks does. A mouse that passes quickly takes blocks along, and a slow one changes nothing.
 - The pile falls once. Picking a tool fades the rest, which stays exactly where it is, and the block flies to the `data-seat` in its description. The harnesses always come as a set, in a diagram.

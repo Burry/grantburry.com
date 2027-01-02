@@ -5,8 +5,8 @@ import { onDensity } from '@/lib/media'
 import { moves } from '@/lib/motion'
 import { motionChange } from '@/lib/signals'
 
-import { type Body, STEP } from './body'
-import { dropOf, planFor, restOf } from './drop'
+import { type Body, quarterOf, STEP, type Vector, without } from './body'
+import { dropOf, worldOf } from './drop'
 import { followHand } from './hand'
 import { drawSides } from './sides'
 import { World } from './world'
@@ -21,6 +21,8 @@ const FADE = 12
 const ENOUGH = 0.3
 /** The longest step between two frames, in seconds. */
 const LONGEST = 1 / 24
+/** How many steps it thinks ahead in a frame, which hardly takes any time. */
+const AHEAD = 12
 
 interface Seat {
   x: number
@@ -33,6 +35,8 @@ interface Block {
   name: string
   body: Body
   size: number
+  /** The quarter turn that its side with the icon makes up for. */
+  quarter: Vector
   /** From 0 for out of sight to 1. */
   shown: number
   /** How it looks in the page right now. */
@@ -43,16 +47,18 @@ interface Block {
   home: Body | undefined
 }
 
-const nobody = (): Body => ({
+const nobody = ([cos, sin]: Vector = [1, 0]): Body => ({
   x: 0,
   y: 0,
-  cos: 1,
-  sin: 0,
+  cos,
+  sin,
   vx: 0,
   vy: 0,
   spin: 0,
   away: true
 })
+
+const angleOf = ([cos, sin]: Vector) => Math.atan2(sin, cos)
 
 /**
  * Connects the physics to the blocks in the page, which are buttons. A canvas
@@ -72,6 +78,7 @@ export function mountPile(
       name: element.dataset.block ?? '',
       body: nobody(),
       size: 1,
+      quarter: [1, 0],
       shown: 1,
       pose: '',
       seat: undefined,
@@ -86,7 +93,8 @@ export function mountPile(
   let late = 0
   let begun = false
   let visible = false
-  let rested: readonly Body[] = []
+  /** The same pile, which gets to its end first. */
+  let ahead: World | undefined
 
   const picked = () => blocks.some(({ seat }) => seat)
   /** The pile stands still until everything is back. */
@@ -115,8 +123,20 @@ export function mountPile(
     }
   }
 
+  /** Finds out how it ends, and puts every icon on the side that will be up. */
+  function foresee(steps?: number) {
+    ahead ??= worldOf(blocks.length, world.width)
+    const isDone = ahead.settle(steps)
+    for (const [index, body] of ahead.bodies.entries()) {
+      const block = blocks[index]
+      if (block) block.quarter = quarterOf(body)
+    }
+    return isDone
+  }
+
   function drop() {
-    const bodies = dropOf(blocks.length, planFor(world.width))
+    foresee()
+    const bodies = dropOf(blocks.length, world.width)
     for (const [index, { body }] of blocks.entries())
       Object.assign(body, bodies[index])
     world.wake()
@@ -124,12 +144,12 @@ export function mountPile(
 
   /** The same end, without getting there. */
   function settle() {
-    if (rested.length === 0) rested = restOf(blocks.length, world.width).bodies
+    foresee()
     for (const [index, block] of blocks.entries()) {
-      const { body, seat } = block
-      Object.assign(body, rested[index])
+      const { body, seat, quarter } = block
+      Object.assign(body, ahead?.bodies[index])
       block.home = seat && { ...body }
-      if (seat) Object.assign(body, nobody(), { x: seat.x, y: seat.y })
+      if (seat) Object.assign(body, nobody(quarter), { x: seat.x, y: seat.y })
       block.size = seat?.size ?? 1
       block.shown = seat || !picked() ? 1 : 0
     }
@@ -137,11 +157,12 @@ export function mountPile(
 
   function paint() {
     for (const block of blocks) {
-      const { element, body, size, shown, seat } = block
-      const [x, y, cos, sin] = [body.x, body.y, body.cos, body.sin].map(
+      const { element, body, size, shown, seat, quarter } = block
+      const turn = without(body, quarter)
+      const [x, y, cos, sin, back] = [body.x, body.y, ...turn, -turn[1]].map(
         (value) => value.toFixed(4)
       )
-      const transform = `translate(${x}em, ${y}em) matrix(${cos}, ${sin}, ${(-body.sin).toFixed(4)}, ${cos}, 0, 0)`
+      const transform = `translate(${x}em, ${y}em) matrix(${cos}, ${sin}, ${back}, ${cos}, 0, 0)`
       const gone = picked() && !seat
       // Scrolling only changes the sides, and there are a lot of blocks.
       const pose = [transform, size.toFixed(4), shown.toFixed(3), gone].join(
@@ -178,7 +199,7 @@ export function mountPile(
   function lift(dt: number) {
     let moving = false
     for (const block of blocks) {
-      const { body, seat, home } = block
+      const { body, seat, home, quarter } = block
       const light = seat || !picked() ? 1 : 0
       const faded = Math.abs(light - block.shown) < 0.01
       block.shown = faded ? light : damp(block.shown, light, FADE, dt)
@@ -186,15 +207,15 @@ export function mountPile(
       const to = seat ?? home
       if (!to) continue
       const size = seat?.size ?? 1
-      const turned = Math.atan2(body.sin, body.cos)
-      const turn = seat || !home ? 0 : Math.atan2(home.sin, home.cos)
+      const turned = angleOf(without(body, quarter))
+      const turn = seat || !home ? 0 : angleOf(without(home, quarter))
       const left =
         Math.hypot(to.x - body.x, to.y - body.y, size - block.size) +
         Math.abs(turn - turned)
       if (left < 0.002) {
         block.size = size
         if (seat) {
-          Object.assign(body, nobody(), { x: to.x, y: to.y })
+          Object.assign(body, nobody(quarter), { x: to.x, y: to.y })
         } else {
           Object.assign(body, home)
           block.home = undefined
@@ -206,8 +227,10 @@ export function mountPile(
       block.size = damp(block.size, size, EAGER, dt)
       body.x = damp(body.x, to.x, EAGER, dt)
       body.y = damp(body.y, to.y, EAGER, dt)
-      body.cos = Math.cos(angle)
-      body.sin = Math.sin(angle)
+      const [along, down] = quarter
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+      body.cos = cos * along - sin * down
+      body.sin = sin * along + cos * down
     }
     return moving
   }
@@ -232,6 +255,7 @@ export function mountPile(
     return moving
   }
   const invalidate = createLoop(draw, signal)
+  const think = createLoop(() => !begun && !foresee(AHEAD), signal)
 
   function begin() {
     if (begun) return
@@ -243,7 +267,7 @@ export function mountPile(
   }
 
   function resize() {
-    if (measure()) rested = []
+    if (measure()) ahead = undefined
     for (const block of blocks)
       if (block.seat) block.seat = seatOf(block.name) ?? block.seat
     if (begun && !moves()) settle()
@@ -267,7 +291,7 @@ export function mountPile(
     signal
   )
   // Working out how it ends takes a moment, which nobody sees from here.
-  whenNear(root, () => moves() || begin(), signal)
+  whenNear(root, () => (moves() ? think() : begin()), signal)
   window.addEventListener('scroll', invalidate, { signal, passive: true })
   followHand(
     root,

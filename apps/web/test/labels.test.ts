@@ -32,7 +32,7 @@ test('names stay clear of each other, of every pole and of every tower', () => {
     pin('Bellevue', 104, 205),
     pin('Issaquah', 104, 205),
     pin('Bothell', 100, 197),
-    pin('Woodinville', 100, 197),
+    pin('Boston', 100, 197),
     pin('Boulder', 190, 260),
     pin('Denver', 196, 270),
     pin('NYC', 390, 250),

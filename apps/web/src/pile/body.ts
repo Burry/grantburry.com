@@ -27,5 +27,18 @@ export const corner = (body: Body, index: number): Vector => {
   return [body.x + sx * cos - sy * sin, body.y + sx * sin + sy * cos]
 }
 
+/**
+ * The quarter turn closest to how a body lies, as its cosine and sine. A square
+ * looks the same after any of them.
+ */
+export const quarterOf = ({ cos, sin }: Body): Vector =>
+  Math.abs(cos) > Math.abs(sin) ? [Math.sign(cos), 0] : [0, Math.sign(sin)]
+
+/** How a turn looks once such a quarter is taken off again. */
+export const without = ({ cos, sin }: Body, [along, down]: Vector): Vector => [
+  cos * along + sin * down,
+  sin * along - cos * down
+]
+
 export const cornersOf = (body: Body) =>
   [0, 1, 2, 3].map((index) => corner(body, index))

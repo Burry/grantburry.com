@@ -1,73 +1,59 @@
 import type { Body } from './body'
 import { World } from './world'
 
-/**
- * The rows of a pile, from the bottom up, each shorter than the one under it.
- * A full triangle has too many places for most numbers, but leaving out the one
- * row that is as long as what is too many always works.
- */
-export function rowsOf(count: number) {
-  const base = Math.ceil((Math.sqrt(8 * count + 1) - 1) / 2)
-  const spare = (base * (base + 1)) / 2 - count
-  return Array.from({ length: base }, (_, index) => base - index).filter(
-    (row) => row !== spare
-  )
-}
+/** How many stand side by side in a tidy pile, which fits on every phone. */
+const ROW = 7
 
-/** Where each block stands in a tidy pile, from the middle and the floor. */
+/** Where each block stands in one, from the middle and the floor. */
 export const placesOf = (count: number) =>
-  rowsOf(count).flatMap((row, level) =>
-    Array.from({ length: row }, (_, index) => ({
-      column: index - (row - 1) / 2,
-      level
-    }))
-  )
+  Array.from({ length: count }, (_, index) => ({
+    column: (index % ROW) - (ROW - 1) / 2,
+    level: Math.floor(index / ROW)
+  }))
 
-/** How far a row starts above the one before, which keeps them apart. */
-const GAP = 2.2
+/** Fits at every width, and lies still soon. */
+const SEED = 259
+/** Where they start, which is higher than anyone can see. */
+const SKY = -10
 const SPEED = 8
+/** The room that each needs to turn, sideways and above the one before. */
+const APART = 1.4
+const ABOVE = 1.9
+/** What the opening leaves free between both walls. */
+const RIM = 0.4
 
-/** What a drop depends on. The same plan always ends in the same pile. */
-export interface Plan {
-  /** Picked from a few thousand, for the best triangle with the best layers. */
-  seed: number
-  /** How far apart the blocks of a row are, in blocks. */
-  apart: number
-  /** Where they start, which is higher than anyone can see. */
-  sky: number
-}
-
-/** With room on both sides, and with walls that hold it together. */
-export const WIDE: Plan = { seed: 166, apart: 1.15, sky: -13.5 }
-export const NARROW: Plan = { seed: 1270, apart: 1, sky: -19 }
-export const planFor = (width: number) => (width < 13 ? NARROW : WIDE)
-
-/** Everything up in the air, and on its way down. */
-export function dropOf(count: number, { seed, apart, sky }: Plan): Body[] {
+/** Everything up in the air, on its way down through one wide opening. */
+export function dropOf(count: number, width: number, seed = SEED): Body[] {
   let state = seed
   const random = () => {
     state = (state * 16_807) % 2_147_483_647
     return state / 2_147_483_647
   }
-  return placesOf(count).map(({ column, level }) => {
-    const tilt = (random() - 0.5) * 1.1
+  const opening = width - RIM
+  // Every other row is half a place to the side, and falls into the gaps.
+  const row = Math.floor(opening / APART - 0.5)
+  return Array.from({ length: count }, (_, index) => {
+    const level = Math.floor(index / row)
+    // The last ones spread out, or they would all end up on one side.
+    const beside = Math.min(row, count - level * row)
+    const space = opening / (beside + 0.5)
+    const tilt = random() - 0.5
     const length = Math.sqrt(1 + tilt * tilt)
     return {
-      x: column * apart + (random() - 0.5) * 0.3,
-      y: sky - (level + random() * 0.6) * GAP,
+      x:
+        ((index % row) - (beside - 1) / 2 + (level % 2 ? 0.25 : -0.25)) *
+          space +
+        (random() - 0.5) * (space - APART),
+      y: SKY - (level + random() * 0.3) * ABOVE,
       cos: 1 / length,
       sin: tilt / length,
       vx: 0,
       vy: SPEED,
-      spin: (random() - 0.5) * 3,
+      spin: (random() - 0.5) * 2,
       away: false
     }
   })
 }
 
-/** Where everything ends up, without the time it takes. */
-export function restOf(count: number, width: number) {
-  const world = new World(dropOf(count, planFor(width)), width)
-  for (let step = 0; step < 3000 && !world.resting; step++) world.step()
-  return world
-}
+export const worldOf = (count: number, width: number, seed = SEED) =>
+  new World(dropOf(count, width, seed), width)

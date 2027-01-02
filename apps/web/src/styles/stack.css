@@ -1,39 +1,29 @@
-/* One `em` is a block. Every phone has as many from wall to wall, so the same
- * drop ends in the same pile. */
+/* One `em` is a block. They are as large as they can be while all of them still
+ * fit, which `pile.test.ts` checks for every shape of the box. */
 .pile {
+  /* What the longest description takes, which only matters on small phones. */
+  --room: 23rem;
+  --height: max(var(--stage), var(--room));
+
   position: relative;
   overflow: clip;
-  height: max(12em, 29rem);
-  font-size: calc(100cqi / 10);
+
+  height: var(--height);
+  font-size: min(
+    0.072 * var(--height) + 4.94cqi,
+    0.112 * var(--height) + 2.95cqi
+  );
   /* Scrolling stays with the page, and the rest is for knocking things over. */
   touch-action: pan-y;
 
-  @container (width < 22rem) {
-    height: 31.5rem;
-  }
-
-  @container (width >= 34rem) {
-    height: max(8.6em, 27rem);
-    font-size: min(calc(100cqi / 16), 5rem);
-  }
-}
-
-.pile-hint {
-  position: absolute;
-  top: var(--pad);
-  left: var(--pad);
-  /* One sentence on each line. */
-  max-width: min(36ch, 100% - 2 * var(--pad));
-  transition: opacity 300ms;
-
-  [data-picked] > & {
-    opacity: 0;
+  @container (width < 18rem) {
+    --room: 25rem;
   }
 }
 
 .pile-detail {
   position: absolute;
-  inset: 0 0 3.5rem;
+  inset: 0;
   display: none;
   place-items: center;
   padding: var(--pad);
@@ -121,7 +111,7 @@ html:not([data-motion]) {
     height: auto;
   }
 
-  .pile :is(canvas, .pile-hint, .block-face, [data-seat]) {
+  .pile :is(canvas, .block-face, [data-seat]) {
     display: none;
   }
 

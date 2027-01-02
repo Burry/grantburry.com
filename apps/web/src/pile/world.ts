@@ -116,6 +116,12 @@ export class World {
     body.vy *= slower
   }
 
+  /** Moves on until everything lies still, and no further than this. */
+  settle(steps = 3000) {
+    for (let step = 0; step < steps && !this.resting; step++) this.step()
+    return this.resting
+  }
+
   step() {
     const before = this.contacts
     this.contacts = new Map()

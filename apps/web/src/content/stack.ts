@@ -225,6 +225,18 @@ export const STACK: readonly (Shelf | Graph)[] = [
     name: 'Workbench',
     tools: [
       {
+        name: 'Linear',
+        href: 'https://linear.app',
+        detail:
+          'Project planning and tracking, quick enough that updating an issue beats explaining why I didn’t.'
+      },
+      {
+        name: 'GitHub',
+        href: 'https://github.com',
+        detail:
+          'Hosts my code and runs the CI in Actions, with an uptime that is still working on its third nine.'
+      },
+      {
         name: 'Tower',
         href: 'https://www.git-tower.com',
         detail:
