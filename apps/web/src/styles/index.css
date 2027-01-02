@@ -17,6 +17,9 @@
 }
 /* The scene draws over the flat artwork. */
 @custom-variant gpu (&:is([data-gpu] *));
+/* The script in index.html sets it. Safari 16 and Chrome 111 don't know the
+ * media query that Tailwind uses. */
+@custom-variant noscript (html:not([data-motion]) &);
 /* The wordmark on one line. `STACKED` in letters.ts is the opposite. */
 @custom-variant line (@media (min-width: 48rem) or (orientation: landscape));
 

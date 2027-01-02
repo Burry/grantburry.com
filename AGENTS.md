@@ -65,7 +65,7 @@ Run `bun run verify` and `bun run build` before pushing.
 ## Islands
 
 - An island is a function of an element and an `AbortSignal`. Pass the signal to every listener, and use `observe` and `onEnd` for the rest, so that stopping leaves nothing behind. Hot reloads and `rm -rf /` count on it.
-- The page is complete without any of them. Put what a control looks like in the markup, and let the island change attributes such as `aria-expanded` and `hidden`, which the styles follow. Never build markup in an island.
+- The page is complete without any of them. What only shows without scripts uses the `noscript` variant, which looks for the `data-motion` that `index.html` sets, because older browsers don't know the media query for it. Put what a control looks like in the markup, and let the island change attributes such as `aria-expanded` and `hidden`, which the styles follow. Never build markup in an island.
 - Find elements with `need`, which says what is missing. One island that fails doesn't take the others with it.
 - Islands don't know each other. They share the Motion setting in `lib/motion.ts` and the events in `lib/signals.ts`. What costs time to start waits for `whenNear`.
 - What is large loads with `import()`, inside `load` from `lib/load.ts`. It tries again by itself, also when the connection is back. Every deployment drops the files of the last one, so a page that was open at the time asks for files that are gone. `load` notices, gets the new page once per version, and opens the terminal again if it was open.

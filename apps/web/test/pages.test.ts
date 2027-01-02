@@ -32,6 +32,8 @@ const attributes = (page: Document) =>
   [...page.querySelectorAll('*')].flatMap((element) => [...element.attributes])
 
 test('the home page is complete without JavaScript', () => {
+  // The styles take it that no script ran for as long as this is missing.
+  expect(home.documentElement.dataset.motion).toBeUndefined()
   expect(home.title).toBe('Grant Burry')
   expect(home.querySelectorAll('h1')).toHaveLength(1)
   expect(home.querySelector('h1')?.textContent).toContain('Grant Burry')
