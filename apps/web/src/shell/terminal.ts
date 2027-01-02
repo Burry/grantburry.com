@@ -138,6 +138,7 @@ export async function startTerminal(
   panel.addEventListener('mousedown', click, { capture: true, signal })
   onEnd(signal, () => {
     clearTimeout(settling)
+    cancelAnimationFrame(frame)
     terminal.destroy()
     panel.replaceChildren()
   })

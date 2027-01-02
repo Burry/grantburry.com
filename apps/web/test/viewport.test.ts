@@ -238,4 +238,13 @@ describe('the keyboard', () => {
     view.scale = 2
     expect(move(330)).toEqual(['0px', '0px'])
   })
+
+  test('leaves nothing behind when it stops right after typing', async () => {
+    field.focus()
+    move(324)
+    field.blur()
+    life.abort()
+    await Bun.sleep(1)
+    expect(move(324)).toEqual(['', ''])
+  })
 })

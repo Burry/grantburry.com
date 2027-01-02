@@ -141,6 +141,7 @@ export function avoidKeyboard(element: HTMLElement, signal: AbortSignal) {
   if (!view) return
   const floats = CSS.supports('-webkit-touch-callout: none')
   let measured = ''
+  let leaving: ReturnType<typeof setTimeout> | undefined
 
   const measure = () => {
     const typing =
@@ -159,9 +160,14 @@ export function avoidKeyboard(element: HTMLElement, signal: AbortSignal) {
   view.addEventListener('resize', measure, { signal })
   view.addEventListener('scroll', measure, { signal })
   element.addEventListener('focusin', measure, { signal })
-  element.addEventListener('focusout', () => setTimeout(measure), { signal })
+  // The next field only has the focus after this event.
+  const leave = () => {
+    leaving = setTimeout(measure)
+  }
+  element.addEventListener('focusout', leave, { signal })
 
   onEnd(signal, () => {
+    clearTimeout(leaving)
     element.style.removeProperty('--keyboard')
     element.style.removeProperty('--pushed')
   })
