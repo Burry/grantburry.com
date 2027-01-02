@@ -17,7 +17,7 @@ const Figure = ({ value, label }: { value: string; label: string }) => (
         <Numbers>{value}</Numbers>
       </Ink>
     </span>
-    <span class="text-sm label text-pretty trim">{label}</span>
+    <span class="label text-sm text-pretty trim">{label}</span>
   </span>
 )
 
@@ -99,7 +99,7 @@ function Company({ job }: { job: Job }) {
           logo
         )}
         <div class="flex max-w-[62ch] flex-col gap-5">
-          <p class="text-sm label trim">
+          <p class="label text-sm trim">
             <Numbers>{when}</Numbers>
           </p>
           <p class="leading-relaxed text-pretty trim xl:text-sm/relaxed 2xl:text-base/relaxed">

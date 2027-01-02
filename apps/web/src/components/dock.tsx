@@ -67,7 +67,7 @@ const Sections = ({ home }: { home: string }) => (
 
 /** The box in the corner: navigation, settings, and the terminal. */
 export const Dock = ({ home = '' }: { home?: string }) => (
-  <div class="dock print:hidden">
+  <div class="dock font-mono print:hidden">
     <span aria-hidden="true" class="dock-frame frosted" />
     <div class="dock-content">
       <div class="dock-bar flex">

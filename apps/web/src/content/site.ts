@@ -70,13 +70,13 @@ export const JOB: Job = {
   href: 'https://evolve.com',
   when: 'Since 2024',
   detail:
-    'I build the platform behind Eva, Evolve’s internal AI agent, with the evals, tracing, and sandboxes it takes to trust one with real work. I also rebuilt the acquisition funnel and the onboarding flow behind it, which together added about $8.5M in annualized booking revenue.',
+    'I build the internal AI agent that teams use for revenue optimization, market intelligence, and case management. I also work on the homeowner funnel, from sign-up to activation, and built the booking calendar sync that thousands of homeowners and partners use.',
   results: [
     {
       title: 'Eva, an agent the whole company teaches',
       href: 'https://lnkd.in/p/gp_aFZWd',
       detail:
-        'Eva works in Slack, on the web, and from the command line, with access that follows each team and role. Skills, tools, and memory live on one shared platform, so what one person teaches Eva, everyone else can use. Our CTO wrote about its first six months on LinkedIn.',
+        'It works in Slack and on the web, with access that follows each team and role. Skills and memory are shared, so what one person teaches it, everyone else can use.',
       figures: [
         ['100+', 'people use it, without a mandate'],
         ['56', 'skills, mostly from the people who use them'],
@@ -88,11 +88,10 @@ export const JOB: Job = {
       title: 'How a hackathon rebuilt Evolve’s front door',
       href: 'https://burry.blog/how-a-hackathon-rebuilt-evolves-front-door-d4249ba41c63',
       detail:
-        'Evolve’s RFI (request for information) flow is the top of its acquisition funnel, where visitors turn into leads. I wrote about rebuilding it at a hackathon and then spending a year on experimentation, Web Vitals, and reliability to raise the lead conversion rate.',
+        'The RFI (request for information) is where homeowners tell Evolve about their property, and where the funnel starts. I wrote about rebuilding it at a hackathon, and about the year of experiments that followed.',
       figures: [
         ['+250 bps', 'cumulative lift in leads'],
-        ['20%', 'peak conversion rate, a two\u2011year record'],
-        ['+$3M', 'annualized booking revenue']
+        ['20%', 'peak conversion rate']
       ],
       shot: 'rfi'
     }

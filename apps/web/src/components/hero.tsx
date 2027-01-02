@@ -50,7 +50,7 @@ export const Hero = () => (
     <div class="pt-11 md:pt-[clamp(2.5rem,13svh-3.5rem,6rem)] lg:pl-56">
       <Headline class="text-[clamp(1.75rem,min(10vw,1.35rem+5.3vw,10svh),6.5rem)]" />
       <div class="mt-8 grid items-end gap-x-12 gap-y-16 md:mt-[clamp(2rem,9svh-2.75rem,3.5rem)] xl:grid-cols-[1fr_auto]">
-        <p class="max-w-[54ch] text-[0.9375rem]/relaxed text-pretty text-white scrim md:text-lg/relaxed">
+        <p class="max-w-[58ch] text-[0.9375rem]/relaxed text-pretty text-white scrim md:text-lg/relaxed">
           {INTRO}
         </p>
         <div data-slabs class="sm:w-80">

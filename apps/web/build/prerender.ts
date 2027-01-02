@@ -57,6 +57,8 @@ function send(response: ServerResponse, status: number, html: string) {
   response.end(html)
 }
 
+const FONTS = /\/(chakra-petch-latin-600|geist(-mono)?-latin-wght)-normal/u
+
 /** Renders every page to static HTML, in the dev server as well as the build. */
 export function prerender(): Plugin {
   return {
@@ -107,12 +109,10 @@ export function prerender(): Plugin {
       }
     }),
 
-    // The headline is on screen before the stylesheet asks for its fonts.
+    // All three are on screen before the stylesheet asks for them.
     transformIndexHtml(_html, { bundle }) {
       return Object.keys(bundle ?? {})
-        .filter((file) =>
-          /\/(chakra-petch-latin-600|geist-mono-latin-wght)-normal/u.test(file)
-        )
+        .filter((file) => FONTS.test(file))
         .map((file) => ({
           tag: 'link',
           attrs: {

@@ -12,6 +12,7 @@
     "hdr-swatches": "bun scripts/hdr-swatches.ts"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^6.0.1",
     "@fontsource-variable/geist-mono": "^6.0.2",
     "@fontsource/chakra-petch": "^6.0.3"
   },

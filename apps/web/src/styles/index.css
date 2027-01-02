@@ -104,7 +104,7 @@ html:not([data-zoomed]) {
 }
 
 @utility label {
-  @apply font-medium text-muted-foreground group-hover:text-black/65 group-focus-visible:text-black/65;
+  @apply font-mono font-medium text-muted-foreground group-hover:text-black/65 group-focus-visible:text-black/65;
 }
 
 @utility prose {

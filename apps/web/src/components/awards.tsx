@@ -22,7 +22,7 @@ export const Awards = () => (
                 <Numbers>{name}</Numbers>
               </Ink>
             </span>{' '}
-            <span class="block text-sm label text-balance trim">{detail}</span>
+            <span class="block label text-sm text-balance trim">{detail}</span>
           </h3>
         </li>
       ))}

@@ -23,7 +23,7 @@ export const Music = () => (
                 <span class="block display text-xl trim md:text-2xl">
                   <Ink>{name}</Ink>
                 </span>
-                <span class="block text-sm/relaxed label text-pretty trim">
+                <span class="block label text-sm/relaxed text-pretty trim">
                   <Numbers>{detail}</Numbers>
                 </span>
               </span>

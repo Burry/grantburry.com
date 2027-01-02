@@ -31,7 +31,7 @@ const Stage = () => (
   <div data-globe aria-hidden="true" class="globe">
     <canvas />
     {ATLASES.flatMap(({ places }) => places).map(({ name }) => (
-      <span data-place={name} class="globe-label">
+      <span data-place={name} class="globe-label font-mono">
         <span>{name}</span>
       </span>
     ))}
@@ -56,7 +56,7 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
         <dl class="flex flex-wrap gap-6 md:gap-x-10">
           {atlas.stats.map(([value, what]) => (
             <div class="flex flex-col-reverse gap-3">
-              <dt class="text-xs label trim md:text-sm">{what}</dt>
+              <dt class="label text-xs trim md:text-sm">{what}</dt>
               <dd class="display text-3xl trim md:text-4xl">
                 <Ink>
                   <Numbers>{value}</Numbers>

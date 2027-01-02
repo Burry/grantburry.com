@@ -78,7 +78,7 @@ Run `bun run verify` and `bun run build` before pushing.
 
 - Dark only. Black is `#000`, white is `#fff`, and the one accent is pure red, `#f00`. Text on red is black, which is the only choice with enough contrast.
 - The theme is Tron, without copying its props. That means a dark polished grid, lines of light, and solid white or red faces that light their own sides. No glass, no haze, no identity discs, no black bevels around lit faces.
-- Chakra Petch for headings and controls, Geist Mono for everything else.
+- Chakra Petch for headings and controls, and Geist for running text. Geist Mono is for labels, the navigation, addresses, names on the globe, the PGP key and the terminal.
 - Square corners, hairline borders, large tight headlines.
 - Write in full, flowing sentences, and end each with a full stop. Don't give Grant a job title. Keep jokes to a few places.
 - Everything in a card keeps `--pad` from its edges, on all four sides. `trim` cuts text down to its letters, so that the space above a line is the space you asked for. `--between` is the space from one section to the next.
