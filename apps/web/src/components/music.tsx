@@ -10,8 +10,8 @@ import { Shot } from './shot'
 
 export const Music = () => (
   <Section id="music" title="Music">
-    <div class="grid gap-px border bg-white/20 md:grid-cols-2">
-      <div class="bg-black p-(--pad) md:col-span-2">
+    <div class="grid gap-px border bg-white/20 pair:grid-cols-2">
+      <div class="col-span-full bg-black p-(--pad)">
         <p class="leading-relaxed text-pretty trim">{QUIP}</p>
       </div>
       {SETS.map(({ name, href, detail, shot }) => (

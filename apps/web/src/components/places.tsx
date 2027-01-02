@@ -52,7 +52,7 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
   >
     <div class="flex flex-col gap-8 border-t bg-black p-(--pad)">
       <h3 class="hidden display text-xl noscript:block">{atlas.name}</h3>
-      <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+      <div class="flex flex-col gap-8 split:flex-row split:items-end split:justify-between split:gap-12">
         <dl class="flex flex-wrap gap-6 md:gap-x-10">
           {atlas.stats.map(([value, what]) => (
             <div class="flex flex-col-reverse gap-3">

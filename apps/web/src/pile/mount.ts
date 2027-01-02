@@ -35,6 +35,8 @@ interface Block {
   size: number
   /** From 0 for out of sight to 1. */
   shown: number
+  /** How it looks in the page right now. */
+  pose: string
   /** Where it goes while it is picked up. */
   seat: Seat | undefined
   /** How it lay in the pile, until it is back there. */
@@ -71,6 +73,7 @@ export function mountPile(
       body: nobody(),
       size: 1,
       shown: 1,
+      pose: '',
       seat: undefined,
       home: undefined
     }))
@@ -133,14 +136,23 @@ export function mountPile(
   }
 
   function paint() {
-    for (const { element, body, size, shown, seat } of blocks) {
+    for (const block of blocks) {
+      const { element, body, size, shown, seat } = block
       const [x, y, cos, sin] = [body.x, body.y, body.cos, body.sin].map(
         (value) => value.toFixed(4)
       )
-      element.style.transform = `translate(${x}em, ${y}em) matrix(${cos}, ${sin}, ${(-body.sin).toFixed(4)}, ${cos}, 0, 0)`
+      const transform = `translate(${x}em, ${y}em) matrix(${cos}, ${sin}, ${(-body.sin).toFixed(4)}, ${cos}, 0, 0)`
+      const gone = picked() && !seat
+      // Scrolling only changes the sides, and there are a lot of blocks.
+      const pose = [transform, size.toFixed(4), shown.toFixed(3), gone].join(
+        ' '
+      )
+      if (pose === block.pose) continue
+      block.pose = pose
+      element.style.transform = transform
       element.style.setProperty('--size', size.toFixed(4))
       element.style.opacity = shown.toFixed(3)
-      element.toggleAttribute('data-gone', picked() && !seat)
+      element.toggleAttribute('data-gone', gone)
     }
   }
 
@@ -201,7 +213,10 @@ export function mountPile(
   }
 
   function draw(passed: number) {
-    if (!visible) return false
+    if (!visible) {
+      delete root.dataset.moving
+      return false
+    }
     let moving = false
     if (begun && moves()) {
       const dt = Math.min(passed, LONGEST)

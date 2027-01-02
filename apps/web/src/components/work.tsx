@@ -29,7 +29,7 @@ const Figure = ({ value, label }: { value: string; label: string }) => (
 const Outcome = ({ result }: { result: Result }) => (
   <Panel
     href={result.href}
-    class="flex flex-col lg:row-span-4 lg:grid lg:grid-rows-subgrid"
+    class="flex flex-col split:row-span-4 split:grid split:grid-rows-subgrid"
   >
     <span class="flex items-start justify-between gap-6 p-(--pad)">
       <span class="block display text-xl text-balance trim md:text-2xl">
@@ -83,7 +83,7 @@ function Company({ job }: { job: Job }) {
         'flex flex-col border bg-black/85',
         small
           ? 'justify-between'
-          : 'md:col-span-2 xl:grid xl:grid-cols-[minmax(19rem,1fr)_2.4fr]'
+          : 'col-span-full wide:grid wide:grid-cols-[minmax(19rem,1fr)_2.4fr]'
       ]}
     >
       <div class="flex flex-col gap-8 p-(--pad)">
@@ -102,16 +102,17 @@ function Company({ job }: { job: Job }) {
           <p class="label text-sm trim">
             <Numbers>{when}</Numbers>
           </p>
-          <p class="leading-relaxed text-pretty trim xl:text-sm/relaxed 2xl:text-base/relaxed">
+          <p class="leading-relaxed text-pretty trim 2xl:text-base/relaxed wide:text-sm/relaxed">
             <Detail job={job} />
           </p>
         </div>
       </div>
       <div
         class={[
-          'flex flex-col border-t lg:grid',
-          !small && 'xl:border-t-0 xl:border-l',
-          several && 'divide-y lg:grid-cols-2 lg:divide-x lg:divide-y-0'
+          'flex flex-col border-t split:grid',
+          !small && 'wide:border-t-0 wide:border-l',
+          several &&
+            'divide-y split:grid-cols-2 split:divide-x split:divide-y-0'
         ]}
       >
         {results?.map((result) => (
@@ -125,15 +126,15 @@ function Company({ job }: { job: Job }) {
 
 export const Work = () => (
   <Section id="work" title="Work">
-    <div class="flex flex-col gap-(--pad) md:grid md:grid-cols-2">
+    <div class="flex flex-col gap-(--pad) pair:grid pair:grid-cols-2">
       <Company job={JOB} />
-      <h3 class="mt-10 display text-3xl trim md:col-span-2 md:text-4xl">
+      <h3 class="col-span-full mt-10 display text-3xl trim md:text-4xl">
         <Ink>Before that</Ink>
       </h3>
       {PREVIOUS_JOBS.map((job) => (
         <Company job={job} />
       ))}
-      <div class="border bg-black/85 md:col-span-2">
+      <div class="col-span-full border bg-black/85">
         <School />
       </div>
     </div>

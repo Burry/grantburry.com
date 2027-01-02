@@ -9,8 +9,11 @@ const MAX_PIXELS = 20_400_000
 const MIN_DENSITY = 2
 /** The longest a GPU may take for a frame, in milliseconds. */
 const SLOW_FRAME = 22
-/** How many frames in a row have to take that long. */
-const SLOW_FRAMES = 40
+/** How many frames it times before it decides, and how many of them may be slow. */
+const TIMED = 30
+const SLOW_ENOUGH = 20
+/** It only times one in so many, because the answer takes work as well. */
+const EVERY = 4
 
 export interface Canvases {
   grid: HTMLCanvasElement
@@ -35,6 +38,8 @@ export function createDisplay(
   const moved = createComparison()
   /** The longest side of a picture that the GPU can draw. */
   const longest = gpu.gpu.limits.maxTextureDimension2D
+  let frames = 0
+  let timed = 0
   let slow = 0
   let tall = 0
 
@@ -158,14 +163,21 @@ export function createDisplay(
      * says nothing about that, because phones that save power skip some.
      */
     async keepUp() {
+      const floor = Math.min(MIN_DENSITY, native())
+      frames += 1
+      if (density <= floor || frames % EVERY > 0) return
       const start = performance.now()
       await gpu.gpu.queue.onSubmittedWorkDone()
-      slow = performance.now() - start > SLOW_FRAME ? slow + 1 : 0
-      const floor = Math.min(MIN_DENSITY, native())
-      if (signal.aborted || slow < SLOW_FRAMES || density <= floor) return
-      density = Math.max(floor, density * 0.85)
+      if (signal.aborted) return
+      timed += 1
+      if (performance.now() - start > SLOW_FRAME) slow += 1
+      if (timed < TIMED) return
+      if (slow >= SLOW_ENOUGH) {
+        density = Math.max(floor, density * 0.85)
+        grid.resize()
+      }
+      timed = 0
       slow = 0
-      grid.resize()
     }
   }
 }

@@ -1,0 +1,56 @@
+/*
+ * Numbers that roll, from `islands/rolling.ts`. All that moves is the `transform`
+ * of a strip, which the compositor does alone. NumberFlow animates a custom
+ * property instead, and WebKit spent most of every frame restyling its digits
+ * while the page scrolled.
+ */
+.reels {
+  --step: 1.3em;
+
+  /* In whole pixels, all digits end up on exactly the same line. */
+  @supports (height: round(1em, 1px)) {
+    --step: round(1.3em, 2px);
+  }
+
+  display: inline-block;
+  /* Room for digits that fade out, which takes none from the line. */
+  margin: -0.3em -0.05em;
+  padding: 0.3em 0.05em;
+  line-height: 1;
+  mask: linear-gradient(
+    transparent,
+    #000 0.3em calc(100% - 0.3em),
+    transparent
+  );
+}
+
+.reel {
+  position: relative;
+  display: inline-block;
+
+  /* Holds the place of the digit. */
+  &::before {
+    content: attr(data-digit);
+    visibility: hidden;
+  }
+
+  &::after {
+    content: attr(data-strip);
+    position: absolute;
+    top: calc((1em - var(--step)) / 2);
+    left: 50%;
+    background: var(--ink-image, none);
+    background-clip: text;
+    color: var(--ink-color, inherit);
+    line-height: var(--step);
+    text-align: center;
+    white-space: pre;
+    transform: translate(-50%);
+    /* Browsers can't hand a `linear()` curve to the compositor. */
+    transition: transform 0.9s cubic-bezier(0.29, 0.48, 0.03, 1);
+  }
+
+  [data-rolled] > &::after {
+    transform: translate(-50%, calc(var(--digit) * var(--step) * -1));
+  }
+}

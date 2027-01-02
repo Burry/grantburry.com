@@ -1,38 +1,30 @@
-import NumberFlow from 'number-flow'
-
 import { watch } from '@/lib/island'
 import { splitNumbers } from '@/lib/text'
 
-/** Lets `hdr-ink` reach the digits, which live in a shadow tree. */
-const ink = new CSSStyleSheet()
-ink.replaceSync(`
-  .digit__num, .symbol__value {
-    background-image: var(--ink-image, none);
-    background-clip: text;
-    color: var(--ink-color, inherit);
-  }
-`)
+/** A digit, and a strip of those that pass on the way there from zero. */
+function reel(digit: string) {
+  const shown = document.createElement('span')
+  const strip = Array.from({ length: Number(digit) + 1 }, (_, step) => step)
+  shown.className = 'reel'
+  shown.dataset.digit = digit
+  shown.dataset.strip = strip.join('\n')
+  shown.style.setProperty('--digit', digit)
+  return shown
+}
 
 /**
  * A number that rolls up from zero as it comes into view, and back down as it
- * leaves. It has as many digits either way, so nothing around it moves.
+ * leaves. It is as wide either way, so nothing around it moves.
  */
 function roll(text: string, signal: AbortSignal) {
-  const [whole = '', fraction = ''] = text.split('.')
-  const value = Number(text.replaceAll(',', ''))
-  const flow = new NumberFlow()
-  flow.locales = 'en-US'
-  flow.format = {
-    minimumIntegerDigits: whole.replaceAll(',', '').length,
-    minimumFractionDigits: fraction.length,
-    useGrouping: whole.includes(',')
-  }
-  // The Motion setting decides, and it starts from that preference.
-  flow.respectMotionPreference = false
-  flow.update(0)
-  if (flow.shadowRoot) flow.shadowRoot.adoptedStyleSheets = [ink]
-  watch(flow, (seen) => flow.update(seen ? value : 0), signal, '-8% 0px')
-  return flow
+  const number = document.createElement('span')
+  number.className = 'reels'
+  number.append(
+    ...Array.from(text, (part) => (/\d/u.test(part) ? reel(part) : part))
+  )
+  const turn = (seen: boolean) => number.toggleAttribute('data-rolled', seen)
+  watch(number, turn, signal, '-8% 0px')
+  return number
 }
 
 /** The word as it is for screen readers, and the one that moves for others. */

@@ -5,6 +5,7 @@
 @import './trophy.css';
 @import './stack.css';
 @import './globe.css';
+@import './reels.css';
 @import './two-sided.css';
 @import './dock.css';
 @import './terminal.css';
@@ -16,6 +17,15 @@
     @slot;
   }
 }
+/* Where Safari has its address bar at the bottom. Everywhere else, `corridor.css`
+ * takes it to be at the top. */
+@custom-variant bar-below {
+  @media (orientation: portrait) and (width < 34rem) {
+    [data-reach] & {
+      @slot;
+    }
+  }
+}
 /* The scene draws over the flat artwork. */
 @custom-variant gpu (&:is([data-gpu] *));
 /* The script in index.html sets it. Safari 16 and Chrome 111 don't know the
@@ -23,6 +33,13 @@
 @custom-variant noscript (html:not([data-motion]) &);
 /* The wordmark on one line. `STACKED` in letters.ts is the opposite. */
 @custom-variant line (@media (min-width: 48rem) or (orientation: landscape));
+
+/* Where each of the wider layouts starts. They go by the room that the cards have,
+ * because the logo next to them takes some of it in windows from 64rem on. */
+@custom-variant pair (@container page (width >= 34rem));
+@custom-variant split (@container page (width >= 44rem));
+@custom-variant spread (@container page (width >= 49rem));
+@custom-variant wide (@container page (width >= 60rem));
 
 /* Copy and controls stay this far from the edges, and clear of a notch. */
 :root {
@@ -46,6 +63,17 @@
 /* What the scene draws on covers the whole page, not only the first screen. */
 body {
   position: relative;
+}
+
+/* Without this, Safari gives almost everything in the page a layer of its own,
+ * because all of it lies over the corridor. */
+main {
+  isolation: isolate;
+}
+
+/* See `islands/away.ts`. */
+[data-away] :is([data-side], .trophy-sides, canvas) {
+  display: none;
 }
 
 /* The scene only lines up with the page at its natural size. */
@@ -119,13 +147,6 @@ html:not([data-zoomed]) {
   font-variant-numeric: tabular-nums;
   font-kerning: none;
   white-space: nowrap;
-
-  /* Room for digits that roll past, which takes none from the line. */
-  number-flow {
-    --number-flow-mask-height: 0.3em;
-    --number-flow-mask-width: 0.05em;
-    margin-block: -0.3em;
-  }
 }
 
 /* iOS lays a button over a recording that it refuses to play. */

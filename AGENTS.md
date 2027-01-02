@@ -10,7 +10,7 @@ Guidance for coding agents working on **grantburry.com**, Grant Burry's personal
 - Behaviour is **plain TypeScript**, in small islands that take over elements of the finished page.
 - **Tailwind CSS 4** for the styles, with the tokens in `packages/ui`.
 - **vgpu** draws the 3D scene with WebGPU. Shaders are WGSL modules imported as `.wgsl` files.
-- **wterm** and **just-bash** are the terminal and the shell in it, and **NumberFlow** rolls the numbers. They load when they are needed.
+- **wterm** and **just-bash** are the terminal and the shell in it. They load when they are needed.
 - **Serwist** is the service worker, with its adapters for Vite and the page.
 - **TypeScript 7.1** provides editor types. `bun check` does the checking.
 
@@ -98,6 +98,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools, links and side quests are in `stack-marks.ts`, `link-marks.ts` and `project-marks.ts`, cropped to their edges and filled with the even-odd rule. Side quests get a glyph and never a wordmark, because their name is next to it. Their comments say where they are from.
 - The trophies in `trophies.ts` are our own drawings. Never use the real seal of the Federal Reserve, which federal law protects. The one in the money printer meme is a drawing of ours as well, with a flag, a fan of bills and other words.
 - Numbers in running text go through `Numbers`, which rolls them as they come into view. `Ink` and `Numbers` can wrap each other.
+- The layouts of the cards go by the room that the cards have, not by the window, because the logo next to them takes some of it on wide screens. `pair`, `split`, `spread` and `wide` in `index.css` say where each one starts. Everything else uses Tailwind's breakpoints. The iPhone Duo's inner screen has no layouts of its own: 585 or 669 pixels upright get `pair`, and 867 or 951 on its side get `spread`.
 
 ## The scene and the page
 
@@ -105,11 +106,12 @@ Run `bun run verify` and `bun run build` before pushing.
 - The page works without the scene. The flat SVG wordmark plays the same intro from `expand()`.
 - When the scene starts, it sets `data-gpu` on `<html>`. The `gpu:` Tailwind variant then fades out the flat artwork it replaces. `data-intro` stays `pending` until the letters have grown, because the flat wordmark would show the whole name while it fades.
 - There are two canvases. The corridor fills the viewport, and on iPhones a little more, and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
+- The corridor holds on to the edge of the screen that stays where it is, because a browser's address bar moves the other one whenever the direction changes. That is the bottom, except where `bar-below` applies: iPhones that stand upright. `.slab` and the trophies count their range from the same edge, and `scene/mount.ts` places the letters from the top of the corridor, which can be above the screen.
 - Take sizes from layout (`clientWidth`, `clientHeight`), never from `innerWidth` or `innerHeight`. Those shrink when someone zooms in, which draws everything too large a second time.
 - Browsers report the scroll position unevenly, above all Safari on a phone. Whatever moves with it inside a canvas goes through `createFollower`, or it stutters. That goes for the flight through the corridor as well as for the letters.
 - Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.
 - The wordmark's canvas is part of the page, and the browser moves it along. Never place it from `scrollY`, which trails by a frame, and turns negative while Safari bounces.
-- The hero button is CSS as well. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `islands/perspective.ts` measures where it sits, `scene/mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. Its range starts at the top of the screen, because the bottom moves with Safari's controls. The trophies work the same way. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
+- The hero button is CSS as well. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `islands/perspective.ts` measures where it sits, `scene/mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. The trophies work the same way. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
 - `scrim` puts a soft shadow behind copy that sits straight on the grid. Use it on a block, not on inline text.
 - Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws a few frames a second.
 
@@ -124,6 +126,14 @@ Run `bun run verify` and `bun run build` before pushing.
 - Phones on their side are short, so the wordmark goes on one line there. `STACKED` in `letters.ts` and the `line` variant in `index.css` are opposites and must stay that way.
 - iOS zooms in on fields with text under 16px. Fields may only be smaller for `pointer-fine`.
 - There is no Safari here to test with. `viewport.test.ts` checks the sizes that WebKit published, and Chromium can pretend by overriding `CSS.supports` and `screen`. Look at a real device before changing any of this.
+
+### Keeping it smooth
+
+- On a phone, whatever the page does in a frame competes with scrolling. Move things with `transform` and `opacity`, which the compositor does alone. Animated custom properties restyle the page in every frame, which is why the numbers in `rolling.ts` don't use NumberFlow: in the side quests, it took WebKit three quarters of each frame.
+- Safari goes through every layer in every frame, wherever on the page it is. `main` is a stacking context of its own, or else almost everything in it gets a layer for lying over the corridor. `islands/away.ts` drops the sides of trophies and slabs that are far from the screen.
+- Nothing starts right at the edge of the screen. Recordings load half a screen ahead, once they have been near for a moment, and only play while they show.
+- Ask the page for positions once per frame, and only for what shows.
+- WebKitGTK is Safari's engine on Linux. Its remote inspector lists the layers, and times the style, layout and painting of each frame.
 
 ### Keeping edges smooth
 

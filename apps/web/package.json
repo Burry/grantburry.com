@@ -18,7 +18,6 @@
     "@wterm/dom": "0.6.2",
     "@wterm/just-bash": "0.6.2",
     "just-bash": "3.6.5",
-    "number-flow": "0.6.2",
     "serwist": "9.6.0",
     "vgpu": "0.7.1"
   },

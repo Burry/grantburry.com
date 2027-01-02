@@ -22,6 +22,8 @@
   position: relative;
   height: var(--height);
   view-timeline: --slab block;
+  /* Or else it starts where anchors stop. */
+  view-timeline-inset: 0px;
 
   [data-side] {
     --vx: calc(var(--x, 0px) + var(--eye-x));
@@ -112,7 +114,11 @@
     [data-side] {
       animation: slab linear both;
       animation-timeline: --slab;
-      animation-range: exit calc(0% - 100vh) exit 100%;
+      animation-range: entry 0% entry calc(100vh + var(--height));
+
+      @variant bar-below {
+        animation-range: exit calc(0% - 100vh) exit 100%;
+      }
     }
   }
 
@@ -125,8 +131,9 @@
   }
 }
 
-/* From one screen below the top until a block leaves there. The range starts at the
- * top, because the bottom moves whenever Safari's controls come and go. */
+/* From the bottom of the screen until a block leaves at the top. The range only
+ * counts from the edge that the corridor holds on to, because the other one moves
+ * whenever the address bar comes and goes. */
 @keyframes slab {
   from {
     transform: translate(var(--vx), calc(-50vh + var(--vy)))

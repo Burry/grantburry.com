@@ -11,7 +11,7 @@ export function School() {
   const [before, letters, after] = SCHOOL.detail
   return (
     <>
-      <div class="grid items-start gap-x-12 gap-y-8 p-(--pad) xl:grid-cols-[1.15fr_1fr]">
+      <div class="grid items-start gap-x-12 gap-y-8 p-(--pad) wide:grid-cols-[1.15fr_1fr]">
         <External
           href={SCHOOL.href}
           class="group w-fit max-w-full transition-colors duration-150 hover:text-primary"

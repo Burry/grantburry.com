@@ -25,16 +25,16 @@ function Email({ link: { id, name, handle, href } }: { link: Link }) {
   return (
     <External
       href={href}
-      class="flex h-full flex-col justify-between gap-12 bg-primary p-(--pad) text-black transition-colors duration-150 not-hover:hdr-red hover:bg-white md:gap-20"
+      class="flex h-full flex-col justify-between gap-12 bg-primary p-(--pad) text-black transition-colors duration-150 not-hover:hdr-red hover:bg-white spread:gap-20"
     >
-      <span class="flex h-[1.1em] items-start text-6xl md:text-8xl">
+      <span class="flex h-[1.1em] items-start text-6xl spread:text-8xl">
         <Mark mark={mark} class="w-auto" style={{ height: `${mark.size}em` }} />
       </span>
       <span class="flex flex-col gap-4">
         <span class="-ml-[0.06em] block display text-[clamp(3rem,1.5rem+6vw,7rem)] trim">
           {name}
         </span>
-        <span class="block font-mono text-xs font-medium tracking-tight trim sm:text-sm sm:tracking-normal">
+        <span class="block font-mono text-xs font-medium tracking-tight trim wide:text-sm wide:tracking-normal">
           {handle}
         </span>
       </span>
@@ -47,7 +47,7 @@ function Card({ link: { id, name, handle, href } }: { link: Link }) {
   return (
     <Panel
       href={href}
-      class="flex h-full flex-col justify-between gap-12 p-(--pad) md:gap-20"
+      class="flex h-full flex-col justify-between gap-12 p-(--pad) spread:gap-20"
     >
       <span class="flex h-[1.1em] items-start text-4xl">
         <Mark
@@ -58,10 +58,10 @@ function Card({ link: { id, name, handle, href } }: { link: Link }) {
         />
       </span>
       <span class="flex flex-col gap-4">
-        <span class="block display text-2xl trim md:text-3xl">
+        <span class="block display text-2xl trim wide:text-3xl">
           <Ink>{name}</Ink>
         </span>
-        <span class="block label text-xs tracking-tight trim sm:text-sm sm:tracking-normal">
+        <span class="block label text-xs tracking-tight trim wide:text-sm wide:tracking-normal">
           <Handle>{handle}</Handle>
         </span>
       </span>
@@ -71,10 +71,10 @@ function Card({ link: { id, name, handle, href } }: { link: Link }) {
 
 export const Links = () => (
   <Section id="links" title="Links">
-    <ul class="grid grid-cols-2 gap-px border bg-white/20 md:grid-cols-3 xl:grid-cols-5">
+    <ul class="grid grid-cols-2 gap-px border bg-white/20 pair:grid-cols-3 spread:grid-cols-5">
       {LINKS.map((link) =>
         link.id === 'email' ? (
-          <li class="col-span-full bg-black xl:col-span-2 xl:row-span-2">
+          <li class="col-span-full bg-black spread:col-span-2 spread:row-span-2">
             <Email link={link} />
           </li>
         ) : (
