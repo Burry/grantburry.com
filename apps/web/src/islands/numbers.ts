@@ -1,4 +1,4 @@
-import { type Island, onEnd } from '@/lib/island'
+import { type Island, onEnd, whenNear } from '@/lib/island'
 import { getSettings } from '@/lib/settings'
 import { on } from '@/lib/signals'
 
@@ -19,7 +19,10 @@ export const numbers: Island = (word, signal) => {
   }
   // Without the download, the text just stays as it is.
   const attempt = () => void update().catch(() => {})
-  on('settings', attempt, signal)
   onEnd(signal, attempt)
-  attempt()
+  const start = () => {
+    on('settings', attempt, signal)
+    attempt()
+  }
+  whenNear(word, start, signal)
 }

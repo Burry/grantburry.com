@@ -1,6 +1,6 @@
 import type { Atlas } from '@/content/places'
 import type { Globe } from '@/globe/mount'
-import { all, type Island, need, observe } from '@/lib/island'
+import { all, type Island, need, whenNear } from '@/lib/island'
 
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
 
@@ -73,13 +73,5 @@ export const places: Island = (atlas, signal) => {
     { signal }
   )
 
-  const near = new IntersectionObserver(
-    (entries) => {
-      if (!entries.at(-1)?.isIntersecting) return
-      near.disconnect()
-      void start()
-    },
-    { rootMargin: '100%' }
-  )
-  observe(near, [atlas], signal)
+  whenNear(atlas, () => void start(), signal)
 }

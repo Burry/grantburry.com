@@ -59,7 +59,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - An island is a function of an element and an `AbortSignal`. Pass the signal to every listener, and use `observe` and `onEnd` for the rest, so that stopping leaves nothing behind. Hot reloads and `rm -rf /` count on it.
 - The page is complete without any of them. Put what a control looks like in the markup, and let the island change attributes such as `aria-expanded` and `hidden`, which the styles follow. Never build markup in an island.
 - Find elements with `need`, which says what is missing. One island that fails doesn't take the others with it.
-- Islands don't know each other. They share `settings` (Motion) and the events in `lib/signals.ts`.
+- Islands don't know each other. They share `settings` (Motion) and the events in `lib/signals.ts`. What costs time to start waits for `whenNear`.
 - What is large loads with `import()`. Show a message when that fails, and try again the next time.
 - To add one, write it in `islands/`, add its selector to `index.ts` and test it in `islands.test.ts`.
 
@@ -77,8 +77,8 @@ Run `bun run verify` and `bun run build` before pushing.
 - Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. The DJ sets and Eva only have a wide one. They all play by themselves, without sound or controls. Keep them under 45 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
 - Pictures and recordings need at least two pixels for every CSS pixel at their largest, and three on phones. A wide one is up to 1440 CSS pixels wide on a laptop, and a narrow one about 390. Update `content/shots.ts` along with the files. BigSpring has less, because its recording has no more.
 - Private projects share one entry in the side quests. Don't name them.
-- Every company in Work has one card. What came out of a job is in its `results`, and sits inside that card, next to the company on wide screens and below it on others. All of them start at the same height, with the words above the screens.
-- `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose.
+- Every company in Work has one card. What came out of a job is in its `results`, and sits inside that card, next to the company on wide screens and below it on others. All of them start at the same height, with the words above the screens. The grids only start where there is room for two columns, because a phone takes seconds to lay out grids inside grids.
+- `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose, apart from Pallet's patent application, which is the `proof` of that job.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide.
 - Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools and links are in `stack-marks.ts` and `link-marks.ts`, cropped to their edges and filled with the even-odd rule. Their comments say where they are from.
@@ -94,7 +94,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Take sizes from layout (`clientWidth`, `clientHeight`), never from `innerWidth` or `innerHeight`. Those shrink when someone zooms in, which draws everything too large a second time.
 - Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.
 - The wordmark's canvas is part of the page, and the browser moves it along. Never place it from `scrollY`, which trails by a frame, and turns negative while Safari bounces.
-- The hero buttons are CSS as well. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `islands/perspective.ts` measures where each one sits, `scene/mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. The trophies work the same way. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
+- The hero button is CSS as well. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `islands/perspective.ts` measures where it sits, `scene/mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. Its range starts at the top of the screen, because the bottom moves with Safari's controls. The trophies work the same way. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
 - `scrim` puts a soft shadow behind copy that sits straight on the grid. Use it on a block, not on inline text.
 - Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws a few frames a second.
 
@@ -103,7 +103,8 @@ Run `bun run verify` and `bun run build` before pushing.
 - The page can't be zoomed. iOS ignores the viewport tag that says so and zooms by itself, also on the next visit, so `holdZoom` in `lib/viewport.ts` takes it back to 100%. This costs five points in Lighthouse's accessibility score, and is there on purpose.
 - Copy and controls stay inside `--gutter-left` and `--gutter-right`, which include the safe area insets. Only backgrounds may go past them.
 - Safari on iOS lays its controls over the page, and on an iPhone Duo they take a strip down the side of the outer screen. The strip reports no inset, ignores `viewport-fit=cover` and cuts off anything fixed. It only shows a page that is wider than the viewport.
-- So on Safari 26.4 and later, `lib/viewport.ts` measures how far the screen goes past the page and sets `data-reach`, and `data-rail` when there is a strip. The corridor then moves into the page, as wide as the screen, and a scroll timeline keeps it in place. Everywhere else it is fixed.
+- So on iPhones and iPads, `lib/viewport.ts` measures how far the screen goes past the page and sets `data-reach`, and `data-rail` when there is a strip. The corridor then moves into the page, as wide as the screen, and is sticky. Everywhere else it is fixed. Don't place it with a scroll timeline, because the length of the page changes with Safari's controls, and the corridor would jump whenever someone changes direction.
+- A page that is wider than the viewport can be pulled sideways, and `overflow-x: hidden` doesn't stop that on iOS. Only `touch-action` does, and Safari reads it from what is under the finger. Under the strip that is the corridor, so it takes touches there. Never set `scrollX` while someone scrolls, because that fights with the finger.
 - Safari moves its own controls a little before it moves what is fixed to them. Nothing may therefore be glued to an edge on a phone. The box with the navigation floats there, and the open terminal covers everything in black.
 - Phones on their side are short, so the wordmark goes on one line there. `STACKED` in `letters.ts` and the `line` variant in `index.css` are opposites and must stay that way.
 - iOS zooms in on fields with text under 16px. Fields may only be smaller for `pointer-fine`.
@@ -148,6 +149,8 @@ Run `bun run verify` and `bun run build` before pushing.
 - `views.ts` says what each map shows, `motion.ts` how it moves, and `globe.ts` how it is drawn. Those three know nothing of the page, which `mount.ts` connects them to. `islands/places.ts` has the tabs, and loads the rest when it comes near.
 - It shares `scene/surface.ts` and some WGSL with the scene, and uses the same library. Globe.gl would add 474 KB for a second 3D engine.
 - The names are HTML over the canvas. `labels.ts` keeps them off each other and off the towers. Places on the same tile share a pole, and what finds no room shows up from closer by.
+- `hands.ts` turns fingers, mice and trackpads into turning, zooming and picking. The page doesn't scroll from the globe, so leave room around it for a thumb.
+- `lookFrom` says how the earth looks from any distance, so zooming passes through the same views as the tabs.
 - It only draws while something moves, and the ski map always does, because it snows.
 - Every map has its names in a sentence for screen readers. Without a GPU the stage goes away, and that sentence shows instead. Without scripts, all three are open.
 

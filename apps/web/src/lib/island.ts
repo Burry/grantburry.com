@@ -31,3 +31,20 @@ export function observe(
   for (const element of elements) observer.observe(element)
   onEnd(signal, () => observer.disconnect())
 }
+
+/** Starts something once, when an element is less than a screen away. */
+export function whenNear(
+  element: Element,
+  start: () => void,
+  signal: AbortSignal
+) {
+  const near = new IntersectionObserver(
+    (entries) => {
+      if (!entries.at(-1)?.isIntersecting) return
+      near.disconnect()
+      start()
+    },
+    { rootMargin: '100% 0px' }
+  )
+  observe(near, [element], signal)
+}

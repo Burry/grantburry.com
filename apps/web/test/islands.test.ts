@@ -27,6 +27,24 @@ function open(change?: () => void) {
   return userEvent.setup()
 }
 
+/** Stands in for scrolling, which the fake page can't do. */
+function watchers() {
+  const observers = new Map<Element, (seen: boolean) => void>()
+  const observer = spyOn(globalThis, 'IntersectionObserver').mockImplementation(
+    function (callback: IntersectionObserverCallback) {
+      const observe = (target: Element) =>
+        observers.set(target, (isIntersecting) =>
+          callback([{ isIntersecting }] as never, {} as never)
+        )
+      return { observe, disconnect() {} } as never
+    } as never
+  )
+  return {
+    see: (target: Element, seen = true) => observers.get(target)?.(seen),
+    restore: () => observer.mockRestore()
+  }
+}
+
 afterEach(() => {
   stop()
   setSetting('motion', true)
@@ -169,13 +187,18 @@ test('the map switches between lived, traveled and skied', async () => {
 })
 
 test('numbers keep their text while they roll', async () => {
+  const { see, restore } = watchers()
   open()
-  const year = document.querySelector('#work .numeral')
-  await waitFor(() => expect(year?.querySelector('number-flow')).toBeTruthy())
-  expect(year?.querySelector('.sr-only')).toHaveTextContent('2024')
+  const [year, other] = document.querySelectorAll('#work .numeral')
+  if (!year || !other) throw new Error('There are no numbers')
+  see(year)
+  await waitFor(() => expect(year.querySelector('number-flow')).toBeTruthy())
+  expect(year.querySelector('.sr-only')).toHaveTextContent('2024')
+  expect(other.querySelector('number-flow')).toBeNull()
   setSetting('motion', false)
   expect(document.querySelector('number-flow')).toBeNull()
-  expect(year?.innerHTML).toBe('2024')
+  expect(year.innerHTML).toBe('2024')
+  restore()
 })
 
 test('the shortcut opens the terminal, and the button closes it', async () => {
@@ -238,16 +261,7 @@ test('a terminal that fills the screen takes the page out of the way', async () 
 })
 
 test('recordings play while they can be seen, and motion is on', () => {
-  const observers = new Map<Element, (seen: boolean) => void>()
-  const observer = spyOn(globalThis, 'IntersectionObserver').mockImplementation(
-    function (callback: IntersectionObserverCallback) {
-      const observe = (target: Element) =>
-        observers.set(target, (isIntersecting) =>
-          callback([{ isIntersecting }] as never, {} as never)
-        )
-      return { observe, disconnect() {} } as never
-    } as never
-  )
+  const { see, restore } = watchers()
   const play = spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(
     new DOMException('Not now', 'NotAllowedError')
   )
@@ -256,7 +270,7 @@ test('recordings play while they can be seen, and motion is on', () => {
   if (!clip) throw new Error('There is no recording')
   expect(clip.hasAttribute('src')).toBe(false)
 
-  observers.get(clip)?.(true)
+  see(clip)
   expect(clip).toHaveAttribute('src', clip.dataset.clip)
   expect(clip.muted).toBe(true)
   expect(play).toHaveBeenCalled()
@@ -271,9 +285,9 @@ test('recordings play while they can be seen, and motion is on', () => {
   expect(clip.hasAttribute('src')).toBe(false)
   setSetting('motion', true)
   expect(clip.hasAttribute('src')).toBe(true)
-  observers.get(clip)?.(false)
+  see(clip, false)
   expect(clip.hasAttribute('src')).toBe(false)
-  observer.mockRestore()
+  restore()
   play.mockRestore()
 })
 
