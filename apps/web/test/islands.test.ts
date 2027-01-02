@@ -4,7 +4,6 @@ import { screen, waitFor } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
 
 import { PGP_KEY } from '@/content/pgp-key'
-import { ATLASES } from '@/content/places'
 import { SECTIONS, SITE } from '@/content/site'
 import { STACK, toolsOf } from '@/content/stack'
 import { mount } from '@/islands'
@@ -48,8 +47,7 @@ test('every control has a name of its own', () => {
       'Motion',
       'Section: Home',
       'Terminal',
-      ...STACK.flatMap(toolsOf).map(({ name }) => name),
-      ...(ATLASES[0]?.places ?? []).map(({ name }) => name)
+      ...STACK.flatMap(toolsOf).map(({ name }) => name)
     ].toSorted()
   )
 })
@@ -163,13 +161,6 @@ test('the map switches between lived, traveled and skied', async () => {
   expect(panels()).toEqual(['lived'])
   await user.keyboard('{ArrowRight}')
   expect(panels()).toEqual(['traveled'])
-
-  await user.click(control('Tokyo'))
-  expect(control('Tokyo')).toHaveAttribute('aria-pressed', 'true')
-  await user.click(control('Rome'))
-  expect(control('Tokyo')).toHaveAttribute('aria-pressed', 'false')
-  await user.click(control('Rome'))
-  expect(control('Rome')).toHaveAttribute('aria-pressed', 'false')
 
   // Someone searched the page for a word in another map.
   const match = new Event('beforematch', { bubbles: true })

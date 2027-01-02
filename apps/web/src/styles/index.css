@@ -86,21 +86,6 @@ html:not([data-zoomed]) {
   @apply text-muted-foreground group-hover:text-black group-focus-visible:text-black;
 }
 
-/* Many short names in as little space as they need, in the order of a page. */
-@utility names {
-  @apply -my-1.5 columns-2 gap-x-3 text-[0.8125rem] sm:columns-3 sm:gap-x-6 sm:text-sm lg:columns-4;
-
-  li {
-    break-inside: avoid;
-  }
-
-  a,
-  button {
-    @apply hover:text-primary focus-visible:text-primary py-1.5 text-left transition-colors duration-150;
-    display: inline-block;
-  }
-}
-
 @utility inline-link {
   @apply decoration-primary hover:text-primary text-white underline decoration-2 underline-offset-4;
 }

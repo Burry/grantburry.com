@@ -142,13 +142,14 @@ Run `bun run verify` and `bun run build` before pushing.
 ## The globe
 
 - `content/places.ts` has every place, and how often each route was flown. Only publish cities, airports and totals. Never add dates, flight numbers, addresses, companions or trips that are still to come, and don't mark where Grant lives now.
-- `FLIGHTS` has every flight on record, and only those count in the totals. `CHILDHOOD` has routes from before, and `SURFACE` the trips by ship and by car.
+- Flighty has the totals in `PASSPORT` and the routes in `FLIGHTS`. Update both from a new export, without canceled and future flights. `CHILDHOOD` has routes from before, and `SURFACE` the trips by ship and by car.
+- Only places where Grant stayed get a pin. Layovers and diversions don't.
 - `cells.ts` covers the earth in hexagons. `land.ts` has one bit for each of them, so run the `land` script after changing the cells or adding a place.
-- `views.ts` says what each map shows, `motion.ts` how it moves, and `globe.ts` how it is drawn. Those three know nothing of the page, which `mount.ts` connects them to. `islands/places.ts` has the tabs and lists, and loads the rest when it comes near.
+- `views.ts` says what each map shows, `motion.ts` how it moves, and `globe.ts` how it is drawn. Those three know nothing of the page, which `mount.ts` connects them to. `islands/places.ts` has the tabs, and loads the rest when it comes near.
 - It shares `scene/surface.ts` and some WGSL with the scene, and uses the same library. Globe.gl would add 474 KB for a second 3D engine.
-- The names are HTML over the canvas. `labels.ts` keeps them off each other and off the towers. Places on the same tile share a pole, and what finds no room is still in the list below.
+- The names are HTML over the canvas. `labels.ts` keeps them off each other and off the towers. Places on the same tile share a pole, and what finds no room shows up from closer by.
 - It only draws while something moves, and the ski map always does, because it snows.
-- Without a GPU the stage goes away, and the lists remain. Without scripts, all three are open.
+- Every map has its names in a sentence for screen readers. Without a GPU the stage goes away, and that sentence shows instead. Without scripts, all three are open.
 
 ## The terminal
 

@@ -38,6 +38,9 @@ const Stage = () => (
   </div>
 )
 
+const LIST = new Intl.ListFormat('en')
+
+/** The names are for screen readers, and for everyone when there is no globe. */
 const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
   <div
     role="tabpanel"
@@ -47,16 +50,16 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
     hidden={!open && 'until-found'}
     class="noscript:[content-visibility:visible]"
   >
-    <div class="grid gap-x-12 gap-y-8 border-t bg-black p-(--pad) xl:grid-cols-[minmax(19rem,1fr)_2.2fr]">
-      <div class="flex flex-col gap-8">
-        <h3 class="display hidden text-xl noscript:block">{atlas.name}</h3>
-        <dl class="flex flex-wrap gap-x-6 gap-y-6 md:gap-x-8">
+    <div class="flex flex-col gap-8 border-t bg-black p-(--pad)">
+      <h3 class="display hidden text-xl noscript:block">{atlas.name}</h3>
+      <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+        <dl class="flex flex-wrap gap-6 md:gap-x-10">
           {atlas.stats.map(([value, what]) => (
             <div class="flex flex-col-reverse gap-3">
               <dt class="text-muted-foreground trim text-xs md:text-sm">
                 {what}
               </dt>
-              <dd class="display trim text-3xl">
+              <dd class="display trim text-3xl md:text-4xl">
                 <Ink>
                   <Numbers>{value}</Numbers>
                 </Ink>
@@ -64,31 +67,20 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
             </div>
           ))}
         </dl>
-        <p class="trim max-w-[62ch] leading-relaxed text-pretty xl:text-sm/relaxed 2xl:text-base/relaxed">
+        <p class="trim max-w-[54ch] leading-relaxed text-pretty">
           <Numbers>{atlas.detail}</Numbers>
         </p>
       </div>
-      <ul class="names">
-        {atlas.places.map(({ name }) => (
-          <li>
-            <button
-              type="button"
-              data-find={name}
-              aria-pressed="false"
-              class="aria-pressed:text-primary"
-            >
-              {name}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <p class="quiet trim sr-only max-w-[80ch] text-sm leading-relaxed text-pretty group-has-[[data-globe][hidden]]/atlas:not-sr-only noscript:not-sr-only">
+        The places are {LIST.format(atlas.places.map(({ name }) => name))}.
+      </p>
     </div>
   </div>
 )
 
 export const Places = () => (
   <Section id="places" title="Places">
-    <div data-atlas class="@container border">
+    <div data-atlas class="group/atlas @container border">
       <Tabs />
       <Stage />
       {ATLASES.map((atlas, index) => (

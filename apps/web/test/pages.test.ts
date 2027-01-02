@@ -146,7 +146,7 @@ test('the work of a company is in the card of that company', () => {
   }
 })
 
-test('the longer lists are in alphabetical order', () => {
+test('the longer lists of places are in alphabetical order', () => {
   const [, traveled, skied] = ATLASES.map(({ places }) => places)
   for (const list of [traveled, skied]) {
     const names = list?.map(({ name }) => name)
@@ -155,16 +155,14 @@ test('the longer lists are in alphabetical order', () => {
   }
 })
 
-test('every place is in the list of its map, and has a name on the globe', () => {
+test('every place has a name on the globe, and in the text of its map', () => {
   const globe = home.querySelectorAll('[data-globe] [data-place]')
   expect(Array.from(globe, (label) => label.textContent)).toEqual(
     ATLASES.flatMap(({ places }) => places).map(({ name }) => name)
   )
   for (const { id, places } of ATLASES) {
-    const list = home.querySelectorAll(`#${id} li`)
-    expect(Array.from(list, (item) => item.textContent)).toEqual(
-      places.map(({ name }) => name)
-    )
+    const text = home.querySelector(`#${id}`)?.textContent
+    for (const { name } of places) expect(text).toContain(name)
   }
 })
 

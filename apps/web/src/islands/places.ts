@@ -8,7 +8,6 @@ const STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
 export const places: Island = (atlas, signal) => {
   const stage = need(atlas, '[data-globe]')
   const tabs = all<HTMLButtonElement>(atlas, '[role=tab]')
-  const buttons = all<HTMLButtonElement>(atlas, '[data-find]')
   const names = all(stage, '[data-place]')
   let globe: Globe | undefined
   let open = tabs[0]?.getAttribute('aria-controls') as Atlas['id']
@@ -26,13 +25,11 @@ export const places: Island = (atlas, signal) => {
       if (here) element.removeAttribute('hidden')
       else element.setAttribute('hidden', 'until-found')
     }
-    for (const button of buttons)
-      button.setAttribute('aria-pressed', String(button.dataset.find === name))
     for (const label of names)
       label.toggleAttribute('data-picked', label.dataset.place === name)
     globe?.show(id, name)
   }
-  const pick = (name = '') => show(open, name === picked ? undefined : name)
+  const pick = (name: string) => show(open, name === picked ? undefined : name)
 
   async function start() {
     const force = new URLSearchParams(location.search).has('software')
@@ -43,18 +40,15 @@ export const places: Island = (atlas, signal) => {
     } catch (error) {
       console.warn('The globe failed to start:', error)
     }
-    // The lists are enough without it.
+    // The names take its place.
     stage.hidden = !globe
   }
 
   atlas.addEventListener(
     'click',
     ({ target }) => {
-      const button =
-        target instanceof Element && target.closest<HTMLButtonElement>('button')
-      if (!button) return
-      if (button.dataset.find) pick(button.dataset.find)
-      else show(button.getAttribute('aria-controls') as Atlas['id'])
+      const tab = target instanceof Element && target.closest('[role=tab]')
+      if (tab) show(tab.getAttribute('aria-controls') as Atlas['id'])
     },
     { signal }
   )

@@ -73,7 +73,7 @@ const AIRPORTS = {
 
 export type Airport = keyof typeof AIRPORTS
 
-/** How often I flew between two airports, in either direction. */
+/** How often I flew between two airports, in either direction. Athens isn't in Flighty. */
 const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'AMS-DTW': 1,
   'AMS-LIN': 1,
@@ -83,9 +83,11 @@ const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'ATL-SEA': 1,
   'ATL-SJU': 1,
   'AUS-DEN': 2,
-  'BCN-JFK': 2,
+  'AUS-SEA': 2,
+  'BCN-JFK': 4,
   'BCN-SXF': 2,
   'BOI-DEN': 1,
+  'BOI-PHX': 1,
   'BOI-SEA': 1,
   'BOS-DEN': 2,
   'BUR-SEA': 1,
@@ -93,7 +95,7 @@ const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'CMH-JFK': 1,
   'CMH-LGA': 1,
   'CTG-JFK': 2,
-  'CTG-PEI': 2,
+  'CTG-PEI': 3,
   'CUN-IAH': 1,
   'CUN-JFK': 1,
   'CUN-LAX': 1,
@@ -103,13 +105,13 @@ const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'DEN-EWR': 2,
   'DEN-GEG': 1,
   'DEN-HDN': 4,
-  'DEN-JFK': 3,
-  'DEN-LAS': 15,
+  'DEN-JFK': 7,
+  'DEN-LAS': 18,
   'DEN-LAX': 3,
-  'DEN-LGA': 10,
+  'DEN-LGA': 12,
   'DEN-MDW': 2,
-  'DEN-PHX': 6,
-  'DEN-SEA': 63,
+  'DEN-PHX': 7,
+  'DEN-SEA': 75,
   'DEN-SFO': 2,
   'DEN-SLC': 4,
   'DTW-FCO': 1,
@@ -117,28 +119,30 @@ const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'EWR-LAS': 2,
   'EWR-SEA': 2,
   'EWR-SJC': 1,
-  'GEG-LAS': 1,
+  'GEG-LAS': 2,
   'GEG-SEA': 2,
+  'GEG-SJC': 1,
   'HKG-TPE': 1,
   'HND-KIX': 2,
   'IAH-SEA': 1,
   'JFK-LAS': 4,
-  'JFK-LAX': 5,
+  'JFK-LAX': 6,
   'JFK-LHR': 2,
   'JFK-PHX': 5,
-  'JFK-SEA': 35,
+  'JFK-SEA': 37,
   'JFK-SJU': 1,
   'JFK-TLV': 4,
-  'LAS-LAX': 1,
-  'LAS-SEA': 10,
+  'LAS-LAX': 2,
+  'LAS-SEA': 14,
   'LAS-SJC': 1,
+  'LAS-SMF': 1,
   'LAX-OGG': 1,
   'LAX-PDX': 1,
   'LAX-PHX': 1,
   'LAX-SEA': 14,
   'LGA-MDW': 2,
   'LGA-MSP': 1,
-  'LGB-PDX': 1,
+  'LGB-PDX': 2,
   'LGW-SPU': 1,
   'LHR-LIN': 1,
   'LHR-SEA': 1,
@@ -146,16 +150,16 @@ const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'MSY-SEA': 1,
   'NRT-PDX': 2,
   'OAK-SEA': 1,
-  'OGG-SEA': 3,
-  'OGG-SMF': 1,
+  'OGG-SEA': 4,
+  'OGG-SMF': 2,
   'ONT-SEA': 2,
-  'PDX-SEA': 2,
+  'PDX-SEA': 3,
   'PHX-PVR': 2,
   'PHX-SEA': 11,
   'PHX-SFO': 1,
   'PHX-SNA': 1,
   'SAN-SEA': 2,
-  'SEA-SFO': 6,
+  'SEA-SFO': 5,
   'SEA-SJC': 8,
   'SEA-SMF': 1,
   'SEA-SNA': 2,
@@ -164,7 +168,7 @@ const FLIGHTS: Partial<Record<`${Airport}-${Airport}`, number>> = {
   'SEA-YYC': 2
 }
 
-/** From before I kept records. These are on the globe, but not in the totals. */
+/** From before I kept records. */
 const CHILDHOOD = ['DCA-SEA', 'FLL-SEA', 'JNU-SEA'] as const
 
 /** Trips by ship and by car, with the points where they turned. */
@@ -227,9 +231,8 @@ function routeOf(pair: string, flights: number): Route {
   return { ends, from: AIRPORTS[ends[0]], to: AIRPORTS[ends[1]], flights }
 }
 
-const FLOWN = Object.entries(FLIGHTS).map((entry) => routeOf(...entry))
 export const ROUTES: readonly Route[] = [
-  ...FLOWN,
+  ...Object.entries(FLIGHTS).map((entry) => routeOf(...entry)),
   ...CHILDHOOD.map((pair) => routeOf(pair, 0))
 ]
 
@@ -244,6 +247,7 @@ const LIVED: readonly Place[] = [
   { name: 'Manhattan', at: [40.78, -73.97] }
 ]
 
+/** Places I stayed in. Airports where I only changed planes are left out. */
 const TRAVELED: readonly Place[] = [
   { name: 'Amsterdam', at: [52.37, 4.9], airports: ['AMS'] },
   { name: 'Athens', at: [37.98, 23.73], airports: ['ATH'] },
@@ -327,29 +331,11 @@ const SKIED: readonly Place[] = [
   { name: 'Zermatt', at: [45.98, 7.72] }
 ]
 
-const RADIANS = Math.PI / 180
-const EARTH_IN_MILES = 3958.8
+/** The totals in my Flighty passport. */
+const PASSPORT = { flights: 345, airports: 59, miles: 484_835 }
+const AROUND_THE_WORLD = 24_901
 
-function miles([a, b]: Spot, [c, d]: Spot) {
-  const [lat1, lon1, lat2, lon2] = [a, b, c, d].map((x) => x * RADIANS) as [
-    number,
-    number,
-    number,
-    number
-  ]
-  const half =
-    Math.sin((lat2 - lat1) / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2
-  return 2 * EARTH_IN_MILES * Math.asin(Math.sqrt(half))
-}
-
-const sum = (values: number[]) => values.reduce((total, value) => total + value)
-const flights = sum(FLOWN.map((route) => route.flights))
-const distance = sum(
-  FLOWN.map(({ from, to, flights }) => flights * miles(from, to))
-)
-const airports = new Set(FLOWN.flatMap(({ ends }) => ends)).size
-const whole = (value: number) => Math.round(value).toLocaleString('en-US')
+const whole = (value: number) => Math.floor(value).toLocaleString('en-US')
 
 export interface Atlas {
   id: 'lived' | 'traveled' | 'skied'
@@ -375,11 +361,11 @@ export const ATLASES: readonly Atlas[] = [
     name: 'Traveled',
     places: TRAVELED,
     stats: [
-      [whole(flights), 'flights'],
-      [whole(airports), 'airports'],
-      [whole(Math.round(distance / 1000) * 1000), 'miles']
+      [whole(PASSPORT.flights), 'flights'],
+      [whole(PASSPORT.airports), 'airports'],
+      [whole(PASSPORT.miles), 'miles']
     ],
-    detail: `That is ${whole(distance / (2 * Math.PI * EARTH_IN_MILES))} times around the world since 2011, and ${FLIGHTS['DEN-SEA']} of those flights were between Seattle and Denver.`
+    detail: `That is ${whole(PASSPORT.miles / AROUND_THE_WORLD)} times around the world, and ${FLIGHTS['DEN-SEA']} of those flights were between Seattle and Denver.`
   },
   {
     id: 'skied',

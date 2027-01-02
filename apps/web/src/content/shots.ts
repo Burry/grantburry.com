@@ -16,6 +16,7 @@ import fireblocksNarrow from '@/assets/work/fireblocks-relay-narrow.avif'
 import fireblocksWide from '@/assets/work/fireblocks-relay-wide.avif'
 import graduation from '@/assets/work/graduation-slide.avif'
 import veil from '@/assets/work/mark-of-the-veil.avif'
+import veilClip from '@/assets/work/mark-of-the-veil.mp4'
 import me4uNarrow from '@/assets/work/me4u-narrow.avif'
 import me4uNarrowClip from '@/assets/work/me4u-narrow.mp4'
 import me4uWide from '@/assets/work/me4u-wide.avif'
@@ -108,9 +109,10 @@ export const SHOTS = {
   },
   veil: {
     src: veil,
-    width: 1200,
-    height: 600,
-    alt: 'The title screen of Mark of the Veil, where a purple unicorn with a rifle looks out over a ruined city beside his starfighter.'
+    width: 1600,
+    height: 800,
+    clip: veilClip,
+    alt: 'A boss fight in Mark of the Veil. A purple unicorn in a leather harness shoots at the Skybell Seraph, a winged bell with a halo of blue light, between the towers of a ruined city at night, until it falls.'
   },
   kompromat: {
     src: kompromat,

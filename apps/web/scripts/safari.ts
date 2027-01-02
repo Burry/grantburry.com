@@ -19,6 +19,12 @@ const probe = `<script>(${function probe() {
         .join(' ')}`
     })
   Object.assign(globalThis, { report: log })
+  // An iPhone has an HDR display, and a virtual one doesn't.
+  if (location.search.includes('hdr')) {
+    const ask = window.matchMedia.bind(window)
+    window.matchMedia = (query) =>
+      ask(query.includes('dynamic-range') ? 'all' : query)
+  }
   for (const level of ['warn', 'error', 'info'] as const) {
     const before = console[level]
     console[level] = (...what: unknown[]) => {
