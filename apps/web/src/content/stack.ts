@@ -34,7 +34,7 @@ export const STACK: readonly (Shelf | Graph)[] = [
         name: 'Next.js',
         href: 'https://nextjs.org',
         detail:
-          'My default for products, like the flow where homeowners get started with Evolve.'
+          'My default for products, including Evolve’s RFI, which is a form with ambitions.'
       },
       {
         name: 'Vite',

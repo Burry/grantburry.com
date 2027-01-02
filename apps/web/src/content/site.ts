@@ -70,13 +70,13 @@ export const JOB: Job = {
   href: 'https://evolve.com',
   when: 'Since 2024',
   detail:
-    'I work on an internal AI agent that people across the company use, and on the evals, tracing, and sandboxes that let us trust it with real work. Alongside that, I’m part of the ongoing work on how new homeowners find us and get set up, one experiment at a time.',
+    'I build the internal AI agent that my coworkers now ask instead of me, which was the plan. I also work on how homeowners find us and sign up, which is a long series of experiments and a good way to learn how often I’m wrong.',
   results: [
     {
       title: 'Eva, an agent the whole company teaches',
       href: 'https://lnkd.in/p/gp_aFZWd',
       detail:
-        'It works in Slack, on the web, and from the command line, with access that follows each team and role. Skills, tools, and memory live in one shared place, so what one person teaches it, everyone else can use.',
+        'It answers in Slack, on the web, and in the terminal, and can’t touch more than your team and role allow. Whatever one person teaches it, everyone else gets, bad habits included.',
       figures: [
         ['100+', 'people use it, without a mandate'],
         ['56', 'skills, mostly from the people who use them'],
@@ -88,11 +88,10 @@ export const JOB: Job = {
       title: 'How a hackathon rebuilt Evolve’s front door',
       href: 'https://burry.blog/how-a-hackathon-rebuilt-evolves-front-door-d4249ba41c63',
       detail:
-        'The RFI (request for information) is where homeowners first tell Evolve about their property. I wrote about how it was rebuilt at a hackathon, and about the year of experiments, Web Vitals, and reliability work that followed.',
+        'RFI (request for information) is a polite name for the form that asks homeowners about their property. I wrote about rebuilding it at a hackathon, and about the year of experiments it took to find out whether that was a good idea.',
       figures: [
         ['+250 bps', 'cumulative lift in leads'],
-        ['20%', 'peak conversion rate, a two\u2011year record'],
-        ['+$3M', 'annualized booking revenue']
+        ['20%', 'peak conversion rate']
       ],
       shot: 'rfi'
     }
