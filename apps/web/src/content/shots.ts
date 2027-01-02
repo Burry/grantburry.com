@@ -23,6 +23,9 @@ import me4uWide from '@/assets/work/me4u-wide.avif'
 import me4uWideClip from '@/assets/work/me4u-wide.mp4'
 import palletNarrow from '@/assets/work/pallet-narrow.avif'
 import palletWide from '@/assets/work/pallet-wide.avif'
+import panic from '@/assets/work/panic-button.avif'
+import plex from '@/assets/work/plex-theme.avif'
+import sigmaker from '@/assets/work/sigmaker.avif'
 import vmware from '@/assets/work/vmware.avif'
 
 interface Source {
@@ -113,6 +116,24 @@ export const SHOTS = {
     height: 800,
     clip: veilClip,
     alt: 'A boss fight in Mark of the Veil. A purple unicorn in a leather harness shoots at the Skybell Seraph, a winged bell with a halo of blue light, between the towers of a ruined city at night, until it falls.'
+  },
+  panic: {
+    src: panic,
+    width: 1600,
+    height: 1000,
+    alt: 'Three steps of Panic Button on a phone. A gray hexagon says ARM, a red one says PANIC, and the last one has a checkmark.'
+  },
+  sigmaker: {
+    src: sigmaker,
+    width: 1600,
+    height: 1000,
+    alt: 'The preview in Sigmaker, with a signature for Jon Doe, Chief Executive Dog Walker at Pyramid Scheme, Inc. Below it is the HTML, with a button to copy it.'
+  },
+  plex: {
+    src: plex,
+    width: 1600,
+    height: 1000,
+    alt: 'Organizr in the colors of Plex, with a rail of apps on the left and a row of requested movies, from Skyscraper to Gotti, on a blurred backdrop.'
   },
   kompromat: {
     src: kompromat,

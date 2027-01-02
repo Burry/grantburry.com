@@ -160,6 +160,7 @@ export const JOBS: readonly Job[] = [JOB, ...PREVIOUS_JOBS]
 export interface Project {
   name: ProjectName
   href?: string
+  when: string
   detail: string
   /** Only for one that is worth looking at. */
   shot?: ShotName
@@ -177,41 +178,51 @@ export const SCHOOL = {
   ]
 } as const
 
+/** The newest first. The page puts those with a picture in front. */
 export const PROJECTS: readonly Project[] = [
   {
     name: 'Mark of the Veil',
     href: 'https://mark-of-the-veil.burry.io',
+    when: '2026',
     shot: 'veil',
     detail:
       'An eight-chapter action game for the browser, which began as a test of vibe coding with friends through a group chat.'
   },
   {
     name: 'BRRR.money',
+    when: '2026',
     detail:
       'An experimental trading system run by agents, which grew out of a viral novelty site that more than a million people visited for some reason.'
   },
   {
     name: 'Panic Button',
+    when: '2023',
+    shot: 'panic',
     detail:
       'An obnoxious alerting system that reports urgent problems through the speakers, the lights, the HVAC, and the telephone.'
   },
   {
-    name: 'Plex Theme for Organizr',
-    href: 'https://github.com/Burry/Organizr-Plex-Theme',
+    name: 'homebridge-smartrent',
+    href: 'https://github.com/Burry/homebridge-smartrent',
+    when: '2022',
     detail:
-      'A theme that makes the Organizr home server dashboard look like Plex, and somehow my most starred repository.'
+      'A plugin that put the locks, switches, and sensors of SmartRent apartments in Apple HomeKit, until I moved out of mine.'
   },
   {
     name: 'Sigmaker',
     href: 'https://sigmaker.app',
+    when: '2019',
+    shot: 'sigmaker',
     detail:
       'A generator for email signatures, so that nobody has to write HTML for Outlook by hand.'
   },
   {
-    name: 'homebridge-smartrent',
-    href: 'https://github.com/Burry/homebridge-smartrent',
+    name: 'Plex Theme for Organizr',
+    href: 'https://github.com/Burry/Organizr-Plex-Theme',
+    when: '2018 to 2019',
+    shot: 'plex',
     detail:
-      'A plugin that put the locks, switches, and sensors of SmartRent apartments in Apple HomeKit, until I moved out of mine.'
+      'A theme that makes the Organizr home server dashboard look like Plex, and somehow my most starred repository.'
   }
 ]
 

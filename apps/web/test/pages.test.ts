@@ -57,6 +57,17 @@ test('the home page is complete without JavaScript', () => {
   expect(home.querySelector('pre')?.textContent).toBe(PGP_KEY.trim())
 })
 
+test('every side quest has its years, its glyph and its picture', () => {
+  const cards = [...home.querySelectorAll('#projects li')]
+  expect(cards).toHaveLength(PROJECTS.length)
+  for (const { name, when, shot } of PROJECTS) {
+    const card = cards.find(({ textContent }) => textContent.includes(name))
+    expect(card?.textContent).toContain(when)
+    expect(card?.querySelector('svg path')).toBeTruthy()
+    expect(card?.querySelector('img')?.alt).toBe(shot && SHOTS[shot].alt)
+  }
+})
+
 test.each(['home', 'not-found', 'open-graph'] as const)(
   'nothing on %s refers to something that is not there',
   async (page) => {
