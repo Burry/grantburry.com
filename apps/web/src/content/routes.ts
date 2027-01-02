@@ -196,10 +196,12 @@ export const SURFACE: readonly (readonly Spot[])[] = [
     [42.95, 16.6],
     [42.65, 18.05]
   ],
-  // Rome to Paris by train.
+  // Rome to Paris and Amsterdam by train, which is a guess until there are
+  // receipts. The flights into Rome and out of Amsterdam are on record.
   [
     [41.9, 12.5],
-    [48.86, 2.35]
+    [48.86, 2.35],
+    [52.37, 4.9]
   ],
   // Seattle to Vancouver and Whistler.
   [
