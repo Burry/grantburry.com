@@ -70,13 +70,13 @@ export const JOB: Job = {
   href: 'https://evolve.com',
   when: 'Since 2024',
   detail:
-    'I build the internal AI agent that my coworkers now ask instead of me, which was the plan. I also work on how homeowners find us and sign up, which is a long series of experiments and a good way to learn how often I’m wrong.',
+    'I build the internal AI agent that teams use for revenue optimization, market intelligence, and case management. I also work on the homeowner funnel, from sign-up to activation, and built the booking calendar sync that thousands of homeowners and partners use.',
   results: [
     {
       title: 'Eva, an agent the whole company teaches',
       href: 'https://lnkd.in/p/gp_aFZWd',
       detail:
-        'It answers in Slack, on the web, and in the terminal, and can’t touch more than your team and role allow. Whatever one person teaches it, everyone else gets, bad habits included.',
+        'It works in Slack and on the web, with access that follows each team and role. Skills and memory are shared, so what one person teaches it, everyone else can use.',
       figures: [
         ['100+', 'people use it, without a mandate'],
         ['56', 'skills, mostly from the people who use them'],
@@ -88,7 +88,7 @@ export const JOB: Job = {
       title: 'How a hackathon rebuilt Evolve’s front door',
       href: 'https://burry.blog/how-a-hackathon-rebuilt-evolves-front-door-d4249ba41c63',
       detail:
-        'RFI (request for information) is a polite name for the form that asks homeowners about their property. I wrote about rebuilding it at a hackathon, and about the year of experiments it took to find out whether that was a good idea.',
+        'The RFI (request for information) is where homeowners tell Evolve about their property, and where the funnel starts. I wrote about rebuilding it at a hackathon, and about the year of experiments that followed.',
       figures: [
         ['+250 bps', 'cumulative lift in leads'],
         ['20%', 'peak conversion rate']
