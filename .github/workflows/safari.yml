@@ -9,47 +9,17 @@ permissions:
   contents: read
 
 jobs:
-  mac:
-    runs-on: xcode-27
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile && bun run build
-      - name: Open the page
-        run: |
-          mkdir -p shots
-          # WebKit turns WebGPU off in virtual machines without this.
-          defaults write -g WebKitAllowWebGPUOnVMs -bool YES
-          NAME=mac bun apps/web/scripts/safari.ts > shots/log.txt 2>&1 &
-          open -a Safari 'http://localhost:4100/plain'
-          sleep 8
-          screencapture -x shots/plain.png || true
-          for query in software 'software&hdr'; do
-            open -a Safari "http://localhost:4100/?$query&globe"
-            sleep 9
-            screencapture -x "shots/top-$query.png" || true
-            sleep 20
-            screencapture -x "shots/globe-$query.png" || true
-          done
-      - name: What it said
-        if: always()
-        run: cat shots/log.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: mac
-          path: shots
-
   phone:
     runs-on: xcode-27
-    timeout-minutes: 35
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone Duo, iPhone 18 Pro]
+        include:
+          - device: iPhone Duo
+            tests: testScrollAfter testScrollBefore testGlobe
+          - device: iPhone 18 Pro
+            tests: testGlobe testScrollAfter testScrollBefore
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,17 +55,19 @@ jobs:
           NAME=after bun apps/web/scripts/safari.ts > shots/after.txt 2>&1 &
           NAME=before PORT=4101 DIST=$PWD/../before/apps/web/dist \
             bun apps/web/scripts/safari.ts > shots/before.txt 2>&1 &
-          for test in testScrollBefore testScrollAfter testGlobe; do
+          for test in ${{ matrix.tests }}; do
+            films=
             for display in 1 3; do
               xcrun simctl io "$id" recordVideo --display=$display --codec=h264 --force \
                 "shots/$test-$display.mp4" > /dev/null 2>&1 &
+              films="$films $!"
             done
             xcodebuild test-without-building -project .github/safari/Probe.xcodeproj \
               -scheme Probe -destination "id=$id" -derivedDataPath /tmp/probe \
               -resultBundlePath "/tmp/$test.xcresult" \
               -only-testing:"Tests/Tests/$test" 2>&1 | tail -25 || true
-            pkill -INT -f 'simctl io' || true
-            sleep 3
+            kill -INT $films || true
+            wait $films || true
             xcrun xcresulttool export attachments --path "/tmp/$test.xcresult" \
               --output-path "shots/$test" > /dev/null || true
           done

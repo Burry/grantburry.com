@@ -64,6 +64,31 @@ const probe = `<script>(${function probe() {
           linear-gradient(#f00, #f00) center / 6px 100% no-repeat, #036 !important;
       }`)
     document.adoptedStyleSheets = [sheet]
+    // How far the corridor is from the top of the screen, in every frame.
+    const tops: number[] = []
+    const follow = () => {
+      const end = document.documentElement.scrollHeight - innerHeight
+      if (scrollY > 0 && scrollY < end)
+        tops.push(
+          Math.round(
+            document.querySelector('.corridor')!.getBoundingClientRect().top
+          )
+        )
+      requestAnimationFrame(follow)
+    }
+    requestAnimationFrame(follow)
+    addEventListener('scrollend', () => {
+      if (tops.length === 0) return
+      const off = tops.filter((top) => Math.abs(top) > 1).length
+      log('corridor', {
+        frames: tops.length,
+        off,
+        from: Math.min(...tops),
+        to: Math.max(...tops),
+        at: [scrollX, Math.round(scrollY)]
+      })
+      tops.length = 0
+    })
     let widest = 0
     addEventListener('scroll', () => {
       if (Math.abs(scrollX) <= widest) return
@@ -195,17 +220,30 @@ const probe = `<script>(${function probe() {
   })
 }.toString()})()</script>`
 
+/** The page that was asked for last is there, with what it should show. */
+let ready = false
+const port = Number(process.env.PORT ?? 4100)
+const tell = (now: boolean) => {
+  ready = now
+  return Bun.write(`/tmp/ready-${port}`, now ? 'yes' : 'no')
+}
+
 Bun.serve({
-  port: Number(process.env.PORT ?? 4100),
+  port,
   async fetch(request) {
     const { pathname } = new URL(request.url)
     if (pathname === '/log') {
-      await Bun.write(
-        Bun.stdout,
-        `${process.env.NAME ?? ''} ${await request.text()}\n`
-      )
+      const text = await request.text()
+      if (/ page |"drawn":true/.test(text)) await tell(true)
+      await Bun.write(Bun.stdout, `${process.env.NAME ?? ''} ${text}\n`)
       return new Response()
     }
+    if (pathname === '/ready')
+      return new Response(null, { status: ready ? 200 : 503 })
+    if (pathname === '/') await tell(false)
+    // They only keep a slow simulator from finishing the page.
+    if (/\.(mp4|avif|webp|jpg|png)$/.test(pathname))
+      return new Response(null, { status: 404 })
     if (pathname === '/plain')
       return new Response(
         '<body style="background:#063;color:#fff"><h1>Plain',

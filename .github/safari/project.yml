@@ -15,6 +15,11 @@ targets:
     type: bundle.ui-testing
     platform: iOS
     sources: Tests
+    info:
+      path: Tests/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
     dependencies:
       - target: Host
 schemes:

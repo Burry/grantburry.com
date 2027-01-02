@@ -12,9 +12,28 @@ final class Tests: XCTestCase {
     for label in ["Continue", "Not Now", "Close"] where safari.buttons[label].exists {
       safari.buttons[label].tap()
     }
-    XCTAssert(safari.webViews.firstMatch.waitForExistence(timeout: 200))
-    _ = safari.webViews.links["Get in touch"].waitForExistence(timeout: 90)
-    sleep(4)
+    let end = Date().addingTimeInterval(420)
+    while !isReady(port) {
+      if Date() > end {
+        keep("late")
+        return XCTFail("The page didn't get there.")
+      }
+      sleep(3)
+    }
+    sleep(3)
+  }
+  /// The server knows, because the page tells it.
+  func isReady(_ port: Int) -> Bool {
+    // A simulator can also read the files of the Mac it runs on.
+    if (try? String(contentsOfFile: "/tmp/ready-\(port)", encoding: .utf8)) == "yes" { return true }
+    var status = 0
+    let answered = expectation(description: "answer")
+    URLSession.shared.dataTask(with: URL(string: "http://127.0.0.1:\(port)/ready")!) {
+      status = ($1 as? HTTPURLResponse)?.statusCode ?? 0
+      answered.fulfill()
+    }.resume()
+    wait(for: [answered], timeout: 60)
+    return status == 200
   }
   func at(_ x: Double, _ y: Double) -> XCUICoordinate {
     safari.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
@@ -57,7 +76,6 @@ final class Tests: XCTestCase {
 
   func testGlobe() {
     open("?software&hdr&globe", port: 4100)
-    sleep(20)
     keep("globe")
     drag((0.4, 0.6), (0.3, 0.4), 300)
     sleep(2)
