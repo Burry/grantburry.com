@@ -98,7 +98,7 @@ Run `bun run verify` and `bun run build` before pushing.
 
 - `scene.ts` turns a `View` (numbers only) into a frame. `lib/gpu.ts` has what the scene shares with the globe, and `display.ts` the canvases: their size, density and HDR. `mount.ts` connects both to the page, and `bars.ts` packs the blocks of the letters for the GPU.
 - The page works without the scene. The flat SVG wordmark plays the same intro from `expand()`.
-- When the scene starts, it sets `data-gpu` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
+- When the scene starts, it sets `data-gpu` on `<html>`. The `gpu:` Tailwind variant then fades out the flat artwork it replaces. `data-intro` stays `pending` until the letters have grown, because the flat wordmark would show the whole name while it fades.
 - There are two canvases. The corridor fills the viewport, and on iPhones a little more, and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
 - Take sizes from layout (`clientWidth`, `clientHeight`), never from `innerWidth` or `innerHeight`. Those shrink when someone zooms in, which draws everything too large a second time.
 - Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.

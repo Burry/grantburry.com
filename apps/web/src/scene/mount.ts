@@ -78,6 +78,11 @@ async function start(
   /** The canvas of the letters is empty, or out of date. */
   let stale = true
 
+  /** Spells out the flat wordmark, which stays a gb for as long as it shows. */
+  function finishIntro() {
+    root.dataset.intro = 'done'
+  }
+
   /** Where the letters are, and how much is spelled out. */
   function spell(dt: number, top: number) {
     const { logo, home, dock, top: topOfPage } = display.find()
@@ -136,10 +141,14 @@ async function start(
     const { width, height } = page
     // With forced colors, the page has the flat wordmark instead.
     root.toggleAttribute('data-gpu', height > 0)
-    if (height === 0) return false
+    if (height === 0) {
+      finishIntro()
+      return false
+    }
 
     const dt = Math.min(passed, LONGEST)
     advance(dt)
+    if (introTime >= POWER_ON + GROW) finishIntro()
     shareEye()
     const { peak } = display.grid
     const scrolled = scrollY / height
@@ -230,7 +239,10 @@ async function start(
     introTime = 0
     invalidate()
   }, signal)
-  onEnd(signal, () => delete root.dataset.gpu)
+  onEnd(signal, () => {
+    delete root.dataset.gpu
+    finishIntro()
+  })
 
   invalidate()
   return true
