@@ -11,6 +11,7 @@ Guidance for coding agents working on **grantburry.com**, Grant Burry's personal
 - **Tailwind CSS 4** for the styles, with the tokens in `packages/ui`.
 - **vgpu** draws the 3D scene with WebGPU. Shaders are WGSL modules imported as `.wgsl` files.
 - **wterm** and **just-bash** are the terminal and the shell in it, and **NumberFlow** rolls the numbers. They load when they are needed.
+- **Serwist** is the service worker, with its adapters for Vite and the page.
 - **TypeScript 7.1** provides editor types. `bun check` does the checking.
 
 ## Commands
@@ -90,7 +91,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose, apart from Pallet's patent application, which is the `proof` of that job.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide.
 - Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
-- Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools and links are in `stack-marks.ts` and `link-marks.ts`, cropped to their edges and filled with the even-odd rule. Their comments say where they are from.
+- Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools, links and side quests are in `stack-marks.ts`, `link-marks.ts` and `project-marks.ts`, cropped to their edges and filled with the even-odd rule. Side quests get a glyph and never a wordmark, because their name is next to it. Their comments say where they are from.
 - The trophies in `trophies.ts` are our own drawings. Never use the seal of the Federal Reserve, which federal law protects.
 - Numbers in running text go through `Numbers`, which rolls them as they come into view. `Ink` and `Numbers` can wrap each other.
 
@@ -176,6 +177,13 @@ Run `bun run verify` and `bun run build` before pushing.
 - `reveal.ts` draws each answer with a line of light. The terminal has the full text from the start, so screen readers and Motion off get it at once.
 - `rm -rf /` takes the site down. `erases` in `erase.ts` spots it, `lib/crash.ts` drops what is on the screen, and `islands/gone.ts` shows the error page that stays, with a way back.
 - The Node build of just-bash replaces globals such as `performance.now` while a command runs, and the browser build doesn't. The tests load the browser build.
+
+## The service worker
+
+- `worker/sw.ts` configures Serwist, and `main.ts` registers it through `virtual:serwist`, in builds only. It is there for when the connection is gone.
+- Pages always come from the network. `index.html` is saved with the script, styles and fonts that it can't start without, and only shows up offline. `directoryIndex` is empty for that reason, because Serwist would otherwise answer `/` with the saved page.
+- Other files in `/assets` are kept once someone has seen them, and a new version starts over.
+- `build/worker.ts` uses the parts of `@serwist/vite` instead of its `serwist()` plugin, which would build the worker before `prerender` has written the pages.
 
 ## Link previews
 

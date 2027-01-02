@@ -11,15 +11,18 @@
     "land": "bun scripts/land.ts"
   },
   "dependencies": {
+    "@serwist/window": "9.6.0",
     "@workspace/html": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@wterm/dom": "0.6.2",
     "@wterm/just-bash": "0.6.2",
     "just-bash": "3.6.5",
     "number-flow": "0.6.2",
+    "serwist": "9.6.0",
     "vgpu": "0.7.1"
   },
   "devDependencies": {
+    "@serwist/vite": "9.6.0",
     "@tailwindcss/vite": "catalog:",
     "@types/bun": "catalog:",
     "@types/topojson-client": "^3.1.5",
