@@ -140,15 +140,17 @@ export function createDisplay(
 
     /**
      * Follows the page. Resizing clears a canvas, and Safari says the window
-     * changes whenever its controls come and go, so this compares first.
+     * changes whenever its controls come and go, so this compares first, and
+     * tells whether there is anything to draw again.
      */
     fit() {
       layout = measure()
       place()
-      if (!moved([layout, devicePixelRatio])) return
+      if (!moved([layout, devicePixelRatio])) return false
       density = native()
       grid.resize()
       wordmark.resize()
+      return true
     },
 
     /**

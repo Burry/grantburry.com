@@ -4,7 +4,7 @@ const REST = 0.0005
 
 /**
  * Follows a value like a spring that doesn't bounce. Browsers report the scroll
- * position unevenly, and letters that are tied to it would stutter.
+ * position unevenly, and whatever is tied to it would stutter.
  */
 export function createFollower() {
   let value: number | undefined
