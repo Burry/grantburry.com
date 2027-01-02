@@ -46,7 +46,7 @@ interface Pull {
 
 /** How hard a block is to turn, for each bit of its weight. */
 const INERTIA = 1 / 6
-const FRICTION = 0.9
+const FRICTION = 0.5
 /** How fast a block follows a hand, and how hard that pulls. */
 const FOLLOW = 30
 const PULL = 600 * STEP

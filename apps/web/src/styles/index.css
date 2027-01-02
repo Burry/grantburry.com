@@ -52,6 +52,9 @@
     --between: 8rem;
     --pad: 2rem;
   }
+
+  /* As high as the globe and the pile are, which leaves room to scroll past. */
+  --stage: min(110cqi, 68svh, 46rem);
 }
 
 /* What the scene draws on covers the whole page, not only the first screen. */

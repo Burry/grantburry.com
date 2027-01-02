@@ -1,7 +1,7 @@
 .globe {
   position: relative;
   overflow: clip;
-  height: min(110cqi, 68svh, 46rem);
+  height: var(--stage);
   background: #000;
   cursor: grab;
   user-select: none;

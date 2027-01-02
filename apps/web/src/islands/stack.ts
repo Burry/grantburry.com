@@ -5,9 +5,11 @@ import { mountPile } from '@/pile/mount'
 const nameOf = (block?: HTMLElement) => block?.dataset.block ?? ''
 
 /** Picks blocks up from the pile and puts them back. */
-export const stack: Island = (pile, signal) => {
+export const stack: Island = (root, signal) => {
+  const pile = need(root, '.pile')
   const blocks = all(pile, '[data-block]')
-  const controls = need(pile, '[data-controls]')
+  const controls = need(root, '[data-controls]')
+  const hint = need(root, '[data-hint]')
   // Everything that has a seat in the same description is picked up together.
   const details = all(pile, '.pile-detail').map((element) => ({
     element,
@@ -32,6 +34,7 @@ export const stack: Island = (pile, signal) => {
     }
     pile.toggleAttribute('data-picked', Boolean(block))
     controls.hidden = !block
+    hint.hidden = Boolean(block)
     // The seats are part of what just opened, and get measured here.
     physics.hold(together)
   }
@@ -49,7 +52,7 @@ export const stack: Island = (pile, signal) => {
     pick(to)
   }
 
-  pile.addEventListener(
+  root.addEventListener(
     'click',
     (event) => {
       const button = hit(event, 'button')
@@ -60,7 +63,7 @@ export const stack: Island = (pile, signal) => {
     },
     { signal }
   )
-  pile.addEventListener(
+  root.addEventListener(
     'keydown',
     (event) => {
       if (event.key === 'Escape' && picked) {

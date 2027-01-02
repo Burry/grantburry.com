@@ -28,7 +28,7 @@ const ISLANDS: readonly (readonly [selector: string, island: Island])[] = [
   ['.dock', dock],
   ['.dock-bar', sections],
   ['[data-motion-toggle]', motion],
-  ['.pile', stack],
+  ['[data-stack]', stack],
   ['#key', key],
   ['[data-atlas]', places],
   ['#work [aria-controls="slide"]', slide],

@@ -39,14 +39,19 @@ const address = (href: string) =>
 
 const Detail = ({ tool, shelf }: { tool: Tool; shelf: string }) => (
   <article class="pile-detail">
-    <div class="flex max-w-4xl flex-col gap-7 @min-[34rem]:flex-row @min-[34rem]:items-center @min-[34rem]:gap-8 @4xl:gap-14">
-      <Seat name={tool.name} class="w-24 @min-[34rem]:w-36 @4xl:w-52" />
-      <div>
+    <div class="grid max-w-4xl grid-cols-[auto_1fr] items-center gap-x-5 gap-y-6 @min-[34rem]:gap-x-8 @4xl:gap-x-14 @4xl:gap-y-8">
+      <Seat
+        name={tool.name}
+        class="w-20 @min-[34rem]:row-span-2 @min-[34rem]:w-36 @4xl:w-52"
+      />
+      <div class="@min-[34rem]:self-end">
         <p class="label text-sm trim">{shelf}</p>
-        <h3 class="mt-5 display text-4xl trim @4xl:mt-6 @4xl:text-6xl">
+        <h3 class="mt-4 display text-3xl trim @min-[34rem]:mt-5 @min-[34rem]:text-4xl @4xl:mt-6 @4xl:text-6xl">
           <Ink>{tool.name}</Ink>
         </h3>
-        <p class="mt-6 max-w-[46ch] text-base/relaxed text-pretty trim @4xl:mt-8 @4xl:text-lg/relaxed">
+      </div>
+      <div class="col-span-2 @min-[34rem]:col-span-1 @min-[34rem]:self-start">
+        <p class="max-w-[46ch] text-base/relaxed text-pretty trim @4xl:text-lg/relaxed">
           <Numbers>{tool.detail}</Numbers>
         </p>
         <p class="mt-6 font-mono text-sm trim @4xl:mt-8">
@@ -77,7 +82,7 @@ const Diagram = ({ graph: { detail, hub, agents } }: { graph: Graph }) => (
     <div class="w-full max-w-4xl">
       <h3 class="sr-only">{hub.name} and the harnesses it drives</h3>
       <div class="relative mx-auto w-fit">
-        <Seat name={hub.name} class="w-14 @4xl:w-20" />
+        <Seat name={hub.name} class="w-14 @4xl:w-24" />
         <Name
           tool={hub}
           class="absolute top-1/2 left-full ml-4 -translate-y-1/2 text-xl whitespace-nowrap @4xl:ml-6 @4xl:text-3xl"
@@ -88,7 +93,7 @@ const Diagram = ({ graph: { detail, hub, agents } }: { graph: Graph }) => (
         <ul class="grid grid-cols-5">
           {agents.map((agent) => (
             <li class="flex flex-col items-center gap-3 text-center @4xl:gap-4">
-              <Seat name={agent.name} class="w-11 @4xl:w-16" />
+              <Seat name={agent.name} class="w-11 @4xl:w-20" />
               <Name
                 tool={agent}
                 class="text-[clamp(0.5625rem,2.9vw,0.875rem)] @4xl:text-lg"
@@ -127,24 +132,15 @@ const Block = ({ tool }: { tool: Link }) => (
   </button>
 )
 
-/** What `islands/stack.ts` shows while a block is picked up. */
+/** What `islands/stack.ts` puts in place of the hint for a picked up block. */
 function Controls() {
   const look =
     'flex h-full shrink-0 items-center gap-3 px-(--pad) transition-colors hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black'
   return (
-    <div
-      hidden
-      data-controls
-      class="absolute inset-x-0 bottom-0 flex h-14 border-t bg-black font-mono text-sm"
-    >
-      <button
-        type="button"
-        aria-label="Back to the stack"
-        data-back
-        class={look}
-      >
-        <Icon name="back" class="size-4" />
-        Back
+    <div hidden data-controls class="flex h-full font-mono text-sm">
+      <button type="button" aria-label="Close this tool" class={look}>
+        <Icon name="close" class="size-4" />
+        Close
       </button>
       <button
         type="button"
@@ -169,15 +165,12 @@ function Controls() {
 /** The tools behind the work, as a pile. Picking one up shows what it is for. */
 export const Stack = () => (
   <Section id="stack" title="Stack">
-    <div class="@container">
-      <div class="pile border bg-black/85">
+    <div data-stack class="@container border bg-black/85">
+      <div class="pile">
         <canvas
           aria-hidden="true"
           class="pointer-events-none absolute inset-0 size-full"
         />
-        <p class="pile-hint text-sm/relaxed text-pretty prose trim">
-          These are the tools I build with. Open one to see what I use it for.
-        </p>
         <div aria-live="polite">
           {STACK.map((shelf) =>
             'hub' in shelf ? (
@@ -200,6 +193,14 @@ export const Stack = () => (
             </ul>
           ))}
         </div>
+      </div>
+      <div class="h-14 border-t bg-black noscript:hidden">
+        <p
+          data-hint
+          class="flex h-full items-center px-(--pad) text-sm/snug text-balance prose"
+        >
+          These are the tools I build with. Open one to see what I use it for.
+        </p>
         <Controls />
       </div>
     </div>

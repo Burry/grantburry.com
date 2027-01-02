@@ -160,7 +160,7 @@ test('a tool from the pile shows what it is for', async () => {
   expect(shown()).not.toEqual(diagram)
   await user.keyboard('{Escape}')
   expect(shown()).toEqual([])
-  expect(screen.queryByRole('button', { name: 'Back to the stack' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Close this tool' })).toBeNull()
 })
 
 /** The pile on a page that only moves on when `run` says so. */
@@ -216,7 +216,7 @@ test('the pile falls once, and a tool goes back to where it lay', async () => {
     expect(gone.every(({ style }) => Number(style.opacity) === 0)).toBe(true)
     expect(gone).not.toContain(control(name))
     expect(places()).not.toEqual(landed)
-    await user.click(control('Back to the stack'))
+    await user.click(control('Close this tool'))
     expect(run()).toBeLessThan(1.5)
     expect(places()).toEqual(landed)
     expect(blocks.every(({ style }) => Number(style.opacity) === 1)).toBe(true)
@@ -265,7 +265,7 @@ test('a block can be dragged, which doesn’t open it', async () => {
   point('pointermove', 40)
   expect(pile.querySelector('[data-held]')).toBeNull()
   point('pointerup', 40, 0)
-  await user.click(control('Back to the stack'))
+  await user.click(control('Close this tool'))
   close()
 })
 
@@ -279,7 +279,7 @@ test('the arrow keys move through the pile, which is one stop for Tab', async ()
   expect(control('TypeScript')).toHaveFocus()
   expect(control('TypeScript')).toHaveAttribute('aria-pressed', 'true')
   expect(stops()).toHaveLength(1)
-  await user.click(control('Back to the stack'))
+  await user.click(control('Close this tool'))
   expect(control('TypeScript')).toHaveFocus()
 })
 

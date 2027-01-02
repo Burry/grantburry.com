@@ -19,7 +19,7 @@ const Handle = ({ children }: { children: string }) =>
     part
   ])
 
-/** The one that matters most, in a row of its own or next to the others. */
+/** The one that matters most, on top of the others or in front of them. */
 function Email({ link: { id, name, handle, href } }: { link: Link }) {
   const mark = LINK_MARKS[id]
   return (
@@ -27,11 +27,11 @@ function Email({ link: { id, name, handle, href } }: { link: Link }) {
       href={href}
       class="flex h-full flex-col justify-between gap-12 bg-primary p-(--pad) text-black transition-colors duration-150 not-hover:hdr-red hover:bg-white spread:gap-20"
     >
-      <span class="flex h-[1.1em] items-start text-6xl spread:text-8xl">
+      <span class="flex h-[1.1em] items-start text-6xl pair:text-5xl split:text-6xl spread:text-8xl">
         <Mark mark={mark} class="w-auto" style={{ height: `${mark.size}em` }} />
       </span>
       <span class="flex flex-col gap-4">
-        <span class="-ml-[0.06em] block display text-[clamp(3rem,1.5rem+6vw,7rem)] trim">
+        <span class="-ml-[0.06em] block display text-[clamp(3rem,1.5rem+6vw,7rem)] trim pair:text-[8.4cqi] spread:text-[clamp(3rem,1.5rem+6vw,7rem)]">
           {name}
         </span>
         <span class="block font-mono text-xs font-medium tracking-tight trim wide:text-sm wide:tracking-normal">
@@ -74,7 +74,7 @@ export const Links = () => (
     <ul class="grid grid-cols-2 gap-px border bg-white/20 pair:grid-cols-3 spread:grid-cols-5">
       {LINKS.map((link) =>
         link.id === 'email' ? (
-          <li class="col-span-full bg-black spread:col-span-2 spread:row-span-2">
+          <li class="col-span-full bg-black pair:col-span-1 pair:row-span-3 spread:col-span-2 spread:row-span-2">
             <Email link={link} />
           </li>
         ) : (

@@ -2,63 +2,90 @@ import { describe, expect, test } from 'bun:test'
 
 import { STACK, toolsOf } from '@/content/stack'
 import { type Body, cornersOf } from '@/pile/body'
-import { dropOf, NARROW, placesOf, restOf, rowsOf, WIDE } from '@/pile/drop'
+import { dropOf, placesOf, worldOf } from '@/pile/drop'
 import type { World } from '@/pile/world'
 
 const COUNT = STACK.flatMap(toolsOf).length
 
+function restOf(width: number) {
+  const world = worldOf(COUNT, width)
+  world.settle()
+  return world
+}
+
 const average = (values: readonly number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length
 
-test('a pile of any size gets narrower from row to row', () => {
-  for (let count = 1; count < 200; count++) {
-    const rows = rowsOf(count)
-    expect(rows.reduce((sum, row) => sum + row, 0)).toBe(count)
-    for (const [level, row] of rows.entries())
-      expect(row).toBeLessThan(rows[level - 1] ?? Infinity)
-    expect(placesOf(count)).toHaveLength(count)
-  }
+test('a tidy pile has a place for each block', () => {
+  const places = placesOf(COUNT).map(({ column, level }) => [column, level])
+  expect(new Set(places.map(String)).size).toBe(COUNT)
 })
 
-// A phone, and cards from the narrowest wide one up to the widest screens.
-describe.each([10, 16, 18.25, 20.25, 28.25])('%d blocks wide', (width) => {
-  const { bodies, resting } = restOf(COUNT, width)
+/**
+ * How high the pile is when it is this many blocks wide. The size of a block in
+ * `stack.css` says how much height goes with a width.
+ */
+function heightFor(width: number) {
+  const narrow = (1 - 0.0494 * width) / 0.072
+  const wide = (1 - 0.0295 * width) / 0.112
+  return Math.max(narrow, wide)
+}
 
-  test('everything comes to rest between the walls', () => {
-    expect(resting).toBe(true)
-    for (const body of bodies) {
-      expect(body.away).toBe(false)
-      for (const [x, y] of cornersOf(body)) {
-        expect(Math.abs(x)).toBeLessThan(width / 2 + 0.1)
-        expect(y).toBeLessThan(0.1)
+// From the narrowest phones up to the widest screens.
+describe.each([7.5, 8, 9.25, 10.75, 12, 13.5, 15, 17])(
+  '%d blocks wide',
+  (width) => {
+    const { bodies, resting } = restOf(width)
+
+    test('everything comes to rest between the walls', () => {
+      expect(resting).toBe(true)
+      for (const body of bodies) {
+        expect(body.away).toBe(false)
+        for (const [x, y] of cornersOf(body)) {
+          expect(Math.abs(x)).toBeLessThan(width / 2 + 0.1)
+          expect(y).toBeLessThan(0.1)
+        }
       }
-    }
-  })
+    })
 
-  test('no two blocks are in the same place', () => {
-    for (const [index, a] of bodies.entries()) {
-      for (const b of bodies.slice(index + 1))
-        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.93)
-    }
-  })
+    test('no two blocks are in the same place', () => {
+      for (const [index, a] of bodies.entries()) {
+        for (const b of bodies.slice(index + 1))
+          expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.93)
+      }
+    })
 
-  test('it is a triangle, with the last ones on top', () => {
-    const high = (from: number, to: number) =>
-      average(bodies.slice(from, to).map(({ y }) => -y))
-    const third = Math.floor(COUNT / 3)
-    expect(high(third, 2 * third)).toBeGreaterThan(high(0, third) + 0.5)
-    expect(high(2 * third, COUNT)).toBeGreaterThan(high(third, 2 * third) + 0.5)
-    const low = bodies.filter(({ y }) => y > -3)
-    expect(low.length).toBeGreaterThan(COUNT / 2)
-    const top = bodies.toSorted((a, b) => a.y - b.y).slice(0, 5)
-    expect(Math.abs(average(top.map(({ x }) => x)))).toBeLessThan(2)
-  })
-})
+    test('it fills most of the box, and nothing sticks out', () => {
+      const height = heightFor(width)
+      const tops = bodies.flatMap(cornersOf).map(([, y]) => -y)
+      expect(Math.max(...tops)).toBeLessThan(height)
+      // Also on both sides, and not just in the middle.
+      for (const side of [-1, 0, 1]) {
+        const near = bodies.filter(
+          ({ x }) => Math.abs(x - side * (width / 3)) < width / 6
+        )
+        expect(Math.max(...near.map(({ y }) => 0.5 - y))).toBeGreaterThan(
+          height * 0.6
+        )
+      }
+    })
+
+    test('the last ones end up on top', () => {
+      const high = (from: number, to: number) =>
+        average(bodies.slice(from, to).map(({ y }) => -y))
+      const third = Math.floor(COUNT / 3)
+      expect(high(third, 2 * third)).toBeGreaterThan(high(0, third) + 0.5)
+      expect(high(2 * third, COUNT)).toBeGreaterThan(
+        high(third, 2 * third) + 0.5
+      )
+    })
+  }
+)
 
 test('the same drop always ends in the same pile', () => {
-  expect(restOf(COUNT, 16).bodies).toEqual(restOf(COUNT, 16).bodies)
-  expect(dropOf(COUNT, WIDE)).toEqual(dropOf(COUNT, WIDE))
-  expect(dropOf(COUNT, WIDE)).not.toEqual(dropOf(COUNT, NARROW))
+  expect(restOf(16).bodies).toEqual(restOf(16).bodies)
+  expect(dropOf(COUNT, 16)).toEqual(dropOf(COUNT, 16))
+  expect(dropOf(COUNT, 16, 2)).not.toEqual(dropOf(COUNT, 16))
 })
 
 describe('a pile that has come to rest', () => {
@@ -68,7 +95,7 @@ describe('a pile that has come to rest', () => {
   const copy = (bodies: readonly Body[]) => bodies.map((body) => ({ ...body }))
 
   test('falls over when something sweeps through it', () => {
-    const world = restOf(COUNT, 16)
+    const world = restOf(16)
     const before = copy(world.bodies)
     for (let x = -6; x < 6; x += 0.4) {
       world.sweep([x, -3], [x + 0.4, -3], [13, 0])
@@ -90,7 +117,7 @@ describe('a pile that has come to rest', () => {
   }
 
   test('a block follows the hand that holds it, and falls back down', () => {
-    const world = restOf(COUNT, 16)
+    const world = restOf(16)
     const body = highest(world)
     world.grab(body, [body.x, body.y])
     for (let step = 1; step <= 60; step++) {
@@ -109,7 +136,7 @@ describe('a pile that has come to rest', () => {
   })
 
   test('a block keeps the speed it is thrown with, up to a limit', () => {
-    const world = restOf(COUNT, 28)
+    const world = restOf(28)
     const body = highest(world)
     world.grab(body, [body.x, body.y])
     for (let x = 0; x < 6; x += 0.5) {

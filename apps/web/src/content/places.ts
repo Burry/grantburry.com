@@ -9,7 +9,6 @@ export interface Place {
 
 const LIVED: readonly Place[] = [
   { name: 'Bothell', at: [47.76, -122.21] },
-  { name: 'Woodinville', at: [47.75, -122.16] },
   { name: 'Bellevue', at: [47.61, -122.2] },
   { name: 'Issaquah', at: [47.53, -122.03] },
   { name: 'Boulder', at: [40.01, -105.27] },
@@ -126,7 +125,7 @@ export const ATLASES: readonly Atlas[] = [
       [whole(LIVED.length), 'places'],
       ['4', 'states']
     ],
-    detail: 'Half of them are close enough to share a commute.'
+    detail: 'Three of them are close enough to share a commute.'
   },
   {
     id: 'traveled',
