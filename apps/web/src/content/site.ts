@@ -1,4 +1,5 @@
 import type { LogoName } from './logos'
+import type { ProjectName } from './project-marks'
 import type { ShotName } from './shots'
 
 export const SITE = {
@@ -157,7 +158,7 @@ export const PREVIOUS_JOBS: readonly Job[] = [
 export const JOBS: readonly Job[] = [JOB, ...PREVIOUS_JOBS]
 
 export interface Project {
-  name: string
+  name: ProjectName
   href?: string
   detail: string
   /** Only for one that is worth looking at. */

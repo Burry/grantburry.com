@@ -1,17 +1,12 @@
 import type { LinkId } from './site'
-import type { Mark } from './stack-marks'
-
-interface LinkMark extends Mark {
-  /** The height that makes it look as large as the others, where 1 is normal. */
-  size: number
-}
+import type { SizedMark } from './stack-marks'
 
 /**
  * One mark for every link, cropped to its edges. GitHub’s is from its brand
  * page, Meet’s is the 2026 icon that Google serves, without its colours, and
  * the rest are from Simple Icons. Fill them with the even-odd rule.
  */
-export const LINK_MARKS: Record<LinkId, LinkMark> = {
+export const LINK_MARKS: Record<LinkId, SizedMark> = {
   email: {
     viewBox: '0 0 208 160',
     size: 0.8,

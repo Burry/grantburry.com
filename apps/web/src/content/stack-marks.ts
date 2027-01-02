@@ -3,6 +3,11 @@ export interface Mark {
   paths: readonly string[]
 }
 
+export interface SizedMark extends Mark {
+  /** The height that makes it look as large as the others, where 1 is normal. */
+  size: number
+}
+
 // Each tool's own mark in one colour. Most come from Simple Icons and Lobe
 // Icons, and the rest from the tools' sites. Fill them with the even-odd rule.
 export const MARKS = {

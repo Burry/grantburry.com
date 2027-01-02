@@ -1,8 +1,11 @@
+import { PROJECT_MARKS } from '@/content/project-marks'
 import { SHOTS } from '@/content/shots'
 import { type Project, PROJECTS, SITE } from '@/content/site'
+import { slug } from '@/lib/text'
 
 import { Arrow } from './icon'
 import { Ink } from './lit'
+import { Mark } from './mark'
 import { Numbers } from './numbers'
 import { External, Panel } from './panel'
 import { Section } from './section'
@@ -10,6 +13,7 @@ import { Shot } from './shot'
 
 const Entry = ({ project }: { project: Project }) => {
   const { name, href, detail, shot } = project
+  const mark = PROJECT_MARKS[name]
   return (
     <Panel href={href} class={shot ? 'grid lg:grid-cols-2' : 'flex h-full'}>
       <span
@@ -20,9 +24,28 @@ const Entry = ({ project }: { project: Project }) => {
       >
         <span class="flex items-start justify-between gap-6">
           <span
-            class={['display trim', shot ? 'text-3xl md:text-4xl' : 'text-xl']}
+            class={[
+              'flex items-center gap-[0.5em] display',
+              shot ? 'text-[1.75rem] md:text-4xl' : 'text-xl'
+            ]}
           >
-            <Ink>{name}</Ink>
+            <span
+              class={[
+                'flex h-[1.5em] shrink-0 items-center',
+                // So that the names in a column start at the same place.
+                !shot && 'w-[1.6em]'
+              ]}
+            >
+              <Mark
+                mark={mark}
+                lit={`quest-${slug(name)}`}
+                class="w-auto"
+                style={{ height: `${mark.size * 1.4}em` }}
+              />
+            </span>
+            <span class="trim">
+              <Ink>{name}</Ink>
+            </span>
           </span>
           {href && <Arrow small />}
         </span>
