@@ -147,7 +147,11 @@ const probe = `<script>(${function probe() {
     if (!canvas) return
     const small = new OffscreenCanvas(32, 32)
     const context = small.getContext('2d')
-    context?.drawImage(canvas, 0, 0, 32, 32)
+    try {
+      context?.drawImage(canvas, 0, 0, 32, 32)
+    } catch (error) {
+      return String(error)
+    }
     const data = Array.from(context?.getImageData(0, 0, 32, 32).data ?? [])
     return Math.round(data.reduce((sum, value) => sum + value, 0) / 4096)
   }
