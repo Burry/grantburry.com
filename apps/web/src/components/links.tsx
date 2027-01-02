@@ -34,7 +34,7 @@ function Email({ link: { id, name, handle, href } }: { link: Link }) {
         <span class="-ml-[0.06em] block display text-[clamp(3rem,1.5rem+6vw,7rem)] trim">
           {name}
         </span>
-        <span class="block text-xs tracking-tight trim sm:text-sm sm:tracking-normal">
+        <span class="block text-xs font-medium tracking-tight trim sm:text-sm sm:tracking-normal">
           {handle}
         </span>
       </span>
@@ -61,7 +61,7 @@ function Card({ link: { id, name, handle, href } }: { link: Link }) {
         <span class="block display text-2xl trim md:text-3xl">
           <Ink>{name}</Ink>
         </span>
-        <span class="block text-xs tracking-tight quiet trim sm:text-sm sm:tracking-normal">
+        <span class="block text-xs label tracking-tight trim sm:text-sm sm:tracking-normal">
           <Handle>{handle}</Handle>
         </span>
       </span>

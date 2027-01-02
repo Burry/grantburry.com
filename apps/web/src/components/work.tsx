@@ -17,7 +17,7 @@ const Figure = ({ value, label }: { value: string; label: string }) => (
         <Numbers>{value}</Numbers>
       </Ink>
     </span>
-    <span class="text-sm text-pretty quiet trim">{label}</span>
+    <span class="text-sm label text-pretty trim">{label}</span>
   </span>
 )
 
@@ -38,7 +38,7 @@ const Outcome = ({ result }: { result: Result }) => (
       <Arrow small />
     </span>
     <span class="block px-(--pad) pb-(--pad)">
-      <span class="block max-w-[62ch] text-sm/relaxed text-pretty quiet trim">
+      <span class="block max-w-[62ch] text-sm/relaxed text-pretty prose trim">
         {result.detail}
       </span>
     </span>
@@ -99,7 +99,7 @@ function Company({ job }: { job: Job }) {
           logo
         )}
         <div class="flex max-w-[62ch] flex-col gap-5">
-          <p class="text-sm quiet trim">
+          <p class="text-sm label trim">
             <Numbers>{when}</Numbers>
           </p>
           <p class="leading-relaxed text-pretty trim xl:text-sm/relaxed 2xl:text-base/relaxed">
@@ -127,7 +127,7 @@ export const Work = () => (
   <Section id="work" title="Work">
     <div class="flex flex-col gap-(--pad) md:grid md:grid-cols-2">
       <Company job={JOB} />
-      <h3 class="mt-10 display text-3xl trim md:col-span-2 md:mt-16 md:text-4xl">
+      <h3 class="mt-10 display text-3xl trim md:col-span-2 md:text-4xl">
         <Ink>Before that</Ink>
       </h3>
       {PREVIOUS_JOBS.map((job) => (

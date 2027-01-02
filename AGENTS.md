@@ -82,6 +82,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Square corners, hairline borders, large tight headlines.
 - Write in full, flowing sentences, and end each with a full stop. Don't give Grant a job title. Keep jokes to a few places.
 - Everything in a card keeps `--pad` from its edges, on all four sides. `trim` cuts text down to its letters, so that the space above a line is the space you asked for. `--between` is the space from one section to the next.
+- Small text is either a `label` or `prose`. Dates, captions and handles are labels, in a darker grey and a medium weight. Whatever describes something is prose, in a lighter grey. Controls are `quiet`. The sentences that matter most are white.
 - The title of a section stands on the top edge of its first card. `section-title` sees to that, also where a title breaks into two lines.
 - Don't state where Grant lives.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data. Eva is the one internal tool, and its recording uses a demo listing.

@@ -42,7 +42,7 @@ const Detail = ({ tool, shelf }: { tool: Tool; shelf: string }) => (
     <div class="flex max-w-4xl flex-col gap-7 @min-[34rem]:flex-row @min-[34rem]:items-center @min-[34rem]:gap-8 @4xl:gap-14">
       <Seat name={tool.name} class="w-24 @min-[34rem]:w-36 @4xl:w-52" />
       <div>
-        <p class="text-sm text-muted-foreground trim">{shelf}</p>
+        <p class="text-sm label trim">{shelf}</p>
         <h3 class="mt-5 display text-4xl trim @4xl:mt-6 @4xl:text-6xl">
           <Ink>{tool.name}</Ink>
         </h3>
@@ -175,7 +175,7 @@ export const Stack = () => (
           aria-hidden="true"
           class="pointer-events-none absolute inset-0 size-full"
         />
-        <p class="pile-hint text-sm/relaxed text-pretty text-muted-foreground trim">
+        <p class="pile-hint text-sm/relaxed text-pretty prose trim">
           These are the tools I build with. Open one to see what I use it for.
         </p>
         <div aria-live="polite">

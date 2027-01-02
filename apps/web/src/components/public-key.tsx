@@ -8,7 +8,7 @@ const ACTION =
 
 const Fingerprint = () => (
   <div>
-    <p class="text-sm text-muted-foreground trim">Fingerprint</p>
+    <p class="text-sm label trim">Fingerprint</p>
     <p class="mt-5 grid w-fit grid-cols-5 gap-x-[0.6em] gap-y-[0.55em] display text-[clamp(1.1rem,0.45rem+3vw,2.25rem)] tracking-normal lg:text-[clamp(1.1rem,0.2rem+1.5vw,2.25rem)]">
       {PGP_FINGERPRINT.match(/.{4}/gu)?.map((group) => (
         <span class="block trim">

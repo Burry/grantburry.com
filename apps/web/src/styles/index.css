@@ -38,7 +38,7 @@
 
   @media (min-width: 48rem) {
     --gutter: 2.5rem;
-    --between: 15rem;
+    --between: 8rem;
     --pad: 2rem;
   }
 }
@@ -66,7 +66,7 @@ html:not([data-zoomed]) {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: calc(100svh - 3.5rem);
+    min-height: calc(100svh - 6rem);
     padding-top: calc(2.5rem + env(safe-area-inset-top));
   }
 }
@@ -97,9 +97,18 @@ html:not([data-zoomed]) {
   @apply transition-colors duration-150 hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black;
 }
 
-/* Quieter text that stays readable when its card turns white. */
+/* Controls and the two kinds of small text, all readable when their card turns
+ * white. A label names or dates something, and prose describes it. */
 @utility quiet {
   @apply text-muted-foreground group-hover:text-black group-focus-visible:text-black;
+}
+
+@utility label {
+  @apply font-medium text-muted-foreground group-hover:text-black/65 group-focus-visible:text-black/65;
+}
+
+@utility prose {
+  @apply text-prose group-hover:text-black group-focus-visible:text-black;
 }
 
 @utility inline-link {

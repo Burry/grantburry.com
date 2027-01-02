@@ -81,11 +81,11 @@ function Entry({ project, look }: EntryProps) {
             />
           )}
         </span>
-        <span class="flex max-w-[54ch] flex-col gap-5 text-sm leading-relaxed text-pretty quiet">
-          <span class="trim">
+        <span class="flex max-w-[54ch] flex-col gap-5 text-sm leading-relaxed text-pretty">
+          <span class="label trim">
             <Numbers>{when}</Numbers>
           </span>
-          <span class="trim">
+          <span class="prose trim">
             <Numbers>{detail}</Numbers>
           </span>
         </span>
@@ -127,7 +127,7 @@ export const Projects = () => (
         )
       })}
     </ul>
-    <p class="mt-8 w-fit text-muted-foreground scrim">
+    <p class="mt-8 w-fit prose scrim">
       This site and the rest of my open source work are{' '}
       <External href={SITE.profile} class="inline-link">
         on GitHub

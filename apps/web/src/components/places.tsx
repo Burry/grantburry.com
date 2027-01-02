@@ -56,9 +56,7 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
         <dl class="flex flex-wrap gap-6 md:gap-x-10">
           {atlas.stats.map(([value, what]) => (
             <div class="flex flex-col-reverse gap-3">
-              <dt class="text-xs text-muted-foreground trim md:text-sm">
-                {what}
-              </dt>
+              <dt class="text-xs label trim md:text-sm">{what}</dt>
               <dd class="display text-3xl trim md:text-4xl">
                 <Ink>
                   <Numbers>{value}</Numbers>
@@ -71,7 +69,7 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
           <Numbers>{atlas.detail}</Numbers>
         </p>
       </div>
-      <p class="sr-only max-w-[80ch] text-sm leading-relaxed text-pretty quiet trim noscript:not-sr-only">
+      <p class="sr-only max-w-[80ch] text-sm leading-relaxed text-pretty prose trim noscript:not-sr-only">
         The places are {LIST.format(atlas.places.map(({ name }) => name))}.
       </p>
     </div>
