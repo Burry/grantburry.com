@@ -136,7 +136,7 @@ export const PREVIOUS_JOBS: readonly Job[] = [
     href: 'https://www.vmware.com',
     when: '2017 to 2021',
     detail:
-      'The partner program’s web apps, and integrations with Slack, Intercom, and Salesforce that sped up frontline support.',
+      'From frontline support to building its integrations across Slack and Intercom, then building the partner platform’s website.',
     shot: 'vmware',
     small: true
   },

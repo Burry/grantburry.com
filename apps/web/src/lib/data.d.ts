@@ -9,6 +9,7 @@ interface DOMStringMap {
   covered?: string
   reach?: string
   rail?: string
+  barBelow?: string
   zoomed?: string
 
   // In the markup.

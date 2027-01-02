@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { avoidKeyboard, holdZoom, reachOf, trackReach } from '@/lib/viewport'
+import {
+  avoidKeyboard,
+  barBelow,
+  holdZoom,
+  reachOf,
+  trackReach
+} from '@/lib/viewport'
 
 const size = (width: number, height: number) => ({ width, height })
 
@@ -30,6 +36,22 @@ describe('how far the corridor reaches under Safari’s controls', () => {
   test('works the same when the screen does turn with the phone', () => {
     const turned = size(678, 466)
     expect(reachOf(size(594, 406), turned)).toEqual({ x: 84, y: 60 })
+  })
+})
+
+describe('which side Safari’s address bar is on', () => {
+  test.each([
+    ['closed, upright', size(382, 618), true, true],
+    ['closed, on its side', size(594, 406), true, true],
+    ['open, upright', size(669, 902), false, false],
+    ['open, upright, with tabs down the side', size(585, 902), false, false],
+    ['open, on its side', size(951, 620), false, false],
+    ['open, next to another window', size(385, 609), false, true],
+    ['another iPhone, upright', size(440, 894), false, true],
+    ['another iPhone, on its side', size(750, 402), false, false],
+    ['iPad', size(820, 1106), false, false]
+  ])('%s', (_, page, rail, below) => {
+    expect(barBelow(page, rail)).toBe(below)
   })
 })
 
@@ -64,11 +86,13 @@ describe('tracking', () => {
     trackReach(corridor, life.signal)
     expect(root.dataset).toHaveProperty('reach')
     expect(root.dataset).toHaveProperty('rail')
+    expect(root.dataset).toHaveProperty('barBelow')
     expect(corridor.style.getPropertyValue('--reach-x')).toBe('84px')
     expect(corridor.style.getPropertyValue('--reach-y')).toBe('60px')
     life.abort()
     expect(root.dataset).not.toHaveProperty('reach')
     expect(root.dataset).not.toHaveProperty('rail')
+    expect(root.dataset).not.toHaveProperty('barBelow')
     expect(corridor.style.getPropertyValue('--reach-x')).toBe('')
   })
 

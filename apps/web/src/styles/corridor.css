@@ -6,8 +6,8 @@
  *
  * It holds on to the edge of the screen that stays where it is. Browsers move the
  * other one along with their address bar whenever the direction changes, and would
- * take the whole corridor with it. That is the top wherever there is room for a
- * bar up there, and the bottom on an iPhone that stands upright.
+ * take the whole corridor with it. That is the top, except where `bar-below`
+ * applies.
  */
 .corridor-page,
 .corridor {

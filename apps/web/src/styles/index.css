@@ -17,15 +17,9 @@
     @slot;
   }
 }
-/* Where Safari has its address bar at the bottom. Everywhere else, `corridor.css`
- * takes it to be at the top. */
-@custom-variant bar-below {
-  @media (orientation: portrait) and (width < 34rem) {
-    [data-reach] & {
-      @slot;
-    }
-  }
-}
+/* Where Safari has its address bar at the bottom, which `lib/viewport.ts` knows.
+ * Everywhere else, `corridor.css` takes it to be at the top. */
+@custom-variant bar-below ([data-bar-below] &);
 /* The scene draws over the flat artwork. */
 @custom-variant gpu (&:is([data-gpu] *));
 /* The script in index.html sets it. Safari 16 and Chrome 111 don't know the
