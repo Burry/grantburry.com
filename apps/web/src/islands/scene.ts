@@ -42,10 +42,8 @@ export const scene: Island = (element, signal) => {
       const { mountScene } = await load(() => import('@/scene/mount'), signal)
       const isSettled = () => !waiting
       const onLost = () => void start()
-      if (await mountScene(canvases, { isSettled, onLost }, signal)) {
+      if (await mountScene(canvases, { isSettled, onLost }, signal))
         waiting = false
-        root.dataset.intro = 'done'
-      }
     } catch (error) {
       console.warn('The scene failed to start:', error)
     }

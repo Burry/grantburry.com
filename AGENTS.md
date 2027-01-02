@@ -65,7 +65,7 @@ Run `bun run verify` and `bun run build` before pushing.
 ## Islands
 
 - An island is a function of an element and an `AbortSignal`. Pass the signal to every listener, and use `observe` and `onEnd` for the rest, so that stopping leaves nothing behind. Hot reloads and `rm -rf /` count on it.
-- The page is complete without any of them. Put what a control looks like in the markup, and let the island change attributes such as `aria-expanded` and `hidden`, which the styles follow. Never build markup in an island.
+- The page is complete without any of them. What only shows without scripts uses the `noscript` variant, which looks for the `data-motion` that `index.html` sets, because older browsers don't know the media query for it. Put what a control looks like in the markup, and let the island change attributes such as `aria-expanded` and `hidden`, which the styles follow. Never build markup in an island.
 - Find elements with `need`, which says what is missing. One island that fails doesn't take the others with it.
 - Islands don't know each other. They share the Motion setting in `lib/motion.ts` and the events in `lib/signals.ts`. What costs time to start waits for `whenNear`.
 - What is large loads with `import()`, inside `load` from `lib/load.ts`. It tries again by itself, also when the connection is back. Every deployment drops the files of the last one, so a page that was open at the time asks for files that are gone. `load` notices, gets the new page once per version, and opens the terminal again if it was open.
@@ -98,9 +98,10 @@ Run `bun run verify` and `bun run build` before pushing.
 
 - `scene.ts` turns a `View` (numbers only) into a frame. `lib/gpu.ts` has what the scene shares with the globe, and `display.ts` the canvases: their size, density and HDR. `mount.ts` connects both to the page, and `bars.ts` packs the blocks of the letters for the GPU.
 - The page works without the scene. The flat SVG wordmark plays the same intro from `expand()`.
-- When the scene starts, it sets `data-gpu` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
+- When the scene starts, it sets `data-gpu` on `<html>`. The `gpu:` Tailwind variant then fades out the flat artwork it replaces. `data-intro` stays `pending` until the letters have grown, because the flat wordmark would show the whole name while it fades.
 - There are two canvases. The corridor fills the viewport, and on iPhones a little more, and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
 - Take sizes from layout (`clientWidth`, `clientHeight`), never from `innerWidth` or `innerHeight`. Those shrink when someone zooms in, which draws everything too large a second time.
+- Browsers report the scroll position unevenly, above all Safari on a phone. Whatever moves with it inside a canvas goes through `createFollower`, or it stutters. That goes for the flight through the corridor as well as for the letters.
 - Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.
 - The wordmark's canvas is part of the page, and the browser moves it along. Never place it from `scrollY`, which trails by a frame, and turns negative while Safari bounces.
 - The hero button is CSS as well. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `islands/perspective.ts` measures where it sits, `scene/mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. Its range starts at the top of the screen, because the bottom moves with Safari's controls. The trophies work the same way. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.

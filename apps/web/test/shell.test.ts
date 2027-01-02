@@ -225,7 +225,7 @@ describe('the commands of this site', () => {
   test('work lists every job and tells about one', async () => {
     const list = await run('work')
     for (const job of PREVIOUS_JOBS) expect(list).toContain(job.name)
-    expect(await run('work fire')).toContain('airgapped')
+    expect(await run('work fire')).toContain('air-gapped')
     expect(await run('work nowhere')).toStartWith(
       'work: nothing here is called nowhere.'
     )

@@ -119,7 +119,7 @@
 }
 
 /* Nothing falls without a script, and nothing opens, so this becomes a list. */
-@media (scripting: none) {
+html:not([data-motion]) {
   .pile {
     height: auto;
   }

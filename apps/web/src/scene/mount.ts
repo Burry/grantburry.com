@@ -60,6 +60,7 @@ async function start(
   const root = document.documentElement
   const stacked = matchMedia(STACKED)
   const fold = createFollower()
+  const flight = createFollower()
   const spellsAnew = createComparison()
   const looksAnew = createComparison()
   const middle = () => {
@@ -78,6 +79,18 @@ async function start(
   /** The canvas of the letters is empty, or out of date. */
   let stale = true
 
+  /** Spells out the flat wordmark, which stays a gb for as long as it shows. */
+  function finishIntro() {
+    if (root.dataset.intro !== 'done') root.dataset.intro = 'done'
+  }
+
+  /** What follows the page does so evenly, or goes there at once. */
+  const follow = (
+    follower: ReturnType<typeof createFollower>,
+    to: number,
+    dt: number
+  ) => (moves() ? follower.step(to, dt) : follower.jump(to))
+
   /** Where the letters are, and how much is spelled out. */
   function spell(dt: number, top: number) {
     const { logo, home, dock, top: topOfPage } = display.find()
@@ -87,7 +100,7 @@ async function start(
     }
     if (!home) return
     const target = foldedAt(Math.max(0, scrollY), display.layout.page.height)
-    const folded = moves() ? fold.step(target, dt) : fold.jump(target)
+    const folded = follow(fold, target, dt)
     root.toggleAttribute('data-docked', folded >= 1)
     return placeWordmark({
       home: { x: home.x, y: top + home.y - topOfPage, width: home.width },
@@ -136,13 +149,17 @@ async function start(
     const { width, height } = page
     // With forced colors, the page has the flat wordmark instead.
     root.toggleAttribute('data-gpu', height > 0)
-    if (height === 0) return false
+    if (height === 0) {
+      finishIntro()
+      return false
+    }
 
     const dt = Math.min(passed, LONGEST)
     advance(dt)
+    if (introTime >= POWER_ON + GROW) finishIntro()
     shareEye()
     const { peak } = display.grid
-    const scrolled = scrollY / height
+    const scrolled = follow(flight, scrollY / height, dt)
     const view: View = {
       time: time + 12,
       width,
@@ -151,7 +168,7 @@ async function start(
       brightness: 1 - 0.35 * clamp(scrolled),
       pointer,
       energy,
-      travel: START + time * 26 + scrollY * 1.4,
+      travel: START + time * 26 + scrolled * height * 1.4,
       twist: 0.26 * Math.sin(scrolled * 1.15),
       pulse: { x: width / 2, y: height, z: 0, ...shell },
       peak
@@ -193,9 +210,13 @@ async function start(
     display.fit()
     redraw()
   }
+  // Safari calls for this all the time while its controls move.
+  function resize() {
+    if (display.fit()) redraw()
+  }
   const quiet = { signal, passive: true }
-  observe(new ResizeObserver(relayout), [display.box, canvases.grid], signal)
-  window.addEventListener('resize', relayout, { signal })
+  observe(new ResizeObserver(resize), [display.box, canvases.grid], signal)
+  window.addEventListener('resize', resize, { signal })
   window.addEventListener('scroll', invalidate, quiet)
   window.addEventListener(
     'pointermove',
@@ -230,7 +251,10 @@ async function start(
     introTime = 0
     invalidate()
   }, signal)
-  onEnd(signal, () => delete root.dataset.gpu)
+  onEnd(signal, () => {
+    delete root.dataset.gpu
+    finishIntro()
+  })
 
   invalidate()
   return true

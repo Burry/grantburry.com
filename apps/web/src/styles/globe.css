@@ -16,7 +16,7 @@
     cursor: grabbing;
   }
 
-  @media (scripting: none) {
+  @variant noscript {
     display: none;
   }
 

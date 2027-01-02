@@ -30,7 +30,8 @@ export const sections: Island = (bar, signal) => {
       }
     }
   }
-  // It calls when the start of a section crosses the line, either way.
+  // It calls when the start of a section crosses the line, either way. Browsers
+  // take the percentage from the height, although the specification says width.
   const rootMargin = `0px 0px -${(1 - LINE) * 100}% 0px`
   observe(new IntersectionObserver(find, { rootMargin }), places, signal)
 }

@@ -111,13 +111,13 @@ export const PREVIOUS_JOBS: readonly Job[] = [
     href: 'https://www.fireblocks.com',
     when: '2022 to 2023',
     detail:
-      'Custody integrations for institutions, and an airgapped key recovery system that secures billions of dollars in digital assets.',
+      'Custody integrations for institutions, and an air-gapped key recovery system that secures billions of dollars in digital assets.',
     results: [
       {
         title: 'Recovery Utility and Relay',
         href: 'https://github.com/fireblocks/recovery',
         detail:
-          'The Utility holds the keys on an offline machine, and trades QR codes with the Relay on one that is online. Both are open source on GitHub.',
+          'The Utility holds the keys on an air-gapped machine, and trades QR codes with the Relay on one that is online. Both are open source on GitHub.',
         shot: 'fireblocks'
       }
     ]
