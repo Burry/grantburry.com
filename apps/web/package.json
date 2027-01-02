@@ -8,6 +8,7 @@
     "build": "bun --bun vite build",
     "preview": "bun --bun vite preview",
     "open-graph": "bun --bun scripts/open-graph.ts",
+    "icons": "bun --preload ./test/wgsl.ts scripts/icons.ts",
     "land": "bun scripts/land.ts"
   },
   "dependencies": {

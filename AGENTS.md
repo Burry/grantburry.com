@@ -27,6 +27,7 @@ bun lint --type-aware  # lint only, add --fix to fix
 bun fmt                # format in place
 bun test               # tests only
 bun run --cwd apps/web open-graph  # retake the OpenGraph picture
+bun run --cwd apps/web icons       # draw the icons again
 bun run --cwd apps/web land        # work out the land on the globe again
 ```
 
@@ -44,24 +45,24 @@ Run `bun run verify` and `bun run build` before pushing.
 
 ## Layout
 
-| Path                   | What is there                                                                 |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `packages/html/`       | The JSX runtime, and the attributes it accepts.                               |
-| `packages/ui/`         | Theme tokens, shared utilities and the HDR swatches.                          |
-| `apps/web/build/`      | The Vite plugins that write the pages and the service worker.                 |
-| `apps/web/scripts/`    | `open-graph.ts` takes the picture for link previews, `land.ts` maps the land. |
-| `apps/web/worker/`     | The service worker, in its own TypeScript project.                            |
-| `apps/web/src/content` | All copy, links, logos, the stack and the PGP key. Change words here first.   |
-| `…/src/pages/`         | The pages, their `<head>`, and files such as `robots.txt`. Only for Node.     |
-| `…/src/components/`    | The markup of each part. Only for the build, so no events and no state.       |
-| `…/src/islands/`       | The behaviour of each part. `index.ts` lists them.                            |
-| `…/src/lib/`           | What the islands share: motion, signals, loading, loops, the GPU, Safari.     |
-| `…/src/styles/`        | One file for each part that needs more than utilities.                        |
-| `…/src/wordmark/`      | The letters and the timeline that grows gb into grant burry.                  |
-| `…/src/scene/`         | The WebGPU scene. See “The scene and the page” below.                         |
-| `…/src/pile/`          | The physics of the stack. See “The stack” below.                              |
-| `…/src/globe/`         | The globe in Places. See “The globe” below.                                   |
-| `…/src/shell/`         | The terminal. See “The terminal” below.                                       |
+| Path                   | What is there                                                               |
+| ---------------------- | --------------------------------------------------------------------------- |
+| `packages/html/`       | The JSX runtime, and the attributes it accepts.                             |
+| `packages/ui/`         | Theme tokens, shared utilities and the HDR swatches.                        |
+| `apps/web/build/`      | The Vite plugins that write the pages and the service worker.               |
+| `apps/web/scripts/`    | The picture for link previews, the icons, and the land on the globe.        |
+| `apps/web/worker/`     | The service worker, in its own TypeScript project.                          |
+| `apps/web/src/content` | All copy, links, logos, the stack and the PGP key. Change words here first. |
+| `…/src/pages/`         | The pages, their `<head>`, and files such as `robots.txt`. Only for Node.   |
+| `…/src/components/`    | The markup of each part. Only for the build, so no events and no state.     |
+| `…/src/islands/`       | The behaviour of each part. `index.ts` lists them.                          |
+| `…/src/lib/`           | What the islands share: motion, signals, loading, loops, the GPU, Safari.   |
+| `…/src/styles/`        | One file for each part that needs more than utilities.                      |
+| `…/src/wordmark/`      | The letters and the timeline that grows gb into grant burry.                |
+| `…/src/scene/`         | The WebGPU scene. See “The scene and the page” below.                       |
+| `…/src/pile/`          | The physics of the stack. See “The stack” below.                            |
+| `…/src/globe/`         | The globe in Places. See “The globe” below.                                 |
+| `…/src/shell/`         | The terminal. See “The terminal” below.                                     |
 
 ## Islands
 
@@ -94,7 +95,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Every side quest has a recording of the real thing with made-up data. Films and shows in it are open ones, such as those of the Blender Studio, and no score or review is made up for them. BRRR.money is private, so its front only shows the demo of its console, without names of markets or strategies.
 - A card with a `back` turns over while a mouse is on it, and with each tap or key. `TwoSided` covers it with a button that stays flat, so the card never turns away from under the pointer. Only the side that shows plays its recording. The back of BRRR.money is white, like the meme site it shows. Keep that recording's slider under 90, because the word flashes too often above that.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools, links and side quests are in `stack-marks.ts`, `link-marks.ts` and `project-marks.ts`, cropped to their edges and filled with the even-odd rule. Side quests get a glyph and never a wordmark, because their name is next to it. Their comments say where they are from.
-- The trophies in `trophies.ts` are our own drawings. Never use the real seal of the Federal Reserve, which federal law protects. The one in the money printer meme is a parody, and is twisted so that nobody can take it for the original.
+- The trophies in `trophies.ts` are our own drawings. Never use the real seal of the Federal Reserve, which federal law protects. The one in the money printer meme is a drawing of ours as well, with a flag, a fan of bills and other words.
 - Numbers in running text go through `Numbers`, which rolls them as they come into view. `Ink` and `Numbers` can wrap each other.
 
 ## The scene and the page
@@ -194,6 +195,13 @@ Run `bun run verify` and `bun run build` before pushing.
 - It needs Chrome. On a machine without a GPU, set `BUN_CHROME_PATH` to a `chrome-headless-shell`. Bun starts Chrome with `--disable-gpu`, which kills the scene, so the script starts its own.
 - Some apps show it at 16:9 or squarer and cut off both sides, so everything in it keeps a wide margin left and right.
 - `pages/head.tsx` writes every meta tag and the JSON-LD from `content/site.ts`. Previews on Vercel point to their own copy of the picture.
+
+## Icons
+
+- `icon.svg` is the gb in black or white, whichever the browser's colours ask for. It is drawn on 16 pixels, so it stays sharp in a tab. `favicon.ico` is the same in red, which shows on both, for browsers that don't take the other one.
+- `bun run --cwd apps/web icons` draws that one and the PNGs with the scene itself, and needs a GPU or a Vulkan driver, but no browser. Run it after changing the letters or how they look.
+- The icon for home screens lines up with Apple's grid, and is black up to the corners, because the phone rounds them. The maskable one has smaller letters, since launchers may cut off everything outside of a circle that is 80% as wide.
+- The manifest is in `pages/files.ts`. Its `display` is `browser`, because this is a page and not an app, and nothing should offer to install it. Leave out what only installed apps use, such as screenshots and shortcuts, even where PWABuilder asks for it.
 
 ## Accessibility
 

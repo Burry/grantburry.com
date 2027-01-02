@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="170" height="170"><path fill="red" fill-rule="nonzero" d="M40 135h40V55H0v50h60v10H40v20ZM20 75h40v10H20V75Zm90-40H90v70h80V55h-60V35Zm0 40h40v10h-40V75Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- The b is a pixel narrower than the g, so that every edge lands on a whole pixel. -->
+  <style>
+    path { fill: #000 }
+    @media (prefers-color-scheme: dark) { path { fill: #fff } }
+  </style>
+  <path d="M4 13h4V5H0v5h6v1H4zM2 7h4v1H2zM11 3H9v7h7V5h-5zm0 4h3v1h-3z" />
+</svg>
