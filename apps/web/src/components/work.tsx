@@ -12,12 +12,12 @@ import { Shot } from './shot'
 
 const Figure = ({ value, label }: { value: string; label: string }) => (
   <span class="grid grid-cols-[6.5rem_1fr] items-baseline gap-x-4 gap-y-3 @md:flex @md:flex-col @md:items-start">
-    <span class="display trim text-2xl whitespace-nowrap">
+    <span class="display text-2xl whitespace-nowrap trim">
       <Ink>
         <Numbers>{value}</Numbers>
       </Ink>
     </span>
-    <span class="quiet trim text-sm text-pretty">{label}</span>
+    <span class="text-sm text-pretty quiet trim">{label}</span>
   </span>
 )
 
@@ -32,13 +32,13 @@ const Outcome = ({ result }: { result: Result }) => (
     class="flex flex-col lg:row-span-4 lg:grid lg:grid-rows-subgrid"
   >
     <span class="flex items-start justify-between gap-6 p-(--pad)">
-      <span class="display trim block text-xl text-balance md:text-2xl">
+      <span class="block display text-xl text-balance trim md:text-2xl">
         <Ink>{result.title}</Ink>
       </span>
       <Arrow small />
     </span>
     <span class="block px-(--pad) pb-(--pad)">
-      <span class="quiet trim block max-w-[62ch] text-sm/relaxed text-pretty">
+      <span class="block max-w-[62ch] text-sm/relaxed text-pretty quiet trim">
         {result.detail}
       </span>
     </span>
@@ -90,7 +90,7 @@ function Company({ job }: { job: Job }) {
         {href ? (
           <External
             href={href}
-            class="hover:text-primary flex items-start justify-between gap-6 transition-colors duration-150"
+            class="flex items-start justify-between gap-6 transition-colors duration-150 hover:text-primary"
           >
             {logo}
             <Arrow small />
@@ -99,10 +99,10 @@ function Company({ job }: { job: Job }) {
           logo
         )}
         <div class="flex max-w-[62ch] flex-col gap-5">
-          <p class="quiet trim text-sm">
+          <p class="text-sm quiet trim">
             <Numbers>{when}</Numbers>
           </p>
-          <p class="trim leading-relaxed text-pretty xl:text-sm/relaxed 2xl:text-base/relaxed">
+          <p class="leading-relaxed text-pretty trim xl:text-sm/relaxed 2xl:text-base/relaxed">
             <Detail job={job} />
           </p>
         </div>
@@ -127,7 +127,7 @@ export const Work = () => (
   <Section id="work" title="Work">
     <div class="flex flex-col gap-(--pad) md:grid md:grid-cols-2">
       <Company job={JOB} />
-      <h3 class="display trim mt-10 text-3xl md:col-span-2 md:mt-16 md:text-4xl">
+      <h3 class="mt-10 display text-3xl trim md:col-span-2 md:mt-16 md:text-4xl">
         <Ink>Before that</Ink>
       </h3>
       {PREVIOUS_JOBS.map((job) => (

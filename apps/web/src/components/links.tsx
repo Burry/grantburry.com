@@ -25,16 +25,16 @@ function Email({ link: { id, name, handle, href } }: { link: Link }) {
   return (
     <External
       href={href}
-      class="not-hover:hdr-red bg-primary flex h-full flex-col justify-between gap-12 p-(--pad) text-black transition-colors duration-150 hover:bg-white md:gap-20"
+      class="flex h-full flex-col justify-between gap-12 bg-primary p-(--pad) text-black transition-colors duration-150 not-hover:hdr-red hover:bg-white md:gap-20"
     >
       <span class="flex h-[1.1em] items-start text-6xl md:text-8xl">
         <Mark mark={mark} class="w-auto" style={{ height: `${mark.size}em` }} />
       </span>
       <span class="flex flex-col gap-4">
-        <span class="display trim -ml-[0.06em] block text-[clamp(3rem,1.5rem+6vw,7rem)]">
+        <span class="-ml-[0.06em] block display text-[clamp(3rem,1.5rem+6vw,7rem)] trim">
           {name}
         </span>
-        <span class="trim block text-xs tracking-tight sm:text-sm sm:tracking-normal">
+        <span class="block text-xs tracking-tight trim sm:text-sm sm:tracking-normal">
           {handle}
         </span>
       </span>
@@ -58,10 +58,10 @@ function Card({ link: { id, name, handle, href } }: { link: Link }) {
         />
       </span>
       <span class="flex flex-col gap-4">
-        <span class="display trim block text-2xl md:text-3xl">
+        <span class="block display text-2xl trim md:text-3xl">
           <Ink>{name}</Ink>
         </span>
-        <span class="quiet trim block text-xs tracking-tight sm:text-sm sm:tracking-normal">
+        <span class="block text-xs tracking-tight quiet trim sm:text-sm sm:tracking-normal">
           <Handle>{handle}</Handle>
         </span>
       </span>

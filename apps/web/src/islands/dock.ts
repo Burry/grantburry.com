@@ -1,8 +1,8 @@
-import { type Island, need, onEnd } from '@/lib/island'
+import { all, type Island, need, onEnd } from '@/lib/island'
 import { wasOpen } from '@/lib/load'
-import { FULL } from '@/lib/media'
-import { getSettings } from '@/lib/settings'
-import { emit } from '@/lib/signals'
+import { EASE_OUT, FULL } from '@/lib/media'
+import { moves } from '@/lib/motion'
+import { uncover } from '@/lib/signals'
 import { avoidKeyboard } from '@/lib/viewport'
 
 import { lazyTerminal, preload } from './terminal'
@@ -18,7 +18,7 @@ function morph(dock: HTMLElement, from: DOMRect) {
   ]
     .map((gap) => `${gap}px`)
     .join(' ')
-  const timing = { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+  const timing = { duration: 380, easing: EASE_OUT }
   need(dock, '.dock-content').animate(
     { clipPath: [`inset(${inset})`, 'inset(0)'] },
     timing
@@ -27,12 +27,9 @@ function morph(dock: HTMLElement, from: DOMRect) {
 }
 
 /** Takes the page out of the way while nothing of it can be seen. */
-function cover(dock: HTMLElement, signal: AbortSignal) {
+function cover(signal: AbortSignal) {
   const root = document.documentElement
-  const others = Array.from(dock.parentElement?.children ?? []).filter(
-    (child): child is HTMLElement =>
-      child !== dock && child instanceof HTMLElement
-  )
+  const others = all(document, '#root > :not(.dock)')
   const set = (covered: boolean) => {
     root.toggleAttribute('data-covered', covered)
     for (const other of others) other.inert = covered
@@ -40,7 +37,7 @@ function cover(dock: HTMLElement, signal: AbortSignal) {
   set(true)
   onEnd(signal, () => {
     set(false)
-    emit('uncover')
+    uncover.emit()
   })
 }
 
@@ -52,19 +49,20 @@ export const dock: Island = (box, signal) => {
   let open = false
   let growing: Animation | undefined
   /** Ends what is only there while the terminal fills the screen. */
-  let filling: AbortController | undefined
+  let filling = new AbortController()
 
-  function fill() {
-    filling?.abort()
+  async function fill() {
+    filling.abort()
     if (!open || !full.matches) return
     filling = new AbortController()
-    const { signal } = filling
-    avoidKeyboard(box, signal)
-    const hide = () => {
-      if (!signal.aborted) cover(box, signal)
+    const { signal: filled } = filling
+    avoidKeyboard(box, filled)
+    try {
+      await growing?.finished
+      if (!filled.aborted) cover(filled)
+    } catch {
+      // It was closed before it got there.
     }
-    if (growing) growing.finished.then(hide, () => {})
-    else hide()
   }
 
   function update() {
@@ -77,13 +75,13 @@ export const dock: Island = (box, signal) => {
     const from = box.getBoundingClientRect()
     open = !open
     update()
-    growing = getSettings().motion ? morph(box, from) : undefined
-    fill()
+    growing = moves() ? morph(box, from) : undefined
+    void fill()
     if (open) void show()
     else trigger.focus({ preventScroll: true })
   }
 
-  const show = lazyTerminal(
+  const ready = lazyTerminal(
     need(box, '#terminal'),
     {
       exit: () => open && toggle(),
@@ -94,20 +92,26 @@ export const dock: Island = (box, signal) => {
     },
     signal
   )
+  async function show() {
+    const terminal = await ready()
+    if (open) terminal?.focus()
+  }
 
   trigger.addEventListener('click', toggle, { signal })
   trigger.addEventListener('pointerenter', preload, { signal })
   trigger.addEventListener('focus', preload, { signal })
-  full.addEventListener('change', fill, { signal })
+  full.addEventListener('change', () => void fill(), { signal })
   window.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== 'k' || !(event.metaKey || event.ctrlKey)) return
+      const { metaKey, ctrlKey, repeat } = event
+      // With Caps Lock on, it is a capital.
+      if (event.key.toLowerCase() !== 'k' || !(metaKey || ctrlKey)) return
       // Inside the terminal, Ctrl+K erases the rest of the line.
-      if (open && !event.metaKey) return
+      if (open && !metaKey) return
       event.preventDefault()
       event.stopPropagation()
-      toggle()
+      if (!repeat) toggle()
     },
     { capture: true, signal }
   )
@@ -115,6 +119,6 @@ export const dock: Island = (box, signal) => {
   onEnd(signal, () => {
     open = false
     update()
-    fill()
+    void fill()
   })
 }

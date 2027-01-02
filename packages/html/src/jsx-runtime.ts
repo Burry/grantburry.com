@@ -7,10 +7,11 @@ const VOID = new Set(['img', 'link', 'meta', 'source', 'wbr'])
 type Props = Readonly<Record<string, unknown>> & { children?: Child }
 type Component = (props: never) => Child
 
-const classes = (list: ClassList): string =>
-  typeof list === 'object'
-    ? list.map(classes).filter(Boolean).join(' ')
-    : list || ''
+function classes(list: ClassList): string {
+  if (typeof list === 'object')
+    return list.map(classes).filter(Boolean).join(' ')
+  return typeof list === 'string' ? list : ''
+}
 
 const styles = (style: Style) =>
   Object.entries(style)
@@ -23,10 +24,13 @@ function textOf(name: string, value: unknown) {
   return value === true ? '' : String(value)
 }
 
-const attribute = ([name, value]: [string, unknown]) =>
-  value === undefined || value === false
-    ? ''
-    : ` ${name}="${Bun.escapeHTML(textOf(name, value))}"`
+function attribute([name, value]: [string, unknown]) {
+  // For those, false is a value and not the lack of one.
+  const stays = typeof value === 'boolean' && name.startsWith('aria-')
+  if (!stays && (value === undefined || value === false)) return ''
+  const text = stays ? String(value) : textOf(name, value)
+  return ` ${name}="${Bun.escapeHTML(text)}"`
+}
 
 export function jsx(type: string | Component, props: Props): Child {
   if (typeof type === 'function') return type(props as never)

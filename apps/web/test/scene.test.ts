@@ -20,10 +20,9 @@ function luminance(rgb: ArrayLike<number>) {
 }
 
 // Needs a Vulkan driver, and a software one will do. CI always has one.
-const gpu: Gpu | undefined = await init().catch((error: unknown) => {
-  if (process.env.CI) throw error
+const gpu: Gpu | undefined = await init().catch((error: unknown): undefined => {
+  if (process.env['CI']) throw error
   console.warn('No WebGPU adapter, skipping the scene tests.')
-  return undefined
 })
 
 /** How far a canvas reaches past the viewport in one of the tests. */
@@ -50,8 +49,9 @@ describe.skipIf(!gpu)('scene', () => {
   let wide: Uint8Array
   const errors: string[] = []
 
-  const pixel = (image: Uint8Array, x: number, y: number) =>
-    Array.from(image.subarray((y * WIDTH + x) * 4, (y * WIDTH + x) * 4 + 4))
+  const pixel = (image: Uint8Array, x: number, y: number) => [
+    ...image.subarray((y * WIDTH + x) * 4, (y * WIDTH + x) * 4 + 4)
+  ]
 
   beforeAll(async () => {
     if (!gpu) return
@@ -75,7 +75,7 @@ describe.skipIf(!gpu)('scene', () => {
     const bars = packBars(expand(1, false), PLACE)
     frame(gpu, (current) => {
       scene.grid(current, back, VIEW, CROP)
-      scene.wordmark(current, front, VIEW, CROP, bars)
+      scene.wordmark(current, front, { view: VIEW, crop: CROP, bars })
     })
     frame(gpu, (current) => {
       scene.grid(current, beyond, VIEW, {
@@ -119,9 +119,9 @@ describe.skipIf(!gpu)('scene', () => {
     expect(different).toBeLessThan(100)
 
     let lit = 0
-    for (let y = -REACH.y; y < HEIGHT + REACH.y; y++) {
+    for (let y = -REACH.y; y < HEIGHT + REACH.y; y++)
       for (let x = -REACH.x; x < 0; x++) if (red(x, y) > 40) lit += 1
-    }
+
     expect(lit).toBeGreaterThan(50)
   })
 
@@ -130,9 +130,8 @@ describe.skipIf(!gpu)('scene', () => {
     for (let i = 0; i < count; i++) {
       const [x = 0, y = 0, w = 0, h = 0] = data.subarray(i * BAR_FLOATS)
       for (let row = Math.ceil(y) + 1; row < y + h - 2; row++) {
-        for (let column = Math.ceil(x) + 1; column < x + w - 2; column++) {
+        for (let column = Math.ceil(x) + 1; column < x + w - 2; column++)
           expect(pixel(letters, column, row)).toEqual([255, 255, 255, 255])
-        }
       }
     }
   })
@@ -156,7 +155,7 @@ test('grey copy on a scrim stays readable over the brightest light', async () =>
     new URL('../../../packages/ui/src/styles/globals.css', import.meta.url)
   ).text()
   const [, opacity] =
-    /@utility scrim {\s+background: rgb\(0 0 0 \/ (\d+)%\)/.exec(css) ?? []
+    /@utility scrim \{\s+background: rgb\(0 0 0 \/ (\d+)%\)/u.exec(css) ?? []
   const behind = 255 * (1 - Number(opacity) / 100)
   const grey = luminance([0xa8, 0xa8, 0xa8])
   const ratio = (grey + 0.05) / (luminance([behind, behind, behind]) + 0.05)

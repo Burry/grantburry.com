@@ -3,43 +3,37 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { frame, type Gpu, init, target } from 'vgpu/node'
 
-import { ATLASES, ROUTES } from '@/content/places'
+import { ATLASES } from '@/content/places'
+import { ROUTES } from '@/content/routes'
 import { createCamera } from '@/globe/camera'
-import { createCells, towards } from '@/globe/cells'
-import { createGlobe } from '@/globe/globe'
-import { LAND } from '@/globe/land'
+import { createCells } from '@/globe/cells'
+import { createGlobe, isLand } from '@/globe/globe'
 import { createMotion } from '@/globe/motion'
+import { towards } from '@/globe/vector'
 import { PINS, poseFor } from '@/globe/views'
 
 const WIDTH = 400
 const HEIGHT = 300
 
-const gpu: Gpu | undefined = await init().catch((error: unknown) => {
-  if (process.env.CI) throw error
+const gpu: Gpu | undefined = await init().catch((error: unknown): undefined => {
+  if (process.env['CI']) throw error
   console.warn('No WebGPU adapter, skipping the globe tests.')
-  return undefined
 })
 
 describe('the cells', () => {
   const cells = createCells()
-  const bits = Uint8Array.fromBase64(LAND)
 
   test('cover the earth, each with its neighbours', () => {
-    expect(cells.centers).toHaveLength(10 * 64 ** 2 + 2)
+    expect(cells.count).toBe(10 * 64 ** 2 + 2)
     const sides = cells.sides(() => true)
     const counts = Array.from(sides.values(), (list) => list.length)
     expect(counts.filter((count) => count === 5)).toHaveLength(12)
-    expect(counts.filter((count) => count === 6)).toHaveLength(
-      cells.centers.length - 12
-    )
+    expect(counts.filter((count) => count === 6)).toHaveLength(cells.count - 12)
   })
 
   test('have land where there is a place, and sea in the Pacific', () => {
-    const land = (lat: number, lon: number) => {
-      const cell = cells.nearest(towards([lat, lon]))
-      return Boolean((bits[cell >> 3] ?? 0) & (1 << (cell & 7)))
-    }
-    expect(bits).toHaveLength(Math.ceil(cells.centers.length / 8))
+    const land = (lat: number, lon: number) =>
+      isLand(cells.nearest(towards([lat, lon])))
     for (const { name, at } of ATLASES.flatMap(({ places }) => places))
       expect(land(...at), name).toBe(true)
     expect(land(0, -140)).toBe(false)
@@ -51,12 +45,13 @@ test('every city with an airport has flights, and every flight goes somewhere', 
     expect(ends[0]).not.toBe(ends[1])
     expect(flights).toBeGreaterThanOrEqual(0)
   }
-  const pairs = ROUTES.map(({ ends }) => ends.toSorted().join())
+  const pairs = ROUTES.map(({ ends }) => ends.toSorted().join(','))
   expect(new Set(pairs).size).toBe(pairs.length)
   const flown = new Set(ROUTES.flatMap(({ ends }) => ends))
-  for (const { places } of ATLASES)
+  for (const { places } of ATLASES) {
     for (const { airports = [] } of places)
       for (const airport of airports) expect(flown).toContain(airport)
+  }
 })
 
 describe('the camera', () => {
@@ -78,7 +73,7 @@ describe('the camera', () => {
     const point = towards([47.61, -122.33])
     const clip = [0, 1, 2, 3].map(
       (row) =>
-        point.reduce(
+        point.reduce<number>(
           (sum, value, i) => sum + value * (camera.matrix[i * 4 + row] ?? 0),
           0
         ) + (camera.matrix[12 + row] ?? 0)
@@ -90,14 +85,14 @@ describe('the camera', () => {
   })
 })
 
-describe('the motion', () => {
-  /** Ten frames are a second, for at most a minute. */
-  function settle(motion: ReturnType<typeof createMotion>, moves = true) {
-    let frames = 0
-    while (motion.advance(0.1, moves) && frames < 600) frames++
-    return frames
-  }
+/** Ten frames are a second, for at most a minute. */
+function settle(motion: ReturnType<typeof createMotion>, moves = true) {
+  let frames = 0
+  while (motion.advance(0.1, moves) && frames < 600) frames++
+  return frames
+}
 
+describe('the motion', () => {
   test('comes to rest at a place, and takes the short way there', () => {
     const motion = createMotion()
     motion.show('traveled', 'Tokyo')
@@ -161,7 +156,7 @@ describe('the motion', () => {
     expect(settle(motion, false)).toBe(0)
     expect(motion.pose.lat).toBe(45.98)
     expect(motion.state.shown).toBe(1)
-    const red = PINS.filter((_, index) => motion.state.towers[index]?.red)
+    const red = PINS.filter((_, index) => motion.state.towers[index]?.red === 1)
     expect(red.map(({ name }) => name)).toEqual(['Zermatt'])
   })
 })
@@ -169,8 +164,9 @@ describe('the motion', () => {
 describe.skipIf(!gpu)('the picture', () => {
   let picture: Uint8Array
   const errors: string[] = []
-  const pixel = (x: number, y: number) =>
-    Array.from(picture.subarray((y * WIDTH + x) * 4, (y * WIDTH + x) * 4 + 3))
+  const pixel = (x: number, y: number) => [
+    ...picture.subarray((y * WIDTH + x) * 4, (y * WIDTH + x) * 4 + 3)
+  ]
 
   beforeAll(async () => {
     if (!gpu) return
@@ -194,7 +190,11 @@ describe.skipIf(!gpu)('the picture', () => {
     const { pose, state } = motion
     frame(gpu, (current) =>
       globe.draw(current, canvas, {
-        ...state,
+        time: 0,
+        shown: state.shown,
+        routes: state.routes,
+        snow: state.snow,
+        towers: state.towers,
         camera: createCamera({ ...pose, tilt: 0, reach: 1.2 }, ...size),
         middle: towards([pose.lat, pose.lon]),
         drift: [0, 0],

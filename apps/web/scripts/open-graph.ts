@@ -15,7 +15,7 @@ const PATIENCE = 30_000
 const SMALLEST = 80_000
 
 const CHROME =
-  process.env.BUN_CHROME_PATH ??
+  process.env['BUN_CHROME_PATH'] ??
   Bun.which('chrome-headless-shell') ??
   Bun.which('google-chrome') ??
   Bun.which('chromium') ??
@@ -82,7 +82,8 @@ async function startChrome(profile: string) {
   const note = Bun.file(join(profile, 'DevToolsActivePort'))
   const address = async () => {
     while (!(await note.exists())) await Bun.sleep(50)
-    const [port, path] = (await note.text()).split('\n')
+    const text = await note.text()
+    const [port, path] = text.split('\n')
     return `ws://127.0.0.1:${port}${path}`
   }
   const url = await within(address(), `Chrome never started: ${CHROME}`)
@@ -124,9 +125,9 @@ try {
     .resize(WIDTH, HEIGHT)
     .jpeg({ quality: 92, progressive: true })
     .bytes()
-  if (picture.length < SMALLEST) {
+  if (picture.length < SMALLEST)
     throw new Error('The scene is missing. Try chrome-headless-shell.')
-  }
+
   await Bun.write(OUT, picture)
 } finally {
   await server.close()
@@ -134,4 +135,5 @@ try {
   await chrome.exited
   await rm(profile, { recursive: true, force: true })
 }
+// oxlint-disable-next-line unicorn/no-process-exit -- The browser view keeps it running.
 process.exit()

@@ -1,22 +1,26 @@
-import { observe, onEnd } from '@/lib/island'
-import { damp } from '@/lib/math'
-import { getSettings } from '@/lib/settings'
-import { on } from '@/lib/signals'
+import { all, observe, whenNear } from '@/lib/island'
+import { createLoop } from '@/lib/loop'
+import { clamp, damp } from '@/lib/math'
+import { onDensity } from '@/lib/media'
+import { moves } from '@/lib/motion'
+import { motionChange } from '@/lib/signals'
 
+import { type Body, STEP } from './body'
 import { dropOf, planFor, restOf } from './drop'
+import { followHand } from './hand'
 import { drawSides } from './sides'
-import { type Body, STEP, World } from './world'
+import { World } from './world'
 
 /** How much light the sides of a block get, picked up or not. */
 const LIT = 0.75
 const UNLIT = 0.42
-/** A pointer slower than this, in blocks a second, only wants to click. */
-const CAREFUL = 8
-const GRIP = 0.45
-const FASTEST = 13
 /** How fast blocks fly to their seat and back, and how fast the rest fades. */
 const EAGER = 9
 const FADE = 12
+/** How much of it has to be on screen to see them land. */
+const ENOUGH = 0.3
+/** The longest step between two frames, in seconds. */
+const LONGEST = 1 / 24
 
 interface Seat {
   x: number
@@ -31,12 +35,10 @@ interface Block {
   size: number
   /** From 0 for out of sight to 1. */
   shown: number
-  /** When it lets go, in steps. */
-  start: number
   /** Where it goes while it is picked up. */
-  seat?: Seat
+  seat: Seat | undefined
   /** How it lay in the pile, until it is back there. */
-  home?: Body
+  home: Body | undefined
 }
 
 const nobody = (): Body => ({
@@ -61,7 +63,7 @@ export function mountPile(
 ) {
   const context = canvas.getContext('2d')
   // The page lists them from the top, and they fall from the bottom up.
-  const blocks = Array.from(root.querySelectorAll<HTMLElement>('[data-block]'))
+  const blocks = all(root, '[data-block]')
     .toReversed()
     .map((element): Block => ({
       element,
@@ -69,7 +71,8 @@ export function mountPile(
       body: nobody(),
       size: 1,
       shown: 1,
-      start: 0
+      seat: undefined,
+      home: undefined
     }))
   const world = new World(
     blocks.map(({ body }) => body),
@@ -77,29 +80,22 @@ export function mountPile(
   )
   /** One block, in CSS pixels. */
   let unit = 1
-  let step = 0
   let late = 0
-  let last = 0
-  let request = 0
   let begun = false
   let visible = false
   let rested: readonly Body[] = []
-  const pointer = { x: 0, y: 0, time: 0 }
 
-  const motion = () => getSettings().motion
   const picked = () => blocks.some(({ seat }) => seat)
   /** The pile stands still until everything is back. */
   const frozen = () => blocks.some(({ home }) => home)
-  const falling = () => !world.resting || blocks.some(({ body }) => body.away)
 
   function measure() {
     const before = world.width
+    // It ends with a unit, which `Number` refuses.
+    // oxlint-disable-next-line unicorn/prefer-number-coercion
     unit = Number.parseFloat(getComputedStyle(root).fontSize) || 1
     // A border or a rounded pixel must not send a pile somewhere else.
     world.width = Math.round((root.clientWidth / unit) * 4) / 4
-    const scale = devicePixelRatio
-    canvas.width = Math.round(canvas.clientWidth * scale)
-    canvas.height = Math.round(canvas.clientHeight * scale)
     return before !== world.width
   }
 
@@ -117,21 +113,15 @@ export function mountPile(
   }
 
   function drop() {
-    const plan = dropOf(blocks.length, planFor(world.width))
-    for (const [index, block] of blocks.entries()) {
-      Object.assign(block.body, plan.bodies[index])
-      block.size = 1
-      block.start = step + (plan.starts[index] ?? 0)
-    }
+    const bodies = dropOf(blocks.length, planFor(world.width))
+    for (const [index, { body }] of blocks.entries())
+      Object.assign(body, bodies[index])
     world.wake()
   }
 
   /** The same end, without getting there. */
   function settle() {
-    if (rested.length === 0)
-      rested = restOf(blocks.length, world.width).bodies.map((body) => ({
-        ...body
-      }))
+    if (rested.length === 0) rested = restOf(blocks.length, world.width).bodies
     for (const [index, block] of blocks.entries()) {
       const { body, seat } = block
       Object.assign(body, rested[index])
@@ -139,7 +129,6 @@ export function mountPile(
       if (seat) Object.assign(body, nobody(), { x: seat.x, y: seat.y })
       block.size = seat?.size ?? 1
       block.shown = seat || !picked() ? 1 : 0
-      block.start = 0
     }
   }
 
@@ -165,20 +154,12 @@ export function mountPile(
           body,
           size,
           shown,
-          light: element.ariaPressed === 'true' ? LIT : UNLIT
+          light: element.matches('[aria-pressed="true"], [data-held]')
+            ? LIT
+            : UNLIT
         })),
-      { unit, still: !motion() }
+      { unit, still: !moves() }
     )
-  }
-
-  function advance() {
-    for (const { body, start } of blocks)
-      if (body.away && step >= start) {
-        body.away = false
-        world.wake()
-      }
-    world.step()
-    step += 1
   }
 
   /** Takes blocks to their seat or back home, and shows or hides the rest. */
@@ -200,8 +181,9 @@ export function mountPile(
         Math.abs(turn - turned)
       if (left < 0.002) {
         block.size = size
-        if (seat) Object.assign(body, nobody(), { x: to.x, y: to.y })
-        else {
+        if (seat) {
+          Object.assign(body, nobody(), { x: to.x, y: to.y })
+        } else {
           Object.assign(body, home)
           block.home = undefined
         }
@@ -218,36 +200,30 @@ export function mountPile(
     return moving
   }
 
-  function frame(now: number) {
-    request = 0
-    const dt = Math.min((now - last) / 1000, 1 / 24)
-    last = now
+  function draw(passed: number) {
+    if (!visible) return false
     let moving = false
-    if (begun && motion()) {
+    if (begun && moves()) {
+      const dt = Math.min(passed, LONGEST)
       moving = lift(dt)
-      if (!frozen() && falling()) {
-        for (late += dt; late >= STEP; late -= STEP) advance()
-        moving ||= falling()
+      if (!frozen() && !world.resting) {
+        for (late += dt; late >= STEP; late -= STEP) world.step()
+        moving ||= !world.resting
       }
     }
     if (begun) paint()
     paintSides()
     root.toggleAttribute('data-moving', moving)
-    if (moving) invalidate()
+    return moving
   }
-
-  function invalidate() {
-    if (request || !visible || signal.aborted) return
-    if (!root.hasAttribute('data-moving')) last = performance.now()
-    request = requestAnimationFrame(frame)
-  }
+  const invalidate = createLoop(draw, signal)
 
   function begin() {
     if (begun) return
     begun = true
-    root.removeAttribute('data-waiting')
+    delete root.dataset.waiting
     measure()
-    if (motion()) drop()
+    if (moves()) drop()
     else settle()
   }
 
@@ -255,56 +231,53 @@ export function mountPile(
     if (measure()) rested = []
     for (const block of blocks)
       if (block.seat) block.seat = seatOf(block.name) ?? block.seat
-    if (begun && !motion()) settle()
+    if (begun && !moves()) settle()
     if (begun) world.wake()
     invalidate()
   }
 
   observe(new ResizeObserver(resize), [root], signal)
+  onDensity(invalidate, signal)
   observe(
     new IntersectionObserver(
       (entries) => {
         const entry = entries.at(-1)
-        visible = Boolean(entry?.isIntersecting)
-        // Something has to be there to see them land.
-        if (entry && entry.intersectionRatio >= 0.3) begin()
-        if (visible) invalidate()
+        visible = entry?.isIntersecting ?? false
+        if (entry && entry.intersectionRatio >= ENOUGH) begin()
+        invalidate()
       },
-      { threshold: [0, 0.3] }
+      { threshold: [0, ENOUGH] }
     ),
     [root],
     signal
   )
+  // Working out how it ends takes a moment, which nobody sees from here.
+  whenNear(root, () => moves() || begin(), signal)
   window.addEventListener('scroll', invalidate, { signal, passive: true })
-  root.addEventListener(
-    'pointermove',
-    ({ clientX, clientY, timeStamp }) => {
-      const box = root.getBoundingClientRect()
-      const x = (clientX - box.x - box.width / 2) / unit
-      const y = (clientY - box.bottom) / unit
-      const from = [pointer.x, pointer.y] as const
-      const dt = (timeStamp - pointer.time) / 1000
-      Object.assign(pointer, { x, y, time: timeStamp })
-      if (!motion() || picked() || dt <= 0 || dt > 0.1) return
-      const way = [(x - from[0]) / dt, (y - from[1]) / dt] as const
-      const speed = Math.hypot(...way)
-      if (speed < CAREFUL) return
-      const part = Math.min(speed * GRIP, FASTEST) / speed
-      world.sweep(from, [x, y], [way[0] * part, way[1] * part])
-      invalidate()
-    },
-    { signal, passive: true }
-  )
-  on(
-    'settings',
-    () => {
-      if (begun && !motion()) settle()
-      invalidate()
+  followHand(
+    root,
+    world,
+    {
+      bodyOf: (element) =>
+        blocks.find((block) => block.element === element)?.body,
+      place({ clientX, clientY }) {
+        const box = root.getBoundingClientRect()
+        const wall = world.width / 2
+        return [
+          clamp((clientX - box.x - box.width / 2) / unit, -wall, wall),
+          clamp((clientY - box.bottom) / unit, -box.height / unit, 0)
+        ]
+      },
+      isFree: () => begun && moves() && !frozen(),
+      onMove: invalidate
     },
     signal
   )
-  onEnd(signal, () => cancelAnimationFrame(request))
-  if (motion()) root.setAttribute('data-waiting', '')
+  motionChange.on(() => {
+    if (begun && !moves()) settle()
+    invalidate()
+  }, signal)
+  if (moves()) root.dataset.waiting = ''
 
   return {
     /** Picks these up while the rest steps aside, or puts them back. */
@@ -313,14 +286,14 @@ export function mountPile(
       measure()
       if (!begun) {
         begun = true
-        root.removeAttribute('data-waiting')
+        delete root.dataset.waiting
         settle()
       }
       for (const block of blocks) {
         block.seat = names.includes(block.name) ? seatOf(block.name) : undefined
         if (block.seat) block.home ??= { ...block.body }
       }
-      if (!motion()) settle()
+      if (!moves()) settle()
       invalidate()
     }
   }

@@ -10,11 +10,9 @@ import {
 
 import { load, wasOpen } from '@/lib/load'
 
-const ENTRY = '/assets/index-old.js'
 const gone = new TypeError('Failed to fetch dynamically imported module')
 
 let life: AbortController
-let page: string
 /** Lets every wait pass at once, like a connection that returns. */
 let hurry: ReturnType<typeof setInterval>
 
@@ -25,14 +23,12 @@ const entry = spyOn(document, 'querySelector')
 
 beforeEach(() => {
   life = new AbortController()
-  page = ENTRY
   sessionStorage.clear()
   quiet.mockReturnValue()
   reload.mockReturnValue()
-  get.mockImplementation((() =>
-    Promise.resolve(new Response(`<script src="${page}">`))) as never)
+  get.mockRejectedValue(new TypeError('Failed to fetch'))
   // happy-dom would try to run a real one.
-  entry.mockReturnValue({ getAttribute: () => ENTRY } as never)
+  entry.mockReturnValue({ getAttribute: () => '/assets/index.js' } as never)
   hurry = setInterval(() => dispatchEvent(new Event('online')), 1)
 })
 
@@ -64,6 +60,7 @@ test('someone hears when it takes longer, and it still gets there', async () => 
   const trouble = mock()
   expect(await load(failing(4), life.signal, trouble)).toBe('here')
   expect(trouble).toHaveBeenCalled()
+  expect(get).toHaveBeenCalled()
   expect(reload).not.toHaveBeenCalled()
 })
 
@@ -79,8 +76,8 @@ test('it gives up at some point, or when it is no longer needed', async () => {
   expect(stopped).toHaveBeenCalledTimes(1)
 })
 
-test('an outdated page renews itself once, and opens the terminal again', async () => {
-  page = '/assets/index-new.js'
+test('a page that is online renews itself once, and opens the terminal again', async () => {
+  get.mockImplementation((() => Promise.resolve(new Response())) as never)
   document.documentElement.dataset.terminal = ''
   void load(failing(100), life.signal).catch(() => {})
   await Bun.sleep(30)

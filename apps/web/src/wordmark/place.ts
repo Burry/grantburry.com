@@ -1,4 +1,4 @@
-import { clamp, mix } from '@/lib/math'
+import { clamp, mix, smooth } from '@/lib/math'
 
 import { LINE_WIDTH, LOGO_WIDTH, WORD_WIDTH } from './letters'
 
@@ -12,8 +12,6 @@ interface Input {
   /** How much of the intro has played, 0 to 1. */
   grown: number
 }
-
-const smooth = (t: number) => t * t * (3 - 2 * t)
 
 /** Scrolling folds the wordmark, over a little more than half a screen. */
 export const foldedAt = (scroll: number, viewportHeight: number) =>

@@ -1,7 +1,11 @@
 import { BashShell } from '@wterm/just-bash'
 import { type BashExecResult, defineCommand, getCommandNames } from 'just-bash'
 
-import { commands, type Host, NAMES } from './commands'
+import { wait } from '@/lib/loop'
+
+import type { Host } from './command'
+import { commands, DOCUMENTED, NAMES } from './commands'
+import { erases, farewell } from './erase'
 import { files, HOME } from './files'
 
 export interface SessionHost extends Omit<Host, 'clear'> {
@@ -25,21 +29,36 @@ const ENV = {
 
 // Functions win over builtins, which is how `help` becomes ours.
 const PROFILE = `
-help() { if [ $# -eq 0 ]; then guide; else builtin help "$@"; fi; }
+shopt -s expand_aliases
+help() {
+  case " ${DOCUMENTED.join(' ')} " in
+    *" \${1-} "*) guide "$@" ;;
+    *) if [ $# -eq 0 ]; then guide; else builtin help "$@"; fi ;;
+  esac
+}
 man() { help "$@"; }
 less() { cat "$@"; }
 more() { cat "$@"; }
 ll() { ls -la "$@"; }
 `.trim()
 
-/** These need zlib, which Node has and browsers don't. */
-const MISSING = ['gzip', 'gunzip', 'zcat']
+/** These need Node or a download, which browsers don't have. */
+const MISSING = new Set([
+  'gzip',
+  'gunzip',
+  'zcat',
+  'tar',
+  'python',
+  'python3',
+  'sqlite3',
+  'yq',
+  'xan'
+])
 
 const BUILTINS = [
   'cd',
   'echo',
   'export',
-  'exit',
   'help',
   'less',
   'll',
@@ -48,10 +67,11 @@ const BUILTINS = [
   'unset'
 ]
 
-const LEAVE = /^\s*(exit|logout)(\s+\d+)?\s*;?\s*$/
-const PIPED = /[|>`]|\$\(/
+const LEAVE = /^\s*(?:exit|logout)(?:\s+\d+)?\s*;?\s*$/u
+const PIPED = /[|>`]|\$\(/u
+/** A line that only defines a function, so that it can run again. */
 const DEFINITION =
-  /^\s*(unalias|alias|function|shopt)\s|^\s*[\w-]+\s*\(\)\s*\{[^]*\}\s*$/
+  /^\s*(?:function\s+[\w-]+(?:\s*\(\))?|[\w-]+\s*\(\))\s*\{[^]*\}\s*$/u
 const INTERRUPT = '\u0003'
 const END = '\u0004'
 /** To the end of the line, and erase it. */
@@ -59,31 +79,10 @@ const EMPTY = '\u0005\u0015'
 const LEAVING = `${EMPTY}exit\r`
 const CLEAR = '\u001B[H\u001B[2J\u001B[3J'
 
-/**
- * Whether a line deletes everything there is. The shell would only delete its
- * own copy, so the session plays this out instead.
- */
-export const erases = (line: string) =>
-  line.split(/&&|\|\||[;|&]/).some((part) => {
-    const words = part
-      .trim()
-      .replace(/^sudo\s+/, '')
-      .split(/\s+/)
-    const flags = words.filter((word) => word.startsWith('-'))
-    return (
-      words[0] === 'rm' &&
-      flags.some((flag) => /^(-\w*r\w*|--recursive)$/i.test(flag)) &&
-      words.some((word) => /^\/+[*.]?$/.test(word))
-    )
-  })
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-const answer = (stdout = ''): BashExecResult => ({
+const result = (stdout = '', stderr = '', exitCode = 0) => ({
   stdout,
-  stderr: '',
-  exitCode: 0,
-  env: {}
+  stderr,
+  exitCode
 })
 
 export type Session = Awaited<ReturnType<typeof openSession>>
@@ -94,10 +93,8 @@ export type Session = Awaited<ReturnType<typeof openSession>>
  */
 export async function openSession(host: SessionHost) {
   const prompt = (cwd: string) => {
-    const folder =
-      cwd === HOME || cwd.startsWith(`${HOME}/`)
-        ? `~${cwd.slice(HOME.length)}`
-        : cwd
+    const atHome = cwd === HOME || cwd.startsWith(`${HOME}/`)
+    const folder = atHome ? `~${cwd.slice(HOME.length)}` : cwd
     host.onPrompt(folder)
     return `\u001B[90m${folder}\u001B[0m \u001B[31m%\u001B[0m `
   }
@@ -108,7 +105,7 @@ export async function openSession(host: SessionHost) {
   if (!bash) throw new Error('The shell did not start')
 
   const names = [...new Set([...NAMES, ...BUILTINS, ...getCommandNames()])]
-    .filter((name) => !MISSING.includes(name))
+    .filter((name) => !MISSING.has(name))
     .toSorted()
   const history: string[] = []
   const definitions: string[] = []
@@ -117,102 +114,88 @@ export async function openSession(host: SessionHost) {
   let rich = true
 
   const clear = () => host.write(CLEAR)
-  for (const command of commands({ ...host, clear }, () => rich)) {
-    bash.registerCommand(command)
-  }
-
-  bash.registerCommand(
-    defineCommand('history', () =>
-      Promise.resolve({
-        stdout: history
-          .map((line, index) => `${String(index + 1).padStart(4)}  ${line}\n`)
-          .join(''),
-        stderr: '',
-        exitCode: 0
-      })
-    )
-  )
-  for (const name of MISSING) {
-    bash.registerCommand(
+  const extra = [
+    ...commands({ ...host, clear }, () => rich),
+    defineCommand('history', () => {
+      const lines = history.map(
+        (line, index) => `${String(index + 1).padStart(4)}  ${line}\n`
+      )
+      return Promise.resolve(result(lines.join('')))
+    }),
+    ...[...MISSING].map((name) =>
       defineCommand(name, () =>
-        Promise.resolve({
-          stdout: '',
-          stderr: `bash: ${name}: command not found\n`,
-          exitCode: 127
-        })
+        Promise.resolve(result('', `bash: ${name}: command not found\n`, 127))
       )
     )
-  }
+  ]
+  for (const command of extra) bash.registerCommand(command)
 
   async function erase() {
     const pace = host.pace()
-    const gone = [
-      ...Object.keys(content).toReversed(),
-      '/home/user',
-      '/usr/bin/vim',
-      '/usr/bin/rm'
-    ]
-    for (const path of gone) {
-      host.write(`\u001B[90mremoved '${path}'\u001B[0m\r\n`)
+    for (const line of farewell(Object.keys(content))) {
+      host.write(line)
       if (pace) await wait(pace)
     }
-    host.write(
-      "\u001B[31mrm: cannot remove '/home/grant/ego': Device or resource busy\u001B[0m\r\n"
-    )
     if (pace) await wait(pace * 12)
     host.erase()
     if (pace) await wait(60_000)
   }
 
   const exec = bash.exec.bind(bash)
-  bash.exec = async (line, options) => {
+  bash.exec = async (line, options): Promise<BashExecResult> => {
     // What Tab asks for has no signal. It looks for files, and for commands.
     if (!options?.signal) {
-      const word = /^compgen -c (".*?") 2>/.exec(line)?.[1]
-      if (!word) return exec(line, options)
-      const start = JSON.parse(word) as string
-      return answer(names.filter((name) => name.startsWith(start)).join('\n'))
+      const word = /^compgen -c "(?<start>.*?)" 2>/u.exec(line)?.groups?.[
+        'start'
+      ]
+      if (word === undefined) return exec(line, options)
+      const found = names.filter((name) => name.startsWith(word))
+      return { ...result(found.join('\n')), env: {} }
     }
 
     history.push(line)
-    if (LEAVE.test(line)) {
-      host.exit()
-      return answer()
-    }
-
-    if (erases(line)) {
-      await erase()
-      return answer()
+    if (LEAVE.test(line) || erases(line)) {
+      if (LEAVE.test(line)) host.exit()
+      else await erase()
+      return { ...result(), env: {} }
     }
 
     rich = !PIPED.test(line)
     const script = [PROFILE, ...definitions, `(exit ${status})`, line]
-    const result = await exec(script.join('\n'), {
+    const answer = await exec(script.join('\n'), {
       ...options,
       env: { ...env, COLUMNS: String(host.columns()), ...options.env }
     })
-    status = result.exitCode
-    env = result.env
+    status = answer.exitCode
+    env = answer.env
     if (status === 0 && DEFINITION.test(line)) definitions.push(line)
     host.onAnswer(status !== 0)
     return {
-      ...result,
-      stderr: result.stderr.replaceAll(/^bash: line \d+: /gm, 'bash: ')
+      ...answer,
+      stderr: answer.stderr.replaceAll(/^bash: line \d+: /gmu, 'bash: ')
     }
   }
 
   // Keys wait for the line before them, except the one that interrupts it.
   let last = Promise.resolve()
-  const queue = (task: () => Promise<void>) => (last = last.then(task))
+  let typing = new AbortController()
+  const queue = (task: () => Promise<void>) => {
+    last = last.then(task, task)
+    return last
+  }
 
   return {
     send(data: string) {
-      if (data === INTERRUPT) return shell.handleInput(data)
+      if (data === INTERRUPT) {
+        typing.abort()
+        return shell.handleInput(data)
+      }
       return queue(() => shell.handleInput(data === END ? LEAVING : data))
     },
     /** Starts over with this command, as if it were the first. */
     redraw: (command: string) =>
       queue(async () => {
+        await shell.handleInput(EMPTY)
         history.length = 0
         host.write(CLEAR + prompt(shell.cwd))
         await shell.handleInput(`${command}\r`)
@@ -220,10 +203,13 @@ export async function openSession(host: SessionHost) {
     /** Types a command as a person would, in place of what is there. */
     type: (command: string, pause: number) =>
       queue(async () => {
+        typing = new AbortController()
+        const { signal } = typing
         await shell.handleInput(EMPTY)
         for (const key of pause ? command : [command]) {
           await shell.handleInput(key)
           if (pause) await wait(pause)
+          if (signal.aborted) return
         }
         await shell.handleInput('\r')
       })

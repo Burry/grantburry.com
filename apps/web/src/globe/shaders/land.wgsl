@@ -4,6 +4,12 @@ import { display } from "../../scene/shaders/stage.wgsl";
 
 @group(0) @binding(0) var<uniform> globe: Globe;
 
+// Geometry finds these by name, and the minifier leaves fields alone.
+struct Vertex {
+  @location(0) at: vec4f,
+  @location(1) info: vec4f,
+}
+
 struct Varyings {
   @builtin(position) clip: vec4f,
   // 0 in the middle of a tile, and 1 on its sides.
@@ -14,8 +20,9 @@ struct Varyings {
 }
 
 @vertex
-fn vs_main(@location(0) at: vec4f, @location(1) info: vec4f) -> Varyings {
-  return Varyings(globe.matrix * vec4f(at.xyz, 1.0), at.w, at.xyz, info.x, info.y);
+fn vs_main(in: Vertex) -> Varyings {
+  let clip = globe.matrix * vec4f(in.at.xyz, 1.0);
+  return Varyings(clip, in.at.w, in.at.xyz, in.info.x, in.info.y);
 }
 
 @fragment

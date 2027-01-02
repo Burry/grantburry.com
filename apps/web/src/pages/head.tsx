@@ -9,7 +9,7 @@ export const PICTURE = {
   alt: `The gb logo in white light over a dark grid, above the words “${SITE.description}”`
 }
 
-const PROFILES = ['linkedin', 'github', 'x']
+const PROFILES = new Set(['linkedin', 'github', 'x'])
 
 /** The same facts for search engines, as schema.org describes them. */
 function graph(image: string) {
@@ -59,7 +59,7 @@ function graph(image: string) {
         },
         award: AWARDS.map(({ name, detail }) => `${name} ${detail}`),
         knowsAbout: SITE.topics,
-        sameAs: LINKS.filter(({ id }) => PROFILES.includes(id)).map(
+        sameAs: LINKS.filter((link) => PROFILES.has(link.id)).map(
           ({ href }) => href
         )
       }
@@ -114,7 +114,7 @@ export function Head({ origin, picture }: { origin: string; picture: string }) {
         {
           new Html(
             // Nothing in a script may look like the end of it.
-            JSON.stringify(graph(image)).replaceAll('<', '\\u003c')
+            JSON.stringify(graph(image)).replaceAll('<', String.raw`\u003c`)
           )
         }
       </script>

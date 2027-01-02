@@ -8,7 +8,7 @@ interface Props {
 
 /** The title stands on the first card, on the tail of a q or y if it has one. */
 export function Section({ id, title, children }: Props) {
-  const tail = /[gjpqy]/.test(title)
+  const tail = /[gjpqy]/u.test(title)
   return (
     <section
       id={id}
@@ -18,8 +18,8 @@ export function Section({ id, title, children }: Props) {
       <h2
         id={`${id}-title`}
         class={[
-          'display trim display-outline pointer-events-none relative z-10 -ml-[0.04em] text-[clamp(4rem,2.2rem+9vw,10rem)] select-none',
-          tail && 'mb-[0.22em]'
+          'pointer-events-none relative z-10 section-title -ml-[0.04em] display text-[clamp(4rem,2.2rem+9vw,10rem)] leading-[0.8] display-outline select-none trim',
+          tail && '[--tail:0.22em]'
         ]}
       >
         <span class="hdr-outline">{title}</span>

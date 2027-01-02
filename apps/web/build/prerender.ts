@@ -41,10 +41,22 @@ export async function fill(
     // Link previews are cached by address, so it changes with the picture.
     picture: Bun.hash(file).toString(36)
   })
-  return template
-    .replace('<!--head-->', () => head)
-    .replace('<!--body-->', () => body)
+  let html = template
+  for (const [hole, content] of Object.entries({ head, body })) {
+    const parts = html.split(`<!--${hole}-->`)
+    if (parts.length !== 2)
+      throw new Error(`index.html needs one hole for the ${hole}`)
+    html = parts.join(content)
+  }
+  return html
 }
+
+/** The script, styles and fonts that a page asks for by itself. */
+const assetsOf = (html: string) =>
+  Array.from(
+    html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/gu),
+    ([, path = '']) => path
+  )
 
 function send(response: ServerResponse, status: number, html: string) {
   response.statusCode = status
@@ -87,7 +99,10 @@ export function prerender(): Plugin {
           const worker = await Bun.build({
             entrypoints: [join(root, 'worker/sw.ts')],
             minify: true,
-            define: { VERSION: JSON.stringify(Bun.hash(template).toString(36)) }
+            define: {
+              VERSION: JSON.stringify(Bun.hash(template).toString(36)),
+              ASSETS: JSON.stringify(assetsOf(template))
+            }
           })
           await Promise.all([
             cp(join(server, 'assets'), join(dist, 'assets'), {
@@ -114,7 +129,7 @@ export function prerender(): Plugin {
     transformIndexHtml(_html, { bundle }) {
       return Object.keys(bundle ?? {})
         .filter((file) =>
-          /\/(chakra-petch-latin-600|geist-mono-latin-wght)-normal/.test(file)
+          /\/(chakra-petch-latin-600|geist-mono-latin-wght)-normal/u.test(file)
         )
         .map((file) => ({
           tag: 'link',
@@ -143,7 +158,10 @@ export function prerender(): Plugin {
         const { root } = server.config
         const path = new URL(url, pages.SITE.url).pathname
         const file = pages.files[path.slice(1)]
-        if (file !== undefined) return response.end(file)
+        if (file !== undefined) {
+          response.end(file)
+          return
+        }
         const page = SERVED[path] ?? 'not-found'
         const source = await Bun.file(join(root, 'index.html')).text()
         const template = await server.transformIndexHtml(path, source)
@@ -166,10 +184,15 @@ export function prerender(): Plugin {
       return () => {
         server.middlewares.use((request, response, next) => {
           // Vite has already turned / into /index.html, and serves it next.
-          if (request.url?.startsWith('/index.html')) return next()
-          Bun.file(join(root, build.outDir, '404.html'))
-            .text()
-            .then((html) => send(response, 404, html), next)
+          if (request.url?.startsWith('/index.html')) {
+            next()
+            return
+          }
+          const answer = async () => {
+            const page = Bun.file(join(root, build.outDir, '404.html'))
+            send(response, 404, await page.text())
+          }
+          answer().catch(next)
         })
       }
     }

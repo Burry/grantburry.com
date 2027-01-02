@@ -1,6 +1,6 @@
 import { crash } from '@/lib/crash'
 import { all, type Island } from '@/lib/island'
-import { on } from '@/lib/signals'
+import { erase } from '@/lib/signals'
 import { holdZoom, trackReach } from '@/lib/viewport'
 
 import { dock } from './dock'
@@ -36,24 +36,22 @@ const ISLANDS: readonly (readonly [selector: string, island: Island])[] = [
 /** Starts everything on the page, and returns a way to stop all of it. */
 export function mount() {
   const life = new AbortController()
-  const { signal } = life
-  for (const [selector, island] of ISLANDS)
-    for (const element of all(document, selector))
+  for (const [selector, island] of ISLANDS) {
+    for (const element of all(document, selector)) {
       try {
-        island(element, signal)
+        island(element, life.signal)
       } catch (error) {
         // The rest of the page works without this one.
         reportError(error)
       }
+    }
+  }
 
-  on(
-    'erase',
-    () =>
-      void crash().then(() => {
-        life.abort()
-        showGone()
-      }),
-    signal
-  )
+  async function end() {
+    await crash()
+    life.abort()
+    showGone()
+  }
+  erase.on(() => void end(), life.signal)
   return () => life.abort()
 }

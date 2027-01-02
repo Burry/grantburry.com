@@ -17,6 +17,7 @@ const point = (type: string, pointerId: number, x: number, y: number) =>
     new PointerEvent(type, {
       pointerId,
       pointerType: 'touch',
+      buttons: type === 'pointerup' ? 0 : 1,
       clientX: x,
       clientY: y
     })
@@ -25,7 +26,6 @@ const point = (type: string, pointerId: number, x: number, y: number) =>
 beforeEach(() => {
   for (const reaction of Object.values(reactions)) reaction.mockClear()
   stage = document.createElement('div')
-  stage.setPointerCapture = () => {}
   life = new AbortController()
   trackHands(stage, reactions, life.signal)
 })

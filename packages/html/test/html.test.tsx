@@ -44,7 +44,7 @@ test('attributes look the way HTML wants them', () => {
         aria-hidden="true"
       />
     )
-  ).toBe('<p hidden="" tabindex="0" aria-hidden="true"></p>')
+  ).toBe('<p hidden="" aria-busy="false" tabindex="0" aria-hidden="true"></p>')
   expect(render(<span style={{ '--x': 1, width: '50%' }} />)).toBe(
     '<span style="--x:1;width:50%"></span>'
   )

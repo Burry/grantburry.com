@@ -13,17 +13,17 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <script>
-      // Runs before first paint, so the intro and saved settings never flash.
+    <!-- Cloudflare's Rocket Loader would run this one late. -->
+    <script data-cfasync="false">
+      // Runs before the first paint, so that nothing flashes.
       ;(function (root) {
-        var saved = {}
-        try {
-          saved = JSON.parse(localStorage.getItem('settings')) || {}
-        } catch (error) {}
         var still = matchMedia('(prefers-reduced-motion: reduce)').matches
-        var motion = 'motion' in saved ? saved.motion : !still
-        root.dataset.motion = motion ? 'on' : 'off'
-        if (motion && !location.hash) root.dataset.intro = 'pending'
+        var motion = still ? 'off' : 'on'
+        try {
+          motion = localStorage.getItem('motion') || motion
+        } catch (error) {}
+        root.dataset.motion = motion
+        if (motion === 'on' && !location.hash) root.dataset.intro = 'pending'
       })(document.documentElement)
     </script>
   </head>

@@ -1,3 +1,5 @@
+import { need } from '@/lib/island'
+
 /** How far apart two names keep, in pixels. */
 const GAP = 3
 /** How much more room a name needs before it moves to a better place. */
@@ -77,7 +79,7 @@ export function createLabels(labels: readonly HTMLElement[]) {
   let flags: Flag[] = []
 
   const measure = (label: HTMLElement) => {
-    const { offsetWidth, offsetHeight } = label.firstElementChild as HTMLElement
+    const { offsetWidth, offsetHeight } = need(label, 'span')
     const size = { width: offsetWidth, height: offsetHeight }
     sizes.set(label, size)
     return size
@@ -134,10 +136,13 @@ export function createLabels(labels: readonly HTMLElement[]) {
       const scene = { pins, width }
       // The lowest ones come first, because names go up from there.
       const sorted = pins.toSorted((a, b) => b.weight - a.weight || b.y - a.y)
-      for (let waiting of Map.groupBy(sorted, (pin) => pin.weight).values())
-        for (const polite of [true, false])
+      for (const weight of new Set(sorted.map((pin) => pin.weight))) {
+        let waiting = sorted.filter((pin) => pin.weight === weight)
+        for (const polite of [true, false]) {
           for (let level = 0; level < LEVELS; level++)
             waiting = waiting.filter((pin) => !raise(pin, level, polite, scene))
+        }
+      }
 
       for (const { label, x, y, box } of flags) {
         label.toggleAttribute('data-left', box.left < x)

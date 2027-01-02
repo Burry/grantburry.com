@@ -35,22 +35,22 @@ const Seat = ({ name, class: className }: SeatProps) => (
 )
 
 const address = (href: string) =>
-  href.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')
+  href.replace(/^https:\/\/(www\.)?/u, '').replace(/\/$/u, '')
 
 const Detail = ({ tool, shelf }: { tool: Tool; shelf: string }) => (
   <article class="pile-detail">
     <div class="flex max-w-4xl flex-col gap-7 @min-[34rem]:flex-row @min-[34rem]:items-center @min-[34rem]:gap-8 @4xl:gap-14">
       <Seat name={tool.name} class="w-24 @min-[34rem]:w-36 @4xl:w-52" />
       <div>
-        <p class="text-muted-foreground trim text-sm">{shelf}</p>
-        <h3 class="display trim mt-5 text-4xl @4xl:mt-6 @4xl:text-6xl">
+        <p class="text-sm text-muted-foreground trim">{shelf}</p>
+        <h3 class="mt-5 display text-4xl trim @4xl:mt-6 @4xl:text-6xl">
           <Ink>{tool.name}</Ink>
         </h3>
-        <p class="trim mt-6 max-w-[46ch] text-base/relaxed text-pretty @4xl:mt-8 @4xl:text-lg/relaxed">
+        <p class="mt-6 max-w-[46ch] text-base/relaxed text-pretty trim @4xl:mt-8 @4xl:text-lg/relaxed">
           <Numbers>{tool.detail}</Numbers>
         </p>
-        <p class="trim mt-6 text-sm @4xl:mt-8">
-          <External href={tool.href} class="inline-link wrap-anywhere">
+        <p class="mt-6 text-sm trim @4xl:mt-8">
+          <External href={tool.href} class="wrap-anywhere inline-link">
             {address(tool.href)}
           </External>
         </p>
@@ -63,7 +63,7 @@ const Name = ({ tool, class: className }: { tool: Link; class: string }) => (
   <External
     href={tool.href}
     class={[
-      'display hover:text-primary focus-visible:text-primary underline decoration-white/40 decoration-1 underline-offset-4',
+      'display underline decoration-white/40 decoration-1 underline-offset-4 hover:text-primary focus-visible:text-primary',
       className
     ]}
   >
@@ -97,7 +97,7 @@ const Diagram = ({ graph: { detail, hub, agents } }: { graph: Graph }) => (
           ))}
         </ul>
       </div>
-      <p class="trim mx-auto mt-7 max-w-[68ch] text-sm/relaxed text-pretty @4xl:mt-10 @4xl:text-base/relaxed">
+      <p class="mx-auto mt-7 max-w-[68ch] text-sm/relaxed text-pretty trim @4xl:mt-10 @4xl:text-base/relaxed">
         {detail}
       </p>
     </div>
@@ -178,10 +178,10 @@ export const Stack = () => (
           aria-hidden="true"
           class="pointer-events-none absolute inset-0 size-full"
         />
-        <p class="pile-hint text-muted-foreground trim text-sm/relaxed text-pretty">
+        <p class="pile-hint text-sm/relaxed text-pretty text-muted-foreground trim">
           Everything I ship rests on whatever is underneath it, starting with
-          the tools on my desk. Pick one up to see what I use it for, or knock
-          the whole thing over.
+          the tools on my desk. Open one to see what I use it for, or pick it up
+          and throw it at the rest.
         </p>
         <div aria-live="polite">
           {STACK.map((shelf) =>

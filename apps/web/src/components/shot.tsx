@@ -43,7 +43,7 @@ export function Shot({ shot }: { shot: ShotProps }) {
         loop
         playsinline
         disablepictureinpicture
-        class="absolute inset-0 size-full object-cover"
+        class="absolute inset-0 size-full object-cover noscript:hidden"
       />
     </div>
   )

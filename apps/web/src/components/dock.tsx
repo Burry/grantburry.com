@@ -24,7 +24,7 @@ const Links = ({ places, home, item, link }: LinksProps) =>
         href={id === 'top' && home ? home : `${home}#${id}`}
         aria-current={id === 'top' && !home ? 'location' : undefined}
         class={[
-          'text-muted-foreground aria-[current]:text-foreground text-sm hover:bg-white hover:text-black',
+          'text-sm text-muted-foreground hover:bg-white hover:text-black aria-[current]:text-foreground',
           link
         ]}
       >
@@ -51,7 +51,7 @@ const Sections = ({ home }: { home: string }) => (
       id="sections"
       popover="auto"
       aria-label="Sections"
-      class="sections frosted text-foreground border"
+      class="sections frosted border text-foreground"
     >
       <ul>
         <Links
@@ -73,7 +73,7 @@ export const Dock = ({ home = '' }: { home?: string }) => (
       <div class="dock-bar flex">
         <p
           data-folder
-          class="dock-title text-muted-foreground min-w-0 grow items-center truncate text-sm"
+          class="dock-title min-w-0 grow items-center truncate text-sm text-muted-foreground"
         />
         <Sections home={home} />
         <button

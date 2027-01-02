@@ -1,35 +1,34 @@
-export interface Signals {
-  /** A shell of light down the corridor. */
-  pulse: { color: 'white' | 'red' }
-  /** A keystroke in the terminal. */
-  key: undefined
-  /** Runs the intro again. */
-  replay: undefined
-  /** A setting changed. */
-  settings: undefined
-  /** The page is back after the terminal covered all of it. */
-  uncover: undefined
-  /** Someone deleted everything. */
-  erase: undefined
+import { onEnd } from './island'
+
+/** Something that islands tell each other, without knowing who listens. */
+export function createSignal<T = void>() {
+  const listeners = new Set<(detail: T) => void>()
+  return {
+    emit(detail: T) {
+      for (const listener of listeners) {
+        try {
+          listener(detail)
+        } catch (error) {
+          reportError(error)
+        }
+      }
+    },
+    on(listener: (detail: T) => void, signal: AbortSignal) {
+      listeners.add(listener)
+      onEnd(signal, () => listeners.delete(listener))
+    }
+  }
 }
 
-const channel = new EventTarget()
-
-export function emit<K extends keyof Signals>(
-  name: K,
-  ...[detail]: Signals[K] extends undefined ? [] : [Signals[K]]
-) {
-  channel.dispatchEvent(new CustomEvent(name, { detail }))
-}
-
-export function on<K extends keyof Signals>(
-  name: K,
-  listener: (detail: Signals[K]) => void,
-  signal: AbortSignal
-) {
-  channel.addEventListener(
-    name,
-    (event) => listener((event as CustomEvent<Signals[K]>).detail),
-    { signal }
-  )
-}
+/** A shell of light down the corridor. */
+export const pulse = createSignal<'white' | 'red'>()
+/** A key in the terminal. */
+export const keystroke = createSignal()
+/** Runs the intro again. */
+export const replay = createSignal()
+/** The page is back after the terminal covered all of it. */
+export const uncover = createSignal()
+/** Someone deleted everything. */
+export const erase = createSignal()
+/** Motion went on or off. */
+export const motionChange = createSignal()

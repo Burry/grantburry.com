@@ -1,3 +1,48 @@
+import { clamp } from '@/lib/math'
+
+import { type Body, corner, cornersOf, HALF, STEP, type Vector } from './body'
+import {
+  type Contact,
+  type Grip,
+  prepare,
+  pull,
+  pullOf,
+  solve
+} from './impulses'
+
+/** Where two bodies overlap. */
+interface Touch {
+  /** The same from one step to the next. */
+  key: number
+  a: Body
+  /** The floor and the walls are not bodies. */
+  b?: Body
+  /** From a to b. */
+  way: Vector
+  at: Vector
+  depth: number
+}
+
+const GRAVITY = 30
+const ROUNDS = 14
+/** How much blocks may overlap, and how fast more than that is undone. */
+const SLOP = 0.015
+const CORRECTION = 0.12 / STEP
+/** Slower than this, blocks are held back until they stop. */
+const SLOW = 0.6
+const STILL = 0.07
+/** How far from it a sweep is felt. */
+const REACH = 1.4
+/** How soon a block in a hand stops swinging. */
+const SWING = 5
+/** Blocks get thrown no faster than this, so they come back soon. */
+const THROW = 28
+/** How long everything has to be still before it counts as at rest. */
+const REST = 0.35
+
+// oxlint-disable-next-line unicorn/prefer-modern-math-apis -- It isn't exact.
+const size = (x: number, y: number, z = 0) => Math.sqrt(x * x + y * y + z * z)
+
 /**
  * Just enough physics for a pile of square blocks. They fall, hit each other
  * and come to rest, with the impulses of the last step as a start for the next,
@@ -8,73 +53,9 @@
  * last bit in every browser. `Math.sin` and the like are not. The same start
  * therefore always has the same end.
  */
-export interface Body {
-  x: number
-  y: number
-  /** The way it is turned. */
-  cos: number
-  sin: number
-  vx: number
-  vy: number
-  spin: number
-  /** Takes no part, until it is its turn to fall. */
-  away: boolean
-}
-
-interface Contact {
-  key: number
-  a: Body
-  /** The floor and the walls are not bodies. */
-  b: Body | undefined
-  /** From a to b. */
-  nx: number
-  ny: number
-  ax: number
-  ay: number
-  bx: number
-  by: number
-  push: number
-  drag: number
-  target: number
-  massN: number
-  massT: number
-}
-
-type Vector = readonly [x: number, y: number]
-
-export const STEP = 1 / 120
-const HALF = 0.5
-const INERTIA = 1 / 6
-const GRAVITY = 30
-const FRICTION = 0.9
-const ROUNDS = 14
-/** How much blocks may overlap, and how fast more than that is undone. */
-const SLOP = 0.015
-const CORRECTION = 0.12 / STEP
-/** Slower than this, blocks are held back until they stop. */
-const SLOW = 0.6
-const STILL = 0.07
-/** How far from it a sweep is felt. */
-const REACH = 1.4
-/** How long everything has to be still before it counts as at rest. */
-const REST = 0.35
-
-const size = (x: number, y: number, z = 0) => Math.sqrt(x * x + y * y + z * z)
-
-/** Clockwise from the top left, as long as the body is upright. */
-const corner = (body: Body, index: number) => {
-  const cos = body.cos * HALF
-  const sin = body.sin * HALF
-  const sx = index === 1 || index === 2 ? 1 : -1
-  const sy = index > 1 ? 1 : -1
-  return [body.x + sx * cos - sy * sin, body.y + sx * sin + sy * cos] as const
-}
-
-export const cornersOf = (body: Body) =>
-  [0, 1, 2, 3].map((index) => corner(body, index))
-
 export class World {
   private contacts = new Map<number, Contact>()
+  private grip: Grip | undefined
   private still = 0
 
   readonly bodies: readonly Body[]
@@ -101,8 +82,8 @@ export class World {
     for (const body of this.bodies) {
       if (body.away) continue
       const [px, py] = [body.x - from[0], body.y - from[1]]
-      const along = Math.min(Math.max((px * dx + py * dy) / length, 0), 1)
-      const [x, y] = [px - dx * along, py - dy * along]
+      const share = clamp((px * dx + py * dy) / length)
+      const [x, y] = [px - dx * share, py - dy * share]
       const near = 1 - size(x, y) / REACH
       if (near <= 0) continue
       body.vx += (vx - body.vx) * near
@@ -113,17 +94,43 @@ export class World {
     }
   }
 
+  /** Takes hold of a block at a point, which follows `drag` from here on. */
+  grab(body: Body, to: Vector) {
+    const [dx, dy] = [to[0] - body.x, to[1] - body.y]
+    const { cos, sin } = body
+    this.grip = { body, at: [dx * cos + dy * sin, dy * cos - dx * sin], to }
+    this.still = 0
+  }
+
+  drag(to: Vector) {
+    if (this.grip) this.grip.to = to
+  }
+
+  /** Lets go, and the block keeps going the way it was. */
+  release() {
+    const body = this.grip?.body
+    this.grip = undefined
+    if (!body) return
+    const slower = Math.min(1, THROW / (size(body.vx, body.vy) || 1))
+    body.vx *= slower
+    body.vy *= slower
+  }
+
   step() {
     const before = this.contacts
     this.contacts = new Map()
     this.findContacts()
     for (const body of this.bodies) if (!body.away) body.vy += GRAVITY * STEP
     for (const contact of this.contacts.values())
-      this.prepare(contact, before.get(contact.key))
-    for (let round = 0; round < ROUNDS; round++)
+      prepare(contact, before.get(contact.key))
+    const hand = this.grip && pullOf(this.grip)
+    for (let round = 0; round < ROUNDS; round++) {
+      if (hand) pull(hand)
       for (const contact of this.contacts.values()) solve(contact)
+    }
+    if (hand) hand.body.spin *= 1 - SWING * STEP
 
-    let moving = false
+    let moving = Boolean(hand)
     for (const body of this.bodies) {
       if (body.away) continue
       body.x += body.vx * STEP
@@ -145,14 +152,7 @@ export class World {
     this.still = moving ? 0 : this.still + STEP
   }
 
-  private add(
-    key: number,
-    a: Body,
-    b: Body | undefined,
-    [nx, ny]: readonly [number, number],
-    [x, y]: readonly [number, number],
-    depth: number
-  ) {
+  private add({ key, a, b, way: [nx, ny], at: [x, y], depth }: Touch) {
     this.contacts.set(key, {
       key,
       a,
@@ -185,16 +185,18 @@ export class World {
     }
   }
 
-  private edges(body: Body, index: number) {
+  private edges(a: Body, index: number) {
     const reach = HALF * Math.SQRT2
     const wall = this.width / 2
-    if (body.y + reach < 0 && Math.abs(body.x) + reach < wall) return
-    for (const [at, [x, y]] of cornersOf(body).entries()) {
-      const key = -(index * 16 + at * 4)
-      if (y > 0) this.add(key - 1, body, undefined, [0, 1], [x, y], y)
+    if (a.y + reach < 0 && Math.abs(a.x) + reach < wall) return
+    for (const [end, at] of cornersOf(a).entries()) {
+      const key = -(index * 16 + end * 4)
+      const [x, y] = at
+      if (y > 0) this.add({ key: key - 1, a, way: [0, 1], at, depth: y })
       if (x < -wall)
-        this.add(key - 2, body, undefined, [-1, 0], [x, y], -wall - x)
-      if (x > wall) this.add(key - 3, body, undefined, [1, 0], [x, y], x - wall)
+        this.add({ key: key - 2, a, way: [-1, 0], at, depth: -wall - x })
+      if (x > wall)
+        this.add({ key: key - 3, a, way: [1, 0], at, depth: x - wall })
     }
   }
 
@@ -232,89 +234,26 @@ export class World {
     // Edge 0 faces right, 1 down, 2 left and 3 up.
     const flat = Math.abs(right) > Math.abs(down)
     const edge = (flat ? 0 : 1) + ((flat ? right : down) > 0 ? 0 : 2)
-    const ends = [
-      corner(other, (edge + 1) % 4),
-      corner(other, (edge + 2) % 4)
-    ] as const
-    const along = ends.map(
-      ([x, y]) => (x - fixed.x) * -fy + (y - fixed.y) * fx
-    ) as [number, number]
-    for (const end of [0, 1] as const) {
-      const [x, y] = ends[end]
-      const [ox, oy] = ends[1 - end] ?? ends[0]
-      const at = along[end]
-      const kept = Math.max(-HALF, Math.min(HALF, at))
-      const span = along[1 - end]! - at
+    const one = corner(other, (edge + 1) % 4)
+    const two = corner(other, (edge + 2) % 4)
+    const along = ([x, y]: Vector) => (x - fixed.x) * -fy + (y - fixed.y) * fx
+    for (const [end, from, to] of [
+      [0, one, two],
+      [1, two, one]
+    ] as const) {
+      const [x, y] = from
+      const at = along(from)
+      const span = along(to) - at
+      // What reaches past the side it touches gets cut off there.
+      const kept = clamp(at, -HALF, HALF)
       const share = Math.abs(span) < 1e-9 ? 0 : (kept - at) / span
       if (share < 0 || share > 1) continue
-      const px = x + (ox - x) * share
-      const py = y + (oy - y) * share
+      const px = x + (to[0] - x) * share
+      const py = y + (to[1] - y) * share
       const depth = HALF - ((px - fixed.x) * fx + (py - fixed.y) * fy)
-      if (depth < 0) continue
-      this.add(
-        pair * 32 + side * 8 + edge * 2 + end,
-        a,
-        b,
-        [nx, ny],
-        [px, py],
-        depth
-      )
+      const key = pair * 32 + side * 8 + edge * 2 + end
+      if (depth >= 0)
+        this.add({ key, a, b, way: [nx, ny], at: [px, py], depth })
     }
   }
-
-  private prepare(contact: Contact, last: Contact | undefined) {
-    const { b, nx, ny, ax, ay, bx, by } = contact
-    const mass = (x: number, y: number) => {
-      const armA = ax * y - ay * x
-      const armB = bx * y - by * x
-      return (
-        1 /
-        (1 + (armA * armA) / INERTIA + (b ? 1 + (armB * armB) / INERTIA : 0))
-      )
-    }
-    contact.massN = mass(nx, ny)
-    contact.massT = mass(-ny, nx)
-    if (!last) return
-    contact.push = last.push
-    contact.drag = last.drag
-    kick(
-      contact,
-      nx * last.push - ny * last.drag,
-      ny * last.push + nx * last.drag
-    )
-  }
-}
-
-function along({ a, b, ax, ay, bx, by }: Contact, x: number, y: number) {
-  const vx = (b ? b.vx - b.spin * by : 0) - (a.vx - a.spin * ay)
-  const vy = (b ? b.vy + b.spin * bx : 0) - (a.vy + a.spin * ax)
-  return vx * x + vy * y
-}
-
-function kick({ a, b, ax, ay, bx, by }: Contact, x: number, y: number) {
-  a.vx -= x
-  a.vy -= y
-  a.spin -= (ax * y - ay * x) / INERTIA
-  if (!b) return
-  b.vx += x
-  b.vy += y
-  b.spin += (bx * y - by * x) / INERTIA
-}
-
-function solve(contact: Contact) {
-  const { nx, ny, massN, massT, target } = contact
-  const push = Math.max(
-    0,
-    contact.push + massN * (target - along(contact, nx, ny))
-  )
-  kick(contact, nx * (push - contact.push), ny * (push - contact.push))
-  contact.push = push
-
-  const most = FRICTION * push
-  const drag = Math.max(
-    -most,
-    Math.min(most, contact.drag - massT * along(contact, -ny, nx))
-  )
-  kick(contact, -ny * (drag - contact.drag), nx * (drag - contact.drag))
-  contact.drag = drag
 }

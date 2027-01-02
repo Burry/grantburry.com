@@ -1,8 +1,8 @@
 export const slug = (text: string) =>
   text
     .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-|-$/g, '')
+    .replaceAll(/[^a-z0-9]+/gu, '-')
+    .replaceAll(/^-|-$/gu, '')
 
 /** Digits that belong to a name, such as the one in Me4U, stay with it. */
 const NUMBER = /(?<![\p{L}\d.,])(\d[\d,]*\d(?:\.\d+)?|\d(?:\.\d+)?)/u

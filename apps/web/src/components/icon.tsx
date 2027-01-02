@@ -29,7 +29,7 @@ export const Arrow = ({ small }: { small?: boolean }) => (
     name="out"
     viewBox="56 56 144 144"
     class={[
-      'quiet size-3.5 shrink-0 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1 motion-reduce:transform-none',
+      'size-3.5 shrink-0 quiet transition-transform group-hover:translate-x-1 group-hover:-translate-y-1 motion-reduce:transform-none',
       !small && 'md:size-4.5'
     ]}
   />

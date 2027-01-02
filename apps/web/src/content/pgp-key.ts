@@ -1,3 +1,5 @@
+export const PGP_FILE = 'grant-burry.asc'
+
 export const PGP_KEY = `-----BEGIN PGP PUBLIC KEY BLOCK-----
 
 mQINBFxcBz8BEADKEF97wegVFr89xsl5vVm63OQnb/PVh9mWrfYbJV3Xblr0yakF

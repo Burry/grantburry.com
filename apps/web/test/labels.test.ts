@@ -8,7 +8,8 @@ const HEIGHT = 18
 /** A pin with a name that is as wide as it would be on the page. */
 function pin(name: string, x: number, y: number): Pin {
   const label = document.createElement('span')
-  const text = label.appendChild(document.createElement('span'))
+  const text = document.createElement('span')
+  label.append(text)
   const size = { offsetWidth: name.length * 7 + 13, offsetHeight: HEIGHT }
   for (const [key, value] of Object.entries(size))
     Object.defineProperty(text, key, { value })
@@ -20,11 +21,11 @@ function boxOf({ label, x, y }: Pin) {
   const name = label.dataset.place ?? ''
   const width = name.length * 7 + 13
   const bottom = y - Number(label.style.getPropertyValue('--pole'))
-  const left = label.hasAttribute('data-left') ? x - width : x
+  const left = 'left' in label.dataset ? x - width : x
   return { left, right: left + width, top: bottom - HEIGHT, bottom }
 }
 
-const isShown = ({ label }: Pin) => label.hasAttribute('data-shown')
+const isShown = ({ label }: Pin) => 'shown' in label.dataset
 
 test('names stay clear of each other, of every pole and of every tower', () => {
   const pins = [

@@ -68,10 +68,11 @@
   width: calc(var(--size) * 1em);
   height: calc(var(--size) * 1em);
   outline-offset: 3px;
-  background: #000;
+  background-color: #000;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
   color: #fff;
-  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
   transform: translate(
     calc(var(--column) * 1em),
     calc((var(--level) + 0.5) * -1em)
@@ -85,11 +86,22 @@
     height: 56%;
   }
 
-  &:is(:hover, :focus-visible, [aria-pressed='true']) {
+  @variant lit {
+    @apply hdr-white;
     z-index: 1;
-    background: #fff;
+    background-color: #fff;
     box-shadow: none;
     color: #000;
+  }
+
+  /* A finger on a block moves that, and not the page. */
+  html:not([data-motion='off']) .pile:not([data-picked]) & {
+    touch-action: none;
+  }
+
+  &[data-held] {
+    z-index: 2;
+    cursor: grabbing;
   }
 
   [data-moving] & {
@@ -124,6 +136,11 @@
   .pile-detail {
     position: static;
     display: block;
+    container-type: inline-size;
+
+    &:has(.wires) {
+      grid-column: 1 / -1;
+    }
   }
 }
 

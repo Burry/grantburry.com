@@ -4,7 +4,7 @@ Guidance for coding agents working on **grantburry.com**, Grant Burry's personal
 
 ## Stack
 
-- **Bun 1.5** is the package manager, runtime, test runner, type checker, linter and formatter. There is no `tsc`, ESLint, oxlint or Prettier.
+- **Bun 1.5** is the package manager, runtime, test runner, type checker, linter and formatter. There is no `tsc`, ESLint, oxlint or Prettier. The docs of the installed version are in `node_modules/.bun/bun-types@*/node_modules/bun-types/docs`.
 - **Vite 8** builds a static site, and `apps/web/build/prerender.ts` turns each page into HTML. We tried Astro and Bun's own bundler with the same page. Astro is the better choice once there are several pages or Markdown content. Until then, it would only add packages and templates that `bun lint` can't read.
 - Pages are **JSX without a framework**. `packages/html` turns it into a string while building, and none of it reaches the browser.
 - Behaviour is **plain TypeScript**, in small islands that take over elements of the finished page.
@@ -33,6 +33,14 @@ Never name a package script `check`, `lint`, `fmt` or `compile`. It would shadow
 
 Run `bun run verify` and `bun run build` before pushing.
 
+## Code
+
+- The compiler and the linter are as strict as they usefully go. `bunfig.toml` turns every category on, and says why some rules are off. An exception in the code needs its reason as well: `// oxlint-disable-next-line unicorn/some-rule -- Why.`
+- Let types be inferred. Write one where it says something that the code doesn't, and never use `any` or a cast that a check can replace.
+- A file has one job and stays under 300 lines. Comments are short, and only say why.
+- It has to work from Safari 16.4, Chrome 111 and Firefox 128, which is what Tailwind needs. Whatever is newer gets a fallback that leaves the page complete.
+- New packages and updates have to be three days old, which `bunfig.toml` sees to.
+
 ## Layout
 
 | Path                   | What is there                                                                 |
@@ -46,7 +54,7 @@ Run `bun run verify` and `bun run build` before pushing.
 | `…/src/pages/`         | The pages, their `<head>`, and files such as `robots.txt`. Only for Node.     |
 | `…/src/components/`    | The markup of each part. Only for the build, so no events and no state.       |
 | `…/src/islands/`       | The behaviour of each part. `index.ts` lists them.                            |
-| `…/src/lib/`           | What the islands share: settings, signals, observers, media queries, Safari.  |
+| `…/src/lib/`           | What the islands share: motion, signals, loading, loops, the GPU, Safari.     |
 | `…/src/styles/`        | One file for each part that needs more than utilities.                        |
 | `…/src/wordmark/`      | The letters and the timeline that grows gb into grant burry.                  |
 | `…/src/scene/`         | The WebGPU scene. See “The scene and the page” below.                         |
@@ -59,8 +67,9 @@ Run `bun run verify` and `bun run build` before pushing.
 - An island is a function of an element and an `AbortSignal`. Pass the signal to every listener, and use `observe` and `onEnd` for the rest, so that stopping leaves nothing behind. Hot reloads and `rm -rf /` count on it.
 - The page is complete without any of them. Put what a control looks like in the markup, and let the island change attributes such as `aria-expanded` and `hidden`, which the styles follow. Never build markup in an island.
 - Find elements with `need`, which says what is missing. One island that fails doesn't take the others with it.
-- Islands don't know each other. They share `settings` (Motion) and the events in `lib/signals.ts`. What costs time to start waits for `whenNear`.
-- What is large loads with `import()`, inside `load` from `lib/load.ts`. It tries again by itself, also when the connection is back. Every deployment drops the files of the last one, so a page that was open at the time asks for files that are gone. `load` notices, gets the new page once, and opens the terminal again if it was open.
+- Islands don't know each other. They share the Motion setting in `lib/motion.ts` and the events in `lib/signals.ts`. What costs time to start waits for `whenNear`.
+- What is large loads with `import()`, inside `load` from `lib/load.ts`. It tries again by itself, also when the connection is back. Every deployment drops the files of the last one, so a page that was open at the time asks for files that are gone. `load` notices, gets the new page once per version, and opens the terminal again if it was open.
+- `lib/data.d.ts` lists every `data-` attribute that scripts read or write by name. Add new ones there.
 - To add one, write it in `islands/`, add its selector to `index.ts` and test it in `islands.test.ts`.
 
 ## Design rules
@@ -71,7 +80,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - Square corners, hairline borders, large tight headlines.
 - Write in full, flowing sentences, and end each with a full stop. Don't give Grant a job title. Keep jokes to a few places.
 - Everything in a card keeps `--pad` from its edges, on all four sides. `trim` cuts text down to its letters, so that the space above a line is the space you asked for. `--between` is the space from one section to the next.
-- The title of a section stands on the top edge of its first card.
+- The title of a section stands on the top edge of its first card. `section-title` sees to that, also where a title breaks into two lines.
 - Don't state where Grant lives.
 - Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data. Eva is the one internal tool, and its recording uses a demo listing.
 - Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. The DJ sets and Eva only have a wide one. They all play by themselves, without sound or controls. Keep them under 45 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
@@ -87,7 +96,7 @@ Run `bun run verify` and `bun run build` before pushing.
 
 ## The scene and the page
 
-- `scene.ts` turns a `View` (numbers only) into a frame. `display.ts` has the canvases: their size, density and HDR. `mount.ts` connects both to the page, and `bars.ts` packs the blocks of the letters for the GPU.
+- `scene.ts` turns a `View` (numbers only) into a frame. `lib/gpu.ts` has what the scene shares with the globe, and `display.ts` the canvases: their size, density and HDR. `mount.ts` connects both to the page, and `bars.ts` packs the blocks of the letters for the GPU.
 - The page works without the scene. The flat SVG wordmark plays the same intro from `expand()`.
 - When the scene starts, it sets `data-gpu` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
 - There are two canvases. The corridor fills the viewport, and on iPhones a little more, and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
@@ -131,23 +140,24 @@ Run `bun run verify` and `bun run build` before pushing.
 ## The stack
 
 - `STACK` lists the shelves from the top of the pile to the bottom. What everything else rests on comes last, and falls first.
-- `world.ts` is the physics, `drop.ts` decides who falls when, `sides.ts` draws what is behind the blocks, and `mount.ts` connects them to the page. `islands/stack.ts` has the keys and the detail views.
+- `world.ts` is the physics, with the blocks in `body.ts` and what pushes them in `impulses.ts`. `drop.ts` decides who falls when, `hand.ts` what a pointer does, `sides.ts` draws what is behind the blocks, and `mount.ts` connects them to the page. `islands/stack.ts` has the keys and the detail views.
 - The blocks are buttons that the browser draws, so they stay sharp and accessible. Only their sides are on a canvas.
 - One `em` in `.pile` is one block. Phones always have ten of them from wall to wall, and wider cards at least sixteen.
-- The same drop ends in the same pile in every browser, because `world.ts` only uses arithmetic that is exact. Don't use `Math.sin`, `Math.hypot` or the time of a frame in there. `settle` and the tests rely on it as well.
-- `WIDE` and `NARROW` have the seeds that gave the best triangle out of a few hundred. They only hold for the constants in `world.ts` and for the number of tools. `pile.test.ts` fails when the result is no longer a triangle, and then it is time to try other seeds.
-- A slow pointer changes nothing, so that people can click. A fast one takes blocks along.
+- The same drop ends in the same pile in every browser, because the physics only use arithmetic that is exact. Don't use `Math.sin`, `Math.hypot` or the time of a frame there. `settle` and the tests rely on it as well.
+- `WIDE` and `NARROW` have the seeds that gave the best triangle out of a few thousand, in under three seconds. They only hold for the constants in `world.ts` and for the number of tools. `pile.test.ts` fails when the result is no longer a triangle, and then it is time to try other seeds.
+- Every block can be picked up, dragged and thrown. It hangs from the point where someone holds it, and keeps its speed when they let go. A press that hardly moves opens the tool instead.
+- A finger on a block doesn't scroll the page, and one beside the blocks does. A mouse that passes quickly takes blocks along, and a slow one changes nothing.
 - The pile falls once. Picking a tool fades the rest, which stays exactly where it is, and the block flies to the `data-seat` in its description. The harnesses always come as a set, in a diagram.
 - Motion off goes straight to the end of everything. Without scripts, the pile is a list of descriptions.
 
 ## The globe
 
-- `content/places.ts` has every place, and how often each route was flown. Only publish cities, airports and totals. Never add dates, flight numbers, addresses, companions or trips that are still to come, and don't mark where Grant lives now.
-- Flighty has the totals in `PASSPORT` and the routes in `FLIGHTS`. Update both from a new export, without canceled and future flights. `CHILDHOOD` has routes from before, and `SURFACE` the trips by ship and by car.
+- `content/places.ts` has every place, and `content/routes.ts` how often each route was flown. Only publish cities, airports and totals. Never add dates, flight numbers, addresses, companions or trips that are still to come, and don't mark where Grant lives now.
+- Flighty has the totals in `PASSPORT` and the routes in `FLIGHTS`. Update both from a new export, without canceled and future flights. `CHILDHOOD` has routes from before, and `SURFACE` the trips by ship, car and train.
 - Only places where Grant stayed get a pin. Layovers and diversions don't.
 - `cells.ts` covers the earth in hexagons. `land.ts` has one bit for each of them, so run the `land` script after changing the cells or adding a place.
 - `views.ts` says what each map shows, `motion.ts` how it moves, and `globe.ts` how it is drawn. Those three know nothing of the page, which `mount.ts` connects them to. `islands/places.ts` has the tabs, and loads the rest when it comes near.
-- It shares `scene/surface.ts` and some WGSL with the scene, and uses the same library. Globe.gl would add 474 KB for a second 3D engine.
+- It shares `lib/gpu.ts` and some WGSL with the scene, and uses the same library. Globe.gl would add 474 KB for a second 3D engine.
 - The names are HTML over the canvas. `labels.ts` keeps them off each other and off the towers. Places on the same tile share a pole, and what finds no room shows up from closer by.
 - `hands.ts` turns fingers, mice and trackpads into turning, zooming and picking. The page doesn't scroll from the globe, so leave room around it for a thumb.
 - `lookFrom` says how the earth looks from any distance, so zooming passes through the same views as the tabs.
@@ -161,9 +171,9 @@ Run `bun run verify` and `bun run build` before pushing.
 - iOS lays the keyboard over the page and may move the page as well. `avoidKeyboard` in `lib/viewport.ts` measures both while the field has the focus, and ignores what Safari leaves behind afterwards. Opening the terminal doesn't bring up the keyboard, and a tap does.
 - `.frosted` is the blurred black behind it. Keep it on a layer of its own, because a backdrop filter inside another one sees nothing.
 - `terminal.ts` puts the shell on the screen, and `session.ts` runs it. just-bash starts from nothing for every line, so the session carries over variables, functions, aliases and `$?`.
-- `files.ts` writes the content of the site as Markdown files, and `commands.ts` has the commands. Both take their words from `content/`. A command returns lines. They only get boxes, colours and links when a person reads them, and stay plain in a pipe.
+- `files.ts` writes the content of the site as Markdown files, and `commands.ts` lists the commands, which are in `reading.ts` and `doing.ts`. All of them take their words from `content/`. A command returns lines. They only get boxes, colours and links when a person reads them (`layout.ts` and `ansi.ts`), and stay plain in a pipe.
 - `reveal.ts` draws each answer with a line of light. The terminal has the full text from the start, so screen readers and Motion off get it at once.
-- `rm -rf /` takes the site down. `erases` in `session.ts` spots it, `lib/crash.ts` drops what is on the screen, and `islands/gone.ts` shows the error page that stays, with a way back.
+- `rm -rf /` takes the site down. `erases` in `erase.ts` spots it, `lib/crash.ts` drops what is on the screen, and `islands/gone.ts` shows the error page that stays, with a way back.
 - The Node build of just-bash replaces globals such as `performance.now` while a command runs, and the browser build doesn't. The tests load the browser build.
 
 ## Link previews
@@ -184,13 +194,15 @@ Run `bun run verify` and `bun run build` before pushing.
 ## Tests
 
 - `pages.test.ts` reads the HTML of every page. `islands.test.ts` starts the islands on that same HTML and uses it like a person would.
-- `setup.ts` fills the gaps in happy-dom and loads WGSL. `bunfig.toml` turns both on, and sets the JSX runtime, because Bun doesn't take that from a `tsconfig.json` that another one extends.
+- `worker.test.ts` runs the service worker on its own, with a cache and a network that can fail.
+- `setup.ts` fills the gaps in happy-dom, and `wgsl.ts` loads shaders just as the build does, with shorter names. `bunfig.toml` turns both on, and sets the JSX runtime, because Bun doesn't take that from a `tsconfig.json` that another one extends.
 - `scene.test.ts` renders real frames. It needs a Vulkan driver, such as `mesa-vulkan-drivers`, and skips itself outside CI when there is none.
 - To see the scene in headless Chromium, pass `--enable-unsafe-webgpu --enable-features=Vulkan --use-angle=swiftshader --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader --disable-vulkan-surface --ignore-gpu-blocklist` and open `/?software`.
 
 ## WGSL
 
 - Imported modules may export functions, structs and constants, but not bindings.
+- What geometry fills in by name, such as `at` in `land.wgsl`, has to be a field of a struct. The build gives plain parameters shorter names.
 - `from` and `cast` are reserved words. Flat varyings need `@interpolate(flat, either)`.
 - Vertex shaders cannot read storage buffers in compatibility mode, so the blocks of the letters live in a uniform buffer. `MAX_BARS` and `BAR_FLOATS` must match `wordmark.wgsl`, and the segment counts in `scene.ts` must match `grid.wgsl` and `ribbon.wgsl`.
 
@@ -200,4 +212,6 @@ Vendor skills are in `.agents/skills`, and `skills-lock.json` pins them. Read `v
 
 ## Deploying
 
-Vercel builds `main`. `vercel.json` pins Bun, because the build image ships an older one. Change it together with `packageManager` in `package.json`.
+Vercel builds `main`. `vercel.json` pins Bun, because the build image ships an older one. Change it together with `packageManager` in `package.json`. It also sets the headers. Files in `/assets` are kept for a year, but only when they exist, because the 404 page must not be.
+
+Cloudflare sits in front of the site. Its Rocket Loader and Email Obfuscation rewrite the page, so both have to stay off.

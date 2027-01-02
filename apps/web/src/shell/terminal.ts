@@ -1,14 +1,14 @@
 import '@wterm/dom/src/terminal.css'
 import { WTerm } from '@wterm/dom'
 
-import { onEnd } from '@/lib/island'
-import { touches } from '@/lib/media'
-import { getSettings, setSetting } from '@/lib/settings'
-import { emit } from '@/lib/signals'
+import { hit, onEnd } from '@/lib/island'
+import { BRIGHT, touches } from '@/lib/media'
+import { moves, setMotion } from '@/lib/motion'
+import { erase, keystroke, pulse, replay } from '@/lib/signals'
 
 import { commandIn } from './ansi'
 import { lineOf, reveal } from './reveal'
-import { openSession, type Session } from './session'
+import { openSession } from './session'
 
 /** Between the keys of a command that types itself. */
 const KEYSTROKE = 55
@@ -34,12 +34,33 @@ const about = () =>
     ['Shell', 'just-bash'],
     ['Terminal', 'wterm'],
     ['Display', `${screen.width}x${screen.height} @${devicePixelRatio}x`],
-    ['Color', matchMedia('(dynamic-range: high)').matches ? 'HDR' : 'SDR'],
+    ['Color', matchMedia(BRIGHT).matches ? 'HDR' : 'SDR'],
     ['Graphics', 'gpu' in document.documentElement.dataset ? 'WebGPU' : 'SVG'],
     ['Humans', '1, in the loop']
   ] as const
 
-const open = (href: string) => window.open(href, '_blank', 'noopener')
+function open(href: string) {
+  if (href.startsWith('mailto:')) location.assign(href)
+  else window.open(href, '_blank', 'noopener')
+}
+
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function createScreen() {
+  const element = document.createElement('div')
+  element.className = 'wterm screen'
+  element.role = 'group'
+  element.ariaLabel = 'Terminal'
+  element.setAttribute('aria-roledescription', 'terminal')
+  return element
+}
 
 /** Starts the terminal in an element, and runs the first command in it. */
 export async function startTerminal(
@@ -47,60 +68,108 @@ export async function startTerminal(
   exits: Exits,
   signal: AbortSignal
 ): Promise<Terminal> {
-  let session: Session | undefined
-  let finish = () => {}
-  /** How wide the screen was for `help`, as long as there is nothing else. */
-  let welcomed = 0
-  let settling: ReturnType<typeof setTimeout> | undefined
-  let answer: { line: number; failed: boolean } | undefined
-  let frame = 0
-
-  const element = document.createElement('div')
-  element.className = 'wterm screen'
-  element.setAttribute('role', 'group')
-  element.setAttribute('aria-label', 'Terminal')
-  element.setAttribute('aria-roledescription', 'terminal')
+  const element = createScreen()
   panel.replaceChildren(element)
-
-  const type = (command: string) => {
-    welcomed = 0
-    return session?.type(command, getSettings().motion ? KEYSTROKE : 0)
-  }
-
-  /** Keeps the prompt in sight when a keyboard takes half of the screen. */
-  function follow() {
-    if (!element.contains(document.activeElement)) return
-    // The terminal draws its new size in this frame too, just before this.
-    requestAnimationFrame(() => {
-      element.scrollTop = element.scrollHeight
-    })
-  }
-
   const terminal = new WTerm(element, {
     autoResize: true,
     announceOutput: true,
     webmcp: {
       name: 'shell',
       description: 'A shell with the files of this site'
-    },
-    onData(data) {
-      welcomed = 0
-      finish()
-      emit('key')
-      void session?.send(data)
-    },
-    /** Boxes break when the lines get shorter, as when someone folds a phone. */
-    onResize(columns) {
-      follow()
-      clearTimeout(settling)
-      if (!welcomed || columns === welcomed) return
-      settling = setTimeout(() => {
-        if (!welcomed) return
-        welcomed = columns
-        void session?.redraw(WELCOME)
-      }, SETTLED)
     }
   })
+  let finish = () => {}
+  let answer: { line: number; failed: boolean } | undefined
+  let frame = 0
+  let settling: ReturnType<typeof setTimeout> | undefined
+  /** How wide the screen was for `help`, as long as there is nothing else. */
+  let welcomed = 0
+
+  onEnd(signal, () => {
+    clearTimeout(settling)
+    cancelAnimationFrame(frame)
+    terminal.destroy()
+    panel.replaceChildren()
+  })
+
+  /** Draws the last answer after its last write, in the frame that shows it. */
+  function write(data: string) {
+    terminal.write(data)
+    if (!answer) return
+    const { line, failed } = answer
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => {
+      answer = undefined
+      if (moves()) finish = reveal(terminal, line, failed)
+    })
+  }
+
+  await terminal.init()
+  // With the focus it takes here, a tap would no longer bring up a keyboard.
+  element.querySelector('textarea')?.blur()
+
+  const session = await openSession({
+    write,
+    about,
+    copy,
+    open,
+    columns: () => terminal.cols,
+    exit: exits.exit,
+    onPrompt: exits.title,
+    onAnswer(failed) {
+      answer = { line: lineOf(terminal), failed }
+      pulse.emit(failed ? 'red' : 'white')
+    },
+    go(section) {
+      exits.uncover()
+      document.querySelector(`#${section}`)?.scrollIntoView()
+    },
+    motion(on = !moves()) {
+      setMotion(on)
+      return on
+    },
+    replay() {
+      exits.uncover()
+      scrollTo({ top: 0 })
+      replay.emit()
+    },
+    erase() {
+      finish()
+      erase.emit()
+    },
+    pace: () => (moves() ? ERASING : 0)
+  })
+  signal.throwIfAborted()
+
+  function type(command: string) {
+    welcomed = 0
+    void session.type(command, moves() ? KEYSTROKE : 0)
+  }
+
+  terminal.onData = (data) => {
+    welcomed = 0
+    finish()
+    keystroke.emit()
+    void session.send(data)
+  }
+
+  terminal.onResize = (columns) => {
+    // Keeps the prompt in sight when a keyboard takes half of the screen. The
+    // terminal draws its new size in this frame too, just before this.
+    if (element.contains(document.activeElement)) {
+      requestAnimationFrame(() => {
+        element.scrollTop = element.scrollHeight
+      })
+    }
+    // Boxes break when the lines get shorter, as when someone folds a phone.
+    clearTimeout(settling)
+    if (!welcomed || columns === welcomed) return
+    settling = setTimeout(() => {
+      if (!welcomed) return
+      welcomed = columns
+      void session.redraw(WELCOME)
+    }, SETTLED)
+  }
 
   /**
    * Safari moves the page to make room for the field that gets the focus, so
@@ -119,87 +188,24 @@ export async function startTerminal(
 
   /** Links work with a plain click, and don't bring up a keyboard. */
   function click(event: MouseEvent) {
-    const { target } = event
-    const link =
-      target instanceof Element &&
-      target.closest<HTMLAnchorElement>('a.term-link')
-    if (!link) {
-      if (event.type === 'click' && touches()) focusInPlace(event)
+    const clicked = event.type === 'click'
+    const link = hit(event, 'a.term-link')
+    if (!(link instanceof HTMLAnchorElement)) {
+      if (clicked && touches()) focusInPlace(event)
       return
     }
     event.stopPropagation()
     event.preventDefault()
-    if (event.type !== 'click') return
+    if (!clicked) return
     const command = commandIn(link.href)
-    if (command) void type(command)
+    if (command) type(command)
     else open(link.href)
   }
   panel.addEventListener('click', click, { capture: true, signal })
   panel.addEventListener('mousedown', click, { capture: true, signal })
-  onEnd(signal, () => {
-    clearTimeout(settling)
-    cancelAnimationFrame(frame)
-    terminal.destroy()
-    panel.replaceChildren()
-  })
 
-  await terminal.init()
-  // With the focus it takes here, a tap would no longer bring up a keyboard.
-  element.querySelector('textarea')?.blur()
-
-  async function begin() {
-    session = await openSession({
-      write(data) {
-        terminal.write(data)
-        if (!answer) return
-        // After the last write, and in the same frame that shows it.
-        const { line, failed } = answer
-        cancelAnimationFrame(frame)
-        frame = requestAnimationFrame(() => {
-          answer = undefined
-          if (getSettings().motion) finish = reveal(terminal, line, failed)
-        })
-      },
-      onAnswer(failed) {
-        answer = { line: lineOf(terminal), failed }
-        emit('pulse', { color: failed ? 'red' : 'white' })
-      },
-      onPrompt: exits.title,
-      exit: exits.exit,
-      columns: () => terminal.cols,
-      about,
-      open(href) {
-        if (href.startsWith('mailto:')) location.assign(href)
-        else open(href)
-      },
-      go(section) {
-        exits.uncover()
-        document.getElementById(section)?.scrollIntoView()
-      },
-      copy: (text) =>
-        navigator.clipboard.writeText(text).then(
-          () => true,
-          () => false
-        ),
-      setting(name, value = !getSettings()[name]) {
-        setSetting(name, value)
-        return value
-      },
-      replay() {
-        exits.uncover()
-        scrollTo({ top: 0 })
-        emit('replay')
-      },
-      erase() {
-        finish()
-        emit('erase')
-      },
-      pace: () => (getSettings().motion ? ERASING : 0)
-    })
-    await type(WELCOME)
-    welcomed = terminal.cols
-  }
-  void begin()
+  type(WELCOME)
+  welcomed = terminal.cols
 
   return {
     // A phone would bring up its keyboard, over the answer to `help`.

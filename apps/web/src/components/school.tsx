@@ -14,7 +14,7 @@ export function School() {
       <div class="grid items-start gap-x-12 gap-y-8 p-(--pad) xl:grid-cols-[1.15fr_1fr]">
         <External
           href={SCHOOL.href}
-          class="group hover:text-primary w-fit max-w-full transition-colors duration-150"
+          class="group w-fit max-w-full transition-colors duration-150 hover:text-primary"
         >
           <CompanyLogo
             name={SCHOOL.name}
@@ -22,17 +22,17 @@ export function School() {
           />
         </External>
         <div class="flex max-w-[62ch] flex-col gap-5">
-          <p class="quiet trim text-sm">
+          <p class="text-sm quiet trim">
             <Numbers>{SCHOOL.when}</Numbers>
           </p>
-          <p class="trim leading-relaxed text-pretty">
+          <p class="leading-relaxed text-pretty trim">
             {before}
             <button
               type="button"
               aria-controls="slide"
               aria-expanded="false"
               title="See my graduation slide"
-              class="inline-link aria-expanded:text-primary inline"
+              class="inline inline-link aria-expanded:text-primary"
             >
               {letters}
             </button>
@@ -40,7 +40,7 @@ export function School() {
           </p>
         </div>
       </div>
-      <div id="slide" hidden class="unfold">
+      <div id="slide" hidden class="overflow-clip">
         <div>
           <Shot shot={SHOTS.graduation} />
         </div>

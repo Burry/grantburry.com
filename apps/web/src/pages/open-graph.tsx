@@ -13,6 +13,6 @@ export const OpenGraph = () => (
     <div data-logo class="w-52">
       <Logo />
     </div>
-    <Headline class="trim -ml-[0.05em] text-[7.1rem]/none" />
+    <Headline class="-ml-[0.05em] text-[7.1rem]/none trim" />
   </main>
 )

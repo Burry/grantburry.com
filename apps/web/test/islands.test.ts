@@ -7,8 +7,9 @@ import { PGP_KEY } from '@/content/pgp-key'
 import { SECTIONS, SITE } from '@/content/site'
 import { STACK, toolsOf } from '@/content/stack'
 import { mount } from '@/islands'
-import { setSetting } from '@/lib/settings'
-import { emit } from '@/lib/signals'
+import { all, need } from '@/lib/island'
+import { setMotion } from '@/lib/motion'
+import { erase } from '@/lib/signals'
 import { render } from '@/pages'
 import * as terminal from '@/shell/terminal'
 
@@ -29,30 +30,34 @@ function open(change?: () => void) {
 
 /** Stands in for scrolling, which the fake page can't do. */
 function watchers() {
-  const observers = new Map<Element, (seen: boolean) => void>()
-  const observer = spyOn(globalThis, 'IntersectionObserver').mockImplementation(
-    function (callback: IntersectionObserverCallback) {
-      const observe = (target: Element) =>
-        observers.set(target, (isIntersecting) =>
+  const watching: { target: Element; react: (seen: boolean) => void }[] = []
+  const spy = spyOn(globalThis, 'IntersectionObserver').mockImplementation(
+    function fake(callback: IntersectionObserverCallback) {
+      const observe = (target: Element) => {
+        const react = (isIntersecting: boolean) => {
+          const intersectionRatio = Number(isIntersecting)
           callback(
-            [
-              { isIntersecting, intersectionRatio: Number(isIntersecting) }
-            ] as never,
+            [{ isIntersecting, intersectionRatio }] as never,
             {} as never
           )
-        )
+        }
+        watching.push({ target, react })
+      }
       return { observe, disconnect() {} } as never
     } as never
   )
   return {
-    see: (target: Element, seen = true) => observers.get(target)?.(seen),
-    restore: () => observer.mockRestore()
+    see: (element: Element, seen = true) => {
+      for (const { target, react } of watching)
+        if (target === element) react(seen)
+    },
+    restore: () => spy.mockRestore()
   }
 }
 
 afterEach(() => {
   stop()
-  setSetting('motion', true)
+  setMotion(true)
 })
 
 test('every control has a name of its own', () => {
@@ -117,7 +122,7 @@ test('the section list leads to every section, and closes behind them', async ()
   const hide = spyOn(HTMLElement.prototype, 'hidePopover')
   const user = open()
   const list = screen.getByRole('navigation', { name: 'Sections' })
-  const links = Array.from(list.querySelectorAll('a'))
+  const links = [...list.querySelectorAll('a')]
   expect(links.map((link) => link.getAttribute('href'))).toEqual([
     '#top',
     ...SECTIONS.map(({ id }) => `#${id}`)
@@ -157,7 +162,8 @@ test('a tool from the pile shows what it is for', async () => {
   expect(screen.queryByRole('button', { name: 'Back to the stack' })).toBeNull()
 })
 
-test('the pile falls once, and a tool goes back to where it lay', async () => {
+/** The pile on a page that only moves on when `run` says so. */
+function openPile() {
   const { see, restore } = watchers()
   let now = performance.now()
   const due: FrameRequestCallback[] = []
@@ -165,36 +171,47 @@ test('the pile falls once, and a tool goes back to where it lay', async () => {
     (callback) => due.push(callback)
   )
   const clock = spyOn(performance, 'now').mockImplementation(() => now)
-  /** Until the pile stands still, and says how many seconds that took. */
-  function run() {
-    const from = now
-    do {
-      now += 1000 / 60
-      for (const frame of due.splice(0)) frame(now)
-    } while (pile?.hasAttribute('data-moving') && now - from < 10_000)
-    return (now - from) / 1000
-  }
   const user = open(() =>
     Object.defineProperty(document.querySelector('.pile'), 'clientWidth', {
       value: 16 * 16
     })
   )
-  const pile = document.querySelector('.pile')
-  const blocks = Array.from(
-    document.querySelectorAll<HTMLElement>('.pile [data-block]')
-  )
-  const places = () => blocks.map(({ style }) => style.transform)
-  if (pile) see(pile)
+  const pile = need(document, '.pile')
+  const blocks = all(pile, '[data-block]')
+  see(pile)
+  return {
+    user,
+    pile,
+    blocks,
+    places: () => blocks.map(({ style }) => style.transform),
+    /** Until the pile stands still, or for so long. Returns the seconds. */
+    run: (most = 10) => {
+      const from = now
+      do {
+        now += 1000 / 60
+        for (const frame of due.splice(0)) frame(now)
+      } while ('moving' in pile.dataset && now - from < most * 1000)
+      return (now - from) / 1000
+    },
+    close: () => {
+      for (const spy of [clock, frames]) spy.mockRestore()
+      restore()
+    }
+  }
+}
+
+test('the pile falls once, and a tool goes back to where it lay', async () => {
+  const { user, blocks, places, run, close } = openPile()
   const fall = run()
   expect(fall).toBeGreaterThan(1.5)
-  expect(fall).toBeLessThan(8)
+  expect(fall).toBeLessThan(4)
   const landed = places()
   expect(new Set(landed).size).toBe(blocks.length)
 
   for (const name of ['Neon', 'Codex']) {
     await user.click(control(name))
     expect(run()).toBeLessThan(1.5)
-    const gone = blocks.filter((block) => block.hasAttribute('data-gone'))
+    const gone = blocks.filter(({ dataset }) => 'gone' in dataset)
     expect(gone.every(({ style }) => Number(style.opacity) === 0)).toBe(true)
     expect(gone).not.toContain(control(name))
     expect(places()).not.toEqual(landed)
@@ -203,9 +220,52 @@ test('the pile falls once, and a tool goes back to where it lay', async () => {
     expect(places()).toEqual(landed)
     expect(blocks.every(({ style }) => Number(style.opacity) === 1)).toBe(true)
   }
-  clock.mockRestore()
-  frames.mockRestore()
-  restore()
+  close()
+})
+
+test('a block can be dragged, which doesn’t open it', async () => {
+  const { user, pile, places, run, close } = openPile()
+  run()
+  const landed = places()
+  const block = control('Neon')
+  const point = (type: string, x: number, buttons = 1) =>
+    block.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        isPrimary: true,
+        buttons,
+        clientX: x,
+        clientY: -80
+      })
+    )
+  const click = () =>
+    block.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+
+  point('pointerdown', 0)
+  point('pointermove', 40)
+  expect(block).toHaveAttribute('data-held')
+  run(0.5)
+  point('pointerup', 40, 0)
+  click()
+  expect(block).not.toHaveAttribute('data-held')
+  expect(block).toHaveAttribute('aria-pressed', 'false')
+  expect(run()).toBeLessThan(8)
+  expect(places()).not.toEqual(landed)
+
+  // A hand that shakes a little still opens it.
+  point('pointerdown', 0)
+  point('pointermove', 3)
+  point('pointerup', 3, 0)
+  click()
+  expect(block).toHaveAttribute('aria-pressed', 'true')
+
+  // Everything else is out of the way now, and stays there.
+  point('pointerdown', 0)
+  point('pointermove', 40)
+  expect(pile.querySelector('[data-held]')).toBeNull()
+  point('pointerup', 40, 0)
+  await user.click(control('Back to the stack'))
+  close()
 })
 
 test('the arrow keys move through the pile, which is one stop for Tab', async () => {
@@ -251,7 +311,7 @@ test('numbers keep their text while they roll', async () => {
   await waitFor(() => expect(year.querySelector('number-flow')).toBeTruthy())
   expect(year.querySelector('.sr-only')).toHaveTextContent('2024')
   expect(other.querySelector('number-flow')).toBeNull()
-  setSetting('motion', false)
+  setMotion(false)
   expect(document.querySelector('number-flow')).toBeNull()
   expect(year.innerHTML).toBe('2024')
   restore()
@@ -282,11 +342,13 @@ test('a terminal that didn’t download says so, and keeps trying', async () => 
   for (let i = 0; i < 3; i++)
     start.mockRejectedValueOnce(new TypeError('Failed to fetch'))
   const warn = spyOn(console, 'warn').mockReturnValue()
-  const get = spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError())
+  const get = spyOn(globalThis, 'fetch').mockRejectedValue(
+    new TypeError('Failed to fetch')
+  )
   const user = open()
   await user.click(trigger())
   expect(
-    await screen.findByText(/^The shell is still on its way/)
+    await screen.findByText(/^The shell is still on its way/u)
   ).toBeVisible()
   dispatchEvent(new Event('online'))
   await waitFor(() => expect(start).toHaveBeenCalledTimes(3))
@@ -298,7 +360,7 @@ test('a terminal that didn’t download says so, and keeps trying', async () => 
 })
 
 test('a terminal that fills the screen takes the page out of the way', async () => {
-  setSetting('motion', false)
+  setMotion(false)
   const media = spyOn(globalThis, 'matchMedia').mockImplementation(
     (query) =>
       ({
@@ -324,7 +386,7 @@ test('recordings play while they can be seen, and motion is on', () => {
     new DOMException('Not now', 'NotAllowedError')
   )
   open()
-  const [clip, ...others] = Array.from(document.querySelectorAll('video'))
+  const [clip, ...others] = [...document.querySelectorAll('video')]
   if (!clip) throw new Error('There is no recording')
   expect(clip.hasAttribute('src')).toBe(false)
 
@@ -339,9 +401,9 @@ test('recordings play while they can be seen, and motion is on', () => {
   dispatchEvent(new Event('pointerup'))
   expect(play).toHaveBeenCalledTimes(1)
 
-  setSetting('motion', false)
+  setMotion(false)
   expect(clip.hasAttribute('src')).toBe(false)
-  setSetting('motion', true)
+  setMotion(true)
   expect(clip.hasAttribute('src')).toBe(true)
   see(clip, false)
   expect(clip.hasAttribute('src')).toBe(false)
@@ -350,7 +412,7 @@ test('recordings play while they can be seen, and motion is on', () => {
 })
 
 test('the graduation slide stays folded until someone opens it', async () => {
-  setSetting('motion', false)
+  setMotion(false)
   const user = open()
   const slide = document.querySelector('#slide')
   expect(slide).toHaveProperty('hidden', true)
@@ -383,9 +445,9 @@ test('says when the clipboard is blocked', async () => {
 })
 
 test('deleting everything leaves a dead site, with a way back', async () => {
-  setSetting('motion', false)
+  setMotion(false)
   open()
-  emit('erase')
+  erase.emit()
   const heading = await screen.findByRole('heading', { name: '404: NOT_FOUND' })
   expect(heading).toHaveFocus()
   expect(screen.queryByRole('link')).toBeNull()

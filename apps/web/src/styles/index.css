@@ -54,15 +54,15 @@ html:not([data-zoomed]) {
 
 /* The first screen, with room for the box at the bottom. */
 @utility opening {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: calc(100svh - 3.5rem);
   padding-top: calc(1.5rem + env(safe-area-inset-top));
   padding-right: var(--gutter-right);
   padding-left: var(--gutter-left);
 
   @variant md {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(100svh - 3.5rem);
     padding-top: calc(2.5rem + env(safe-area-inset-top));
   }
 }
@@ -77,6 +77,18 @@ html:not([data-zoomed]) {
   }
 }
 
+/* The large outlined title, which stands on the first card of a section. */
+@utility section-title {
+  --tail: 0em;
+
+  margin-bottom: var(--tail);
+
+  /* What `trim` would take away, at this line height. */
+  @supports not (text-box: trim-both cap alphabetic) {
+    margin-bottom: calc(var(--tail) - 0.058em);
+  }
+}
+
 @utility flip {
   @apply transition-colors duration-150 hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black;
 }
@@ -87,7 +99,7 @@ html:not([data-zoomed]) {
 }
 
 @utility inline-link {
-  @apply decoration-primary hover:text-primary text-white underline decoration-2 underline-offset-4;
+  @apply text-white underline decoration-primary decoration-2 underline-offset-4 hover:text-primary;
 }
 
 @utility numeral {

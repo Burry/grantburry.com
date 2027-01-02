@@ -22,9 +22,9 @@ export const Wordmark = () => (
   <div
     aria-hidden="true"
     data-wordmark
-    class="gpu:opacity-0 forced-colors:gpu:opacity-100 line:grid-cols-2 line:gap-x-[5%] grid transition-opacity duration-300"
+    class="grid transition-opacity duration-300 gpu:opacity-0 forced-colors:gpu:opacity-100 line:grid-cols-2 line:gap-x-[5%]"
   >
     <Word word={0} />
-    <Word word={1} class="line:mt-0 mt-[4.2105%]" />
+    <Word word={1} class="mt-[4.2105%] line:mt-0" />
   </div>
 )

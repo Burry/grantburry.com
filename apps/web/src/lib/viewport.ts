@@ -1,3 +1,4 @@
+import { createComparison } from './changes'
 import { observe, onEnd } from './island'
 
 interface Size {
@@ -29,6 +30,9 @@ export function reachOf(page: Size, screen: Size) {
 /** Only Safari on iOS and iPadOS knows this one. */
 const onPhone = () => CSS.supports('-webkit-touch-callout: none')
 
+/** Rounding errors are smaller than this. */
+const zoomedIn = (view: VisualViewport | null) => (view?.scale ?? 1) > 1.01
+
 /** Lets the corridor reach under Safari's controls, and keeps up with them. */
 export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
   if (!onPhone()) return
@@ -36,12 +40,12 @@ export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
   // Safari calls for a measurement in every frame while its controls move. On
   // the root, each of them would restyle the whole page.
   const { style } = corridor.parentElement ?? corridor
+  const changed = createComparison()
 
-  let measured = ''
   const measure = () => {
     const page = { width: root.clientWidth, height: corridor.offsetHeight }
     const { x, y } = reachOf(page, screen)
-    if (measured === (measured = String([x, y]))) return
+    if (!changed([x, y])) return
     root.toggleAttribute('data-reach', true)
     root.toggleAttribute('data-rail', x > 0)
     style.setProperty('--reach-x', `${x}px`)
@@ -50,10 +54,10 @@ export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
   measure()
 
   observe(new ResizeObserver(measure), [root, corridor], signal)
-  addEventListener('resize', measure, { signal })
+  window.addEventListener('resize', measure, { signal })
   // Moving the focus can still scroll the page sideways. Correcting that before
   // Safari is done would fight with the finger.
-  addEventListener(
+  window.addEventListener(
     'scrollend',
     () => {
       if (scrollX <= 0 || !('rail' in root.dataset)) return
@@ -64,13 +68,11 @@ export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
   )
 
   onEnd(signal, () => {
-    for (const name of ['reach', 'rail']) delete root.dataset[name]
+    delete root.dataset.reach
+    delete root.dataset.rail
     for (const name of ['--reach-x', '--reach-y']) style.removeProperty(name)
   })
 }
-
-/** Rounding errors are smaller than this. */
-const zoomedIn = (view: VisualViewport | null) => (view?.scale ?? 1) > 1.01
 
 /**
  * Keeps the page at 100% on iOS, where Safari ignores a viewport that forbids
@@ -93,7 +95,7 @@ export function holdZoom(root: HTMLElement, signal: AbortSignal) {
     if (!zoomed || pinching) return
     const smallest = Math.ceil(view.scale * 1000) / 1000
     meta.content = content.replace(
-      /minimum-scale=[\d.]+/,
+      /minimum-scale=[\d.]+/u,
       `minimum-scale=${smallest}`
     )
     meta.content = content
@@ -109,7 +111,7 @@ export function holdZoom(root: HTMLElement, signal: AbortSignal) {
 
   reset()
   view.addEventListener('resize', reset, { signal })
-  addEventListener('pageshow', reset, { signal })
+  window.addEventListener('pageshow', reset, { signal })
   document.addEventListener('visibilitychange', reset, { signal })
   document.addEventListener('gesturestart', pinch, { signal })
   document.addEventListener('gesturechange', pinch, { signal })
@@ -131,7 +133,7 @@ export function avoidKeyboard(element: HTMLElement, signal: AbortSignal) {
   const view = window.visualViewport
   if (!view) return
   const floats = onPhone()
-  let measured = ''
+  const changed = createComparison()
   let leaving: ReturnType<typeof setTimeout> | undefined
 
   const measure = () => {
@@ -143,7 +145,7 @@ export function avoidKeyboard(element: HTMLElement, signal: AbortSignal) {
       ? Math.max(0, covered) + (floats ? ADDRESS_BAR : 0)
       : 0
     const pushed = open ? view.offsetTop : 0
-    if (measured === (measured = String([keyboard, pushed]))) return
+    if (!changed([keyboard, pushed])) return
     element.style.setProperty('--keyboard', `${keyboard}px`)
     element.style.setProperty('--pushed', `${pushed}px`)
   }
@@ -153,7 +155,7 @@ export function avoidKeyboard(element: HTMLElement, signal: AbortSignal) {
   element.addEventListener('focusin', measure, { signal })
   // The next field only has the focus after this event.
   const leave = () => {
-    leaving = setTimeout(measure)
+    leaving = setTimeout(measure, 0)
   }
   element.addEventListener('focusout', leave, { signal })
 

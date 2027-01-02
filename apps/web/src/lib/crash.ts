@@ -1,4 +1,5 @@
-import { getSettings } from './settings'
+import { wait } from './loop'
+import { moves } from './motion'
 
 /** Anything taller than this part of the screen breaks into what is in it. */
 const WHOLE = 0.3
@@ -18,10 +19,26 @@ const shown = (element: Element) => {
 function piecesOf(element: Element): Element[] {
   if (!shown(element)) return []
   const { height } = element.getBoundingClientRect()
-  const within =
-    element instanceof SVGElement ? [] : Array.from(element.children)
+  const within = element instanceof SVGElement ? [] : [...element.children]
   if (height < innerHeight * WHOLE || within.length === 0) return [element]
   return within.flatMap(piecesOf)
+}
+
+const tilt = (most: number) => (Math.random() - 0.5) * most
+
+async function drop(piece: Element, delay: number, turn: number) {
+  const { top } = piece.getBoundingClientRect()
+  const way = innerHeight * 1.3 - Math.max(0, top)
+  const fall = piece.animate(
+    { transform: ['none', `translateY(${way}px) rotate(${turn}deg)`] },
+    {
+      duration: FALL,
+      delay,
+      easing: 'cubic-bezier(0.5, 0, 0.9, 0.55)',
+      fill: 'forwards'
+    }
+  )
+  await fall.finished
 }
 
 /**
@@ -29,42 +46,28 @@ function piecesOf(element: Element): Element[] {
  * bottom up. The page is of no use afterwards.
  */
 export async function crash() {
-  const root = document.getElementById('root')
-  if (!root || !getSettings().motion) return
+  const root = document.querySelector<HTMLElement>('#root')
+  if (!root || !moves()) return
   // On a phone, the page was hidden behind the terminal.
   delete document.documentElement.dataset.covered
   const dock = root.querySelector('.dock')
-  const parts = Array.from(root.children).filter((child) => child !== dock)
+  const parts = [...root.children].filter((child) => child !== dock)
   const letters = root.querySelector('[data-letters]')
   const pieces = parts.flatMap(piecesOf).slice(0, MOST)
 
-  const drop = (piece: Element, delay: number, turn: number) => {
-    const { top } = piece.getBoundingClientRect()
-    const way = innerHeight * 1.3 - Math.max(0, top)
-    return piece.animate(
-      { transform: ['none', `translateY(${way}px) rotate(${turn}deg)`] },
-      {
-        duration: FALL,
-        delay,
-        easing: 'cubic-bezier(0.5, 0, 0.9, 0.55)',
-        fill: 'forwards'
-      }
-    ).finished
-  }
-  const tilt = (most: number) => (Math.random() - 0.5) * most
   const falls = [
     ...(dock ? [drop(dock, 0, tilt(12))] : []),
     ...[...pieces, ...(letters ? [letters] : [])].map((piece) => {
       const { bottom } = piece.getBoundingClientRect()
       const height = 1 - Math.min(1, bottom / innerHeight)
-      const wait = (height * 0.7 + Math.random() * 0.3) * SPREAD
-      return drop(piece, HEAD_START + wait, tilt(50))
+      const later = (height * 0.7 + Math.random() * 0.3) * SPREAD
+      return drop(piece, HEAD_START + later, tilt(50))
     }),
     // What is left are the frames they were in.
     ...parts.filter(shown).map((part) => drop(part, HEAD_START + SPREAD, 0))
   ]
   await Promise.allSettled(falls)
   root.style.visibility = 'hidden'
-  await new Promise((resolve) => setTimeout(resolve, SILENCE))
+  await wait(SILENCE)
   root.style.visibility = ''
 }

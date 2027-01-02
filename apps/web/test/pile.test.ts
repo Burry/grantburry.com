@@ -1,14 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
-import { STACK } from '@/content/stack'
+import { STACK, toolsOf } from '@/content/stack'
+import { type Body, cornersOf } from '@/pile/body'
 import { dropOf, NARROW, placesOf, restOf, rowsOf, WIDE } from '@/pile/drop'
-import { type Body, cornersOf, World } from '@/pile/world'
+import type { World } from '@/pile/world'
 
-const COUNT = STACK.reduce(
-  (sum, shelf) =>
-    sum + ('hub' in shelf ? shelf.agents.length + 1 : shelf.tools.length),
-  0
-)
+const COUNT = STACK.flatMap(toolsOf).length
 
 const average = (values: readonly number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length
@@ -39,9 +36,10 @@ describe.each([10, 16, 18.25, 20.25, 28.25])('%d blocks wide', (width) => {
   })
 
   test('no two blocks are in the same place', () => {
-    for (const [index, a] of bodies.entries())
+    for (const [index, a] of bodies.entries()) {
       for (const b of bodies.slice(index + 1))
         expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.93)
+    }
   })
 
   test('it is a triangle, with the last ones on top', () => {
@@ -83,5 +81,46 @@ describe('a pile that has come to rest', () => {
       ({ x }, index) => Math.abs(x - (before[index]?.x ?? 0)) > 0.5
     )
     expect(moved.length).toBeGreaterThan(10)
+  })
+
+  const highest = ({ bodies }: World) => {
+    const [body] = bodies.toSorted((a, b) => a.y - b.y)
+    if (!body) throw new Error('The pile is empty')
+    return body
+  }
+
+  test('a block follows the hand that holds it, and falls back down', () => {
+    const world = restOf(COUNT, 16)
+    const body = highest(world)
+    world.grab(body, [body.x, body.y])
+    for (let step = 1; step <= 60; step++) {
+      world.drag([-5, body.y - step / 60])
+      run(world, 1 / 60)
+    }
+    world.drag([-5, -12])
+    run(world, 1)
+    expect(Math.hypot(body.x + 5, body.y + 12)).toBeLessThan(0.6)
+    // It stays there for as long as someone holds it.
+    expect(world.resting).toBe(false)
+    world.release()
+    run(world, 6)
+    expect(world.resting).toBe(true)
+    expect(body.y).toBeGreaterThan(-6)
+  })
+
+  test('a block keeps the speed it is thrown with, up to a limit', () => {
+    const world = restOf(COUNT, 28)
+    const body = highest(world)
+    world.grab(body, [body.x, body.y])
+    for (let x = 0; x < 6; x += 0.5) {
+      world.drag([x, -14])
+      run(world, 1 / 60)
+    }
+    world.release()
+    expect(body.vx).toBeGreaterThan(5)
+    expect(Math.hypot(body.vx, body.vy)).toBeLessThan(28.1)
+    const from = body.x
+    run(world, 0.2)
+    expect(body.x).toBeGreaterThan(from + 1)
   })
 })

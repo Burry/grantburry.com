@@ -8,25 +8,25 @@ export type Style = Readonly<Record<string, string | number>>
 
 export interface Attributes {
   children?: Child
-  class?: ClassList
-  hidden?: boolean | 'until-found'
-  id?: string
-  popover?: 'auto'
-  role?: string
-  style?: Style
-  tabindex?: number
-  title?: string
+  class?: ClassList | undefined
+  hidden?: boolean | 'until-found' | undefined
+  id?: string | undefined
+  popover?: 'auto' | undefined
+  role?: string | undefined
+  style?: Style | undefined
+  tabindex?: number | undefined
+  title?: string | undefined
 }
 
 interface Anchor extends Attributes {
-  download?: string
+  download?: string | undefined
   href: string
-  rel?: string
-  target?: '_blank'
+  rel?: string | undefined
+  target?: '_blank' | undefined
 }
 
 interface Button extends Attributes {
-  popovertarget?: string
+  popovertarget?: string | undefined
   type: 'button'
 }
 
@@ -39,9 +39,9 @@ interface Source extends Attributes {
 
 interface Image extends Attributes {
   alt: string
-  decoding?: 'async'
+  decoding?: 'async' | undefined
   height: number
-  loading?: 'lazy'
+  loading?: 'lazy' | undefined
   src: string
   width: number
 }
@@ -55,25 +55,25 @@ interface Video extends Attributes {
 }
 
 interface Graphic extends Attributes {
-  d?: string
-  fill?: string
-  height?: number
-  href?: string
-  mask?: string
-  points?: string
-  preserveAspectRatio?: string
-  stroke?: string
-  transform?: string
-  viewBox?: string
-  width?: number
-  x?: number
-  y?: number
+  d?: string | undefined
+  fill?: string | undefined
+  height?: number | undefined
+  href?: string | undefined
+  mask?: string | undefined
+  points?: string | undefined
+  preserveAspectRatio?: string | undefined
+  stroke?: string | undefined
+  transform?: string | undefined
+  viewBox?: string | undefined
+  width?: number | undefined
+  x?: number | undefined
+  y?: number | undefined
 }
 
 interface Meta {
   content: string
-  name?: string
-  property?: string
+  name?: string | undefined
+  property?: string | undefined
 }
 
 /**

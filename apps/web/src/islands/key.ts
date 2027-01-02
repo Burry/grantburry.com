@@ -1,5 +1,5 @@
 import { type Island, need, onEnd } from '@/lib/island'
-import { emit } from '@/lib/signals'
+import { pulse } from '@/lib/signals'
 
 /** How long the button says what happened. */
 const NOTICE = 2500
@@ -12,27 +12,23 @@ export const key: Island = (section, signal) => {
   const label = button.textContent
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  const reset = () => {
-    clearTimeout(timer)
-    button.textContent = label
-    status.textContent = ''
-  }
-  const say = (short: string, aloud: string, color: 'white' | 'red') => {
-    if (signal.aborted) return
+  const say = (short: string, aloud: string) => {
     clearTimeout(timer)
     button.textContent = short
     status.textContent = aloud
-    emit('pulse', { color })
-    timer = setTimeout(reset, NOTICE)
   }
+  const reset = () => say(label, '')
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      say('Copied', 'The key is on your clipboard.', 'white')
-    } catch {
-      say('Copy failed', 'The browser refused access to the clipboard.', 'red')
-    }
+    const copied = await navigator.clipboard.writeText(text).then(
+      () => true,
+      () => false
+    )
+    if (signal.aborted) return
+    if (copied) say('Copied', 'The key is on your clipboard.')
+    else say('Copy failed', 'The browser refused access to the clipboard.')
+    pulse.emit(copied ? 'white' : 'red')
+    timer = setTimeout(reset, NOTICE)
   }
   button.addEventListener('click', () => void copy(), { signal })
   onEnd(signal, reset)

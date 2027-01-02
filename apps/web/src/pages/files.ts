@@ -1,4 +1,4 @@
-import { PGP_KEY } from '@/content/pgp-key'
+import { PGP_FILE, PGP_KEY } from '@/content/pgp-key'
 import { SITE } from '@/content/site'
 
 const robots = `User-agent: *
@@ -9,7 +9,7 @@ Sitemap: ${SITE.url}/sitemap.xml
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${SITE.url}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>
+  <url><loc>${SITE.url}/</loc></url>
 </urlset>
 `
 
@@ -30,7 +30,7 @@ const manifest = {
 
 /** What the site has at its root besides pages, by file name. */
 export const files: Record<string, string> = {
-  'key.asc': PGP_KEY,
+  [PGP_FILE]: PGP_KEY,
   'robots.txt': robots,
   'sitemap.xml': sitemap,
   'manifest.webmanifest': JSON.stringify(manifest, undefined, 2)

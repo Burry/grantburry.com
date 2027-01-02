@@ -1,5 +1,5 @@
 import { QUIP, SETS } from '@/content/music'
-import { PGP_KEY } from '@/content/pgp-key'
+import { PGP_FILE, PGP_KEY } from '@/content/pgp-key'
 import { ATLASES } from '@/content/places'
 import {
   AWARDS,
@@ -13,7 +13,7 @@ import {
 import { STACK, toolsOf } from '@/content/stack'
 import { slug } from '@/lib/text'
 
-import { MEASURE, pad, wrap } from './ansi'
+import { MEASURE, pad, wrap } from './layout'
 
 export const HOME = '/home/user'
 
@@ -42,15 +42,11 @@ export function files(columns: number): Record<string, string> {
       figures?.map(([value, what]) => `- ${value} ${what}`).join('\n'),
       href
     ])
-    const text = page(
-      job.name,
-      job.when,
-      job.detail,
-      job.href,
-      job.proof?.href,
-      ...(results ?? [])
-    )
-    return [fileOf('work', job.name), text]
+    const { name, when, detail, href, proof } = job
+    return [
+      fileOf('work', name),
+      page(name, when, detail, href, proof?.href, ...(results ?? []))
+    ]
   })
 
   const shelves = STACK.map((shelf): [string, string] => [
@@ -108,7 +104,7 @@ export function files(columns: number): Record<string, string> {
     'links.txt': LINKS.map(
       ({ id, handle }) => `${pad(id, 10)}${handle}\n`
     ).join(''),
-    'key.asc': PGP_KEY,
+    [PGP_FILE]: PGP_KEY,
     ...Object.fromEntries([...jobs, ...shelves, ...projects])
   }
   const entries = Object.entries(all).map(([path, text]): [string, string] => [

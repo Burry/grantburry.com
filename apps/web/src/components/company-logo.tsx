@@ -30,7 +30,7 @@ export function CompanyLogo({ name, class: className }: Props) {
         viewBox={viewBox}
         class="h-auto max-w-full overflow-visible fill-current"
         style={{ width: `${(HEIGHT[name] * width) / height}em` }}
-        stroke={seam ? 'currentColor' : undefined}
+        stroke={seam === undefined ? undefined : 'currentColor'}
         stroke-width={seam}
       >
         <title>{name}</title>

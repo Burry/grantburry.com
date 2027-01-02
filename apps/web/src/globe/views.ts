@@ -1,5 +1,6 @@
-import { type Atlas, ATLASES, type Place, ROUTES } from '@/content/places'
-import { clamp } from '@/lib/math'
+import { type Atlas, ATLASES, type Place } from '@/content/places'
+import { ROUTES } from '@/content/routes'
+import { clamp, smooth } from '@/lib/math'
 
 import type { Pose } from './camera'
 
@@ -21,8 +22,7 @@ const flightsTo = ({ airports = [] }: Place) =>
  * towards the horizon.
  */
 export function lookFrom(reach: number) {
-  const near = clamp((1.1 - reach) / 0.65)
-  const rise = near * near * (3 - 2 * near)
+  const rise = smooth(clamp((1.1 - reach) / 0.65))
   return { reach, rise, tilt: rise * (34 - 24 * reach) }
 }
 

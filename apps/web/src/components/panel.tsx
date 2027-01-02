@@ -22,7 +22,7 @@ export function External({ href, class: className, children }: LinkProps) {
 }
 
 interface PanelProps extends Omit<LinkProps, 'href'> {
-  href?: string
+  href?: string | undefined
 }
 
 /** A card, which turns white under the pointer when it leads somewhere. */

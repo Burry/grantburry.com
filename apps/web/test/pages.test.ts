@@ -29,9 +29,7 @@ const open = async (page: pages.Page) =>
 
 const home = await open('home')
 const attributes = (page: Document) =>
-  Array.from(page.querySelectorAll('*')).flatMap((element) =>
-    Array.from(element.attributes)
-  )
+  [...page.querySelectorAll('*')].flatMap((element) => [...element.attributes])
 
 test('the home page is complete without JavaScript', () => {
   expect(home.title).toBe('Grant Burry')
@@ -59,17 +57,22 @@ test('the home page is complete without JavaScript', () => {
 
 test.each(['home', 'not-found', 'open-graph'] as const)(
   'nothing on %s refers to something that is not there',
-  async (name) => {
-    const page = await open(name)
-    const all = attributes(page)
+  async (page) => {
+    const shown = await open(page)
+    const all = attributes(shown)
     const ids = all.filter(({ name }) => name === 'id').map((id) => id.value)
     expect(ids).toEqual([...new Set(ids)])
 
     const references = all.flatMap(({ name, value }) => {
-      if (/^(aria-(controls|labelledby|describedby)|popovertarget)$/.test(name))
+      if (
+        /^(aria-(controls|labelledby|describedby)|popovertarget)$/u.test(name)
+      )
         return value.split(' ')
       if (name === 'href' && value.startsWith('#')) return [value.slice(1)]
-      return Array.from(value.matchAll(/url\(#([^)]+)\)/g), ([, id = '']) => id)
+      return Array.from(
+        value.matchAll(/url\(#([^)]+)\)/gu),
+        ([, id = '']) => id
+      )
     })
     for (const id of references) expect(ids).toContain(id)
   }
@@ -80,7 +83,7 @@ test('every tool in the stack has a block with a mark, and a description with a 
   for (const shelf of STACK) {
     const tools = toolsOf(shelf)
     const list = stack?.querySelector(`ul[aria-label="${shelf.name}"]`)
-    const blocks = Array.from(list?.querySelectorAll('button') ?? [])
+    const blocks = [...(list?.querySelectorAll('button') ?? [])]
     expect(blocks.map((block) => block.getAttribute('aria-label'))).toEqual(
       tools.map(({ name }) => name)
     )
@@ -97,7 +100,7 @@ test('every tool in the stack has a block with a mark, and a description with a 
 })
 
 test('every picture is described and keeps its space while loading', () => {
-  const pictures = Array.from(home.querySelectorAll('img'))
+  const pictures = [...home.querySelectorAll('img')]
   expect(pictures.length).toBeGreaterThan(0)
   for (const picture of pictures) {
     expect(picture.getAttribute('alt')).toEndWith('.')
@@ -108,7 +111,7 @@ test('every picture is described and keeps its space while loading', () => {
 })
 
 test('recordings play by themselves, over a picture', () => {
-  const recordings = Array.from(home.querySelectorAll('video'))
+  const recordings = [...home.querySelectorAll('video')]
   const clips = Object.values(SHOTS).filter((shot) => 'clip' in shot)
   expect(recordings).toHaveLength(clips.length)
   for (const recording of recordings) {
@@ -121,7 +124,7 @@ test('recordings play by themselves, over a picture', () => {
 })
 
 test('the bright copy of a mark covers all of it', () => {
-  const lit = Array.from(home.querySelectorAll('svg image'))
+  const lit = [...home.querySelectorAll('svg image')]
   expect(lit.length).toBeGreaterThan(40)
   for (const image of lit) {
     const value = (name: string) => Number(image.getAttribute(name))
@@ -135,7 +138,7 @@ test('the bright copy of a mark covers all of it', () => {
 })
 
 test('the work of a company is in the card of that company', () => {
-  const cards = Array.from(home.querySelectorAll('#work article'))
+  const cards = [...home.querySelectorAll('#work article')]
   const cardOf = (text: string) =>
     cards.filter((card) => card.textContent?.includes(text))
   expect(cards).toHaveLength(JOBS.length)
@@ -176,7 +179,7 @@ test('the page has every section, in the order of the menu', () => {
 })
 
 test('every award has a trophy with a description', () => {
-  const awards = Array.from(home.querySelectorAll('#awards li'))
+  const awards = [...home.querySelectorAll('#awards li')]
   expect(awards.map((award) => award.querySelector('h3')?.textContent)).toEqual(
     AWARDS.map(({ name, detail }) => `${name} ${detail}`)
   )
@@ -235,8 +238,8 @@ test('search engines can tell who this is', () => {
     worksFor: { name: JOB.name },
     alumniOf: { name: SCHOOL.name }
   })
-  expect(person?.award).toHaveLength(AWARDS.length)
-  expect(person?.sameAs).toContain(SITE.profile)
+  expect(person?.['award']).toHaveLength(AWARDS.length)
+  expect(person?.['sameAs']).toContain(SITE.profile)
   // Neither is on the page either.
   expect(Object.keys(person ?? {})).not.toContain('address')
   expect(Object.keys(person ?? {})).not.toContain('jobTitle')

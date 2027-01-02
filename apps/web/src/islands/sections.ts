@@ -7,11 +7,12 @@ const LINE = 0.4
 export const sections: Island = (bar, signal) => {
   const list = need(bar, '#sections')
   const label = need(bar, '[data-current]')
-  const links = all<HTMLAnchorElement>(bar, 'nav a')
+  const links = all(bar, 'nav a')
+  const addressOf = (link: HTMLElement) => link.getAttribute('href')
   list.addEventListener('click', () => list.hidePopover(), { signal })
 
   const places = all(document, 'main > section').filter(({ id }) =>
-    links.some(({ hash }) => hash === `#${id}`)
+    links.some((link) => addressOf(link) === `#${id}`)
   )
   if (places.length === 0) return
 
@@ -20,19 +21,16 @@ export const sections: Island = (bar, signal) => {
     const here = places.findLast(
       (place) => place.getBoundingClientRect().top <= line
     )
-    const hash = `#${here?.id ?? 'top'}`
-    for (const link of links)
-      if (link.hash === hash) {
+    for (const link of links) {
+      if (addressOf(link) === `#${here?.id ?? 'top'}`) {
         link.setAttribute('aria-current', 'location')
         if (list.contains(link)) label.textContent = link.textContent
-      } else link.removeAttribute('aria-current')
+      } else {
+        link.removeAttribute('aria-current')
+      }
+    }
   }
   // It calls when the start of a section crosses the line, either way.
-  observe(
-    new IntersectionObserver(find, {
-      rootMargin: `0px 0px -${(1 - LINE) * 100}% 0px`
-    }),
-    places,
-    signal
-  )
+  const rootMargin = `0px 0px -${(1 - LINE) * 100}% 0px`
+  observe(new IntersectionObserver(find, { rootMargin }), places, signal)
 }

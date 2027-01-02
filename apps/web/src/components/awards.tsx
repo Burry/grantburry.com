@@ -17,12 +17,12 @@ export const Awards = () => (
             <Trophy name={trophy} />
           </div>
           <h3 class="relative flex flex-col gap-4">
-            <span class="display trim block text-xl md:text-2xl">
+            <span class="block display text-xl trim md:text-2xl">
               <Ink>
                 <Numbers>{name}</Numbers>
               </Ink>
             </span>{' '}
-            <span class="text-muted-foreground trim block text-sm text-balance">
+            <span class="block text-sm text-balance text-muted-foreground trim">
               {detail}
             </span>
           </h3>

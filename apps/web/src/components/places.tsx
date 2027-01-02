@@ -16,9 +16,9 @@ const Tabs = () => (
         role="tab"
         id={`${id}-tab`}
         aria-controls={id}
-        aria-selected={String(index === 0)}
+        aria-selected={index === 0}
         tabindex={index === 0 ? 0 : -1}
-        class="flip quiet display aria-selected:text-foreground bg-black px-3 py-5 text-base aria-selected:hover:text-black md:text-xl"
+        class="flip bg-black px-3 py-5 display text-base quiet aria-selected:text-foreground aria-selected:hover:text-black md:text-xl"
       >
         {name}
       </button>
@@ -48,18 +48,18 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
     aria-labelledby={`${atlas.id}-tab`}
     // Searching the page opens the one with the match.
     hidden={!open && 'until-found'}
-    class="noscript:[content-visibility:visible]"
+    class="noscript:block noscript:[content-visibility:visible]"
   >
     <div class="flex flex-col gap-8 border-t bg-black p-(--pad)">
-      <h3 class="display hidden text-xl noscript:block">{atlas.name}</h3>
+      <h3 class="hidden display text-xl noscript:block">{atlas.name}</h3>
       <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
         <dl class="flex flex-wrap gap-6 md:gap-x-10">
           {atlas.stats.map(([value, what]) => (
             <div class="flex flex-col-reverse gap-3">
-              <dt class="text-muted-foreground trim text-xs md:text-sm">
+              <dt class="text-xs text-muted-foreground trim md:text-sm">
                 {what}
               </dt>
-              <dd class="display trim text-3xl md:text-4xl">
+              <dd class="display text-3xl trim md:text-4xl">
                 <Ink>
                   <Numbers>{value}</Numbers>
                 </Ink>
@@ -67,11 +67,11 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
             </div>
           ))}
         </dl>
-        <p class="trim max-w-[54ch] leading-relaxed text-pretty">
+        <p class="max-w-[54ch] leading-relaxed text-pretty trim">
           <Numbers>{atlas.detail}</Numbers>
         </p>
       </div>
-      <p class="quiet trim sr-only max-w-[80ch] text-sm leading-relaxed text-pretty noscript:not-sr-only">
+      <p class="sr-only max-w-[80ch] text-sm leading-relaxed text-pretty quiet trim noscript:not-sr-only">
         The places are {LIST.format(atlas.places.map(({ name }) => name))}.
       </p>
     </div>

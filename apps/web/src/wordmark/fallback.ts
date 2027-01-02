@@ -1,3 +1,6 @@
+import { all, onEnd } from '@/lib/island'
+import { createLoop } from '@/lib/loop'
+
 import { expand } from './expand'
 import {
   LINE_WIDTH,
@@ -9,31 +12,39 @@ import {
 
 const SECONDS = 1.9
 
-/** Plays the intro on the flat wordmark, for machines without the scene. */
-export function playFallback(signal: AbortSignal) {
+/** Returns a way to play the intro on the flat wordmark, without the scene. */
+export function createFallback(signal: AbortSignal) {
   const root = document.documentElement
-  const stacked = matchMedia(STACKED).matches
-  const second = stacked
-    ? { x: 0, y: STACK_OFFSET }
-    : { x: LINE_WIDTH - WORD_WIDTH, y: 0 }
+  const stacked = matchMedia(STACKED)
   const paths = new Map(
-    Array.from(
-      document.querySelectorAll<SVGPathElement>('[data-letter]'),
-      (path) => [path.dataset.letter, path]
-    )
+    all(document, '[data-letter]').map((path) => [path.dataset.letter, path])
   )
-  const start = performance.now()
+  let progress = 1
 
-  function step(now: number) {
-    const progress = signal.aborted ? 1 : (now - start) / 1000 / SECONDS
-    for (const { letter, blocks, x, y } of expand(progress, stacked)) {
+  function show() {
+    const second = stacked.matches
+      ? { x: 0, y: STACK_OFFSET }
+      : { x: LINE_WIDTH - WORD_WIDTH, y: 0 }
+    for (const { letter, blocks, x, y } of expand(progress, stacked.matches)) {
       const from = letter.word ? second : { x: 0, y: 0 }
       paths
         .get(`${letter.word}:${letter.x}`)
         ?.setAttribute('d', pathOf(blocks, x - from.x, y - from.y))
     }
-    root.dataset.intro = 'done'
-    if (progress < 1) requestAnimationFrame(step)
   }
-  requestAnimationFrame(step)
+  const invalidate = createLoop((dt) => {
+    progress = Math.min(1, progress + dt / SECONDS)
+    show()
+    root.dataset.intro = 'done'
+    return progress < 1
+  }, signal)
+  onEnd(signal, () => {
+    progress = 1
+    show()
+  })
+
+  return () => {
+    progress = 0
+    invalidate()
+  }
 }

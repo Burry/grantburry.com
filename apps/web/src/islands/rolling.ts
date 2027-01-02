@@ -1,6 +1,6 @@
 import NumberFlow from 'number-flow'
 
-import { observe } from '@/lib/island'
+import { watch } from '@/lib/island'
 import { splitNumbers } from '@/lib/text'
 
 /** Lets `hdr-ink` reach the digits, which live in a shadow tree. */
@@ -29,16 +29,9 @@ function roll(text: string, signal: AbortSignal) {
   }
   // The Motion setting decides, and it starts from that preference.
   flow.respectMotionPreference = false
-  flow.update(value)
+  flow.update(0)
   if (flow.shadowRoot) flow.shadowRoot.adoptedStyleSheets = [ink]
-  observe(
-    new IntersectionObserver(
-      (entries) => flow.update(entries.at(-1)?.isIntersecting ? value : 0),
-      { rootMargin: '-8% 0px' }
-    ),
-    [flow],
-    signal
-  )
+  watch(flow, (seen) => flow.update(seen ? value : 0), signal, '-8% 0px')
   return flow
 }
 

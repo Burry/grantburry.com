@@ -8,6 +8,9 @@
     "./assets/*": "./src/assets/*",
     "./lib/*": "./src/lib/*.ts"
   },
+  "scripts": {
+    "hdr-swatches": "bun scripts/hdr-swatches.ts"
+  },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^6.0.2",
     "@fontsource/chakra-petch": "^6.0.3"
@@ -16,8 +19,5 @@
     "@types/bun": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
-  },
-  "scripts": {
-    "hdr-swatches": "bun scripts/hdr-swatches.ts"
   }
 }

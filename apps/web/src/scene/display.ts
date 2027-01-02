@@ -1,6 +1,7 @@
-import type { Gpu, Surface } from 'vgpu'
+import type { Gpu } from 'vgpu'
 
-import { openSurface, peak, pixels } from './surface'
+import { createComparison } from '@/lib/changes'
+import { openCanvas, pixels } from '@/lib/gpu'
 
 /** Enough for a 6K display. Anything larger gets slightly fewer pixels. */
 const MAX_PIXELS = 20_400_000
@@ -11,34 +12,48 @@ const SLOW_FRAME = 22
 /** How many frames in a row have to take that long. */
 const SLOW_FRAMES = 40
 
-/** Where there is room for the logo next to the content. */
-export const DOCKS = '(min-width: 64rem)'
-
 export interface Canvases {
   grid: HTMLCanvasElement
   wordmark: HTMLCanvasElement
 }
 
-export const boxOf = (selector: string) =>
+const boxOf = (selector: string) =>
   document.querySelector(selector)?.getBoundingClientRect()
 
 /** The two canvases: how large they are, how sharp, and how bright. */
-export function createDisplay(gpu: Gpu, canvases: Canvases) {
+export function createDisplay(
+  gpu: Gpu,
+  canvases: Canvases,
+  onDisplay: () => void,
+  signal: AbortSignal
+) {
   const root = document.documentElement
-  const docks = matchMedia(DOCKS)
+  // Where there is room for the logo next to the content.
+  const docks = matchMedia('(min-width: 64rem)')
   // As large as the viewport. Unlike `innerWidth`, it stays so in a zoomed page.
   const box = canvases.grid.parentElement ?? root
+  const moved = createComparison()
+  /** The longest side of a picture that the GPU can draw. */
+  const longest = gpu.gpu.limits.maxTextureDimension2D
   let slow = 0
   let tall = 0
-  let closed = false
 
-  const measure = () => {
+  /**
+   * Where things are on the screen. All of it is measured, and nothing comes
+   * from `scrollY`, which disagrees while Safari lets the page bounce.
+   */
+  const find = () => ({
+    top: root.getBoundingClientRect().top,
+    logo: boxOf('[data-logo]'),
+    home: boxOf('[data-wordmark]'),
+    dock: docks.matches ? boxOf('[data-dock]') : undefined
+  })
+
+  function measure() {
     const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = canvases.grid
-    const home = boxOf('[data-wordmark], [data-logo]')
-    const above = root.getBoundingClientRect().top
+    const { top, logo, home = logo } = find()
     // Room under the letters for their depth and their glow.
-    const room = 40 + (home?.height ?? 0) * 0.9
-    const needed = (home ? home.bottom - above : 0) + room
+    const needed = home ? home.bottom - top + 40 + home.height * 0.9 : 40
     // This comes out a hair different at every scroll position.
     if (Math.abs(needed - tall) >= 1) tall = Math.ceil(needed)
     return {
@@ -52,87 +67,75 @@ export function createDisplay(gpu: Gpu, canvases: Canvases) {
       },
       /** The top of the page, which has the letters. */
       strip: {
-        top: 0,
         height: tall,
         // Ordinary displays get four pixels for every one of their own.
-        density: devicePixelRatio < 2 ? devicePixelRatio * 2 : devicePixelRatio
-      },
-      ratio: devicePixelRatio
+        density: Math.min(
+          devicePixelRatio < 2 ? devicePixelRatio * 2 : devicePixelRatio,
+          longest / Math.max(box.clientWidth, tall)
+        )
+      }
     }
   }
-  let now = measure()
 
-  /** One canvas pixel per device pixel, until that is more than a 6K screen. */
-  const native = () =>
-    Math.min(
-      now.ratio,
-      Math.sqrt(MAX_PIXELS / (now.reach.width * now.reach.height))
-    )
-  let density = native()
-
-  const gridSize = () => pixels(now.reach.width, now.reach.height, density)
-  const wordmarkSize = () =>
-    pixels(now.page.width, now.strip.height, now.strip.density)
+  let layout = measure()
 
   /** The canvas scrolls with the page, until its letters are where they dock. */
   function place() {
     const { style } = canvases.wordmark
-    const home = boxOf('[data-wordmark], [data-logo]')
-    const dock = docks.matches ? boxOf('[data-dock]') : undefined
-    const above = root.getBoundingClientRect().top
-    style.height = `${now.strip.height}px`
+    const { top, logo, home = logo, dock } = find()
+    style.height = `${layout.strip.height}px`
     style.position = dock ? 'sticky' : 'absolute'
-    style.top = dock && home ? `${dock.top - (home.top - above)}px` : '0px'
+    style.top = dock && home ? `${dock.top - (home.top - top)}px` : '0px'
   }
 
-  const open = (): { grid: Surface; wordmark: Surface } => ({
-    grid: openSurface(gpu, canvases.grid, {
-      alphaMode: 'opaque',
-      size: gridSize()
-    }),
-    wordmark: openSurface(gpu, canvases.wordmark, {
-      alphaMode: 'premultiplied',
-      size: wordmarkSize(),
-      depth: true,
-      msaa: true
-    })
-  })
+  /** One canvas pixel per device pixel, until that is more than a 6K screen. */
+  function native() {
+    const { width, height } = layout.reach
+    return Math.min(
+      devicePixelRatio,
+      Math.sqrt(MAX_PIXELS / (width * height)),
+      longest / Math.max(width, height)
+    )
+  }
 
+  let density = native()
   place()
-  let surfaces = open()
-  const close = () => {
-    surfaces.grid.dispose()
-    surfaces.wordmark.dispose()
-  }
+  moved([layout, devicePixelRatio])
+
+  const grid = openCanvas(
+    gpu,
+    canvases.grid,
+    {
+      alphaMode: 'opaque',
+      size: () => pixels(layout.reach.width, layout.reach.height, density),
+      onDisplay
+    },
+    signal
+  )
+  const wordmark = openCanvas(
+    gpu,
+    canvases.wordmark,
+    {
+      alphaMode: 'premultiplied',
+      size: () =>
+        pixels(layout.page.width, layout.strip.height, layout.strip.density),
+      depth: true,
+      msaa: true,
+      onDisplay
+    },
+    signal
+  )
 
   return {
     box,
-    get page() {
-      return now.page
-    },
-    get reach() {
-      return now.reach
-    },
-    get strip() {
-      return now.strip
+    grid,
+    wordmark,
+    find,
+    get layout() {
+      return layout
     },
     get density() {
       return density
-    },
-    get peak() {
-      return peak()
-    },
-    get grid() {
-      return surfaces.grid
-    },
-    get wordmark() {
-      return surfaces.wordmark
-    },
-
-    /** Starts over, for a display that can show more or less than before. */
-    open() {
-      close()
-      surfaces = open()
     },
 
     /**
@@ -140,13 +143,12 @@ export function createDisplay(gpu: Gpu, canvases: Canvases) {
      * changes whenever its controls come and go, so this compares first.
      */
     fit() {
-      const before = JSON.stringify(now)
-      now = measure()
+      layout = measure()
       place()
-      if (JSON.stringify(now) === before) return
+      if (!moved([layout, devicePixelRatio])) return
       density = native()
-      surfaces.grid.resize(gridSize())
-      surfaces.wordmark.resize(wordmarkSize())
+      grid.resize()
+      wordmark.resize()
     },
 
     /**
@@ -158,15 +160,10 @@ export function createDisplay(gpu: Gpu, canvases: Canvases) {
       await gpu.gpu.queue.onSubmittedWorkDone()
       slow = performance.now() - start > SLOW_FRAME ? slow + 1 : 0
       const floor = Math.min(MIN_DENSITY, native())
-      if (closed || slow < SLOW_FRAMES || density <= floor) return
+      if (signal.aborted || slow < SLOW_FRAMES || density <= floor) return
       density = Math.max(floor, density * 0.85)
       slow = 0
-      surfaces.grid.resize(gridSize())
-    },
-
-    dispose() {
-      closed = true
-      close()
+      grid.resize()
     }
   }
 }

@@ -18,7 +18,7 @@ const SRGB_TO_BT2020 = [
 ] as const
 
 export function pq(nits: number): number {
-  const y = (nits / 10000) ** 0.1593017578125
+  const y = (nits / 10_000) ** 0.1593017578125
   return ((0.8359375 + 18.8515625 * y) / (1 + 18.6875 * y)) ** 78.84375
 }
 
@@ -42,7 +42,7 @@ export function swatch(
   for (const [index, row] of SRGB_TO_BT2020.entries()) {
     const linear = row.reduce((sum, k, i) => sum + k * (color[i] ?? 0), 0)
     const code = pq(linear * times * SDR_WHITE_NITS)
-    pixel.writeUInt16BE(Math.round(code * 65535), index * 2)
+    pixel.writeUInt16BE(Math.round(code * 65_535), index * 2)
   }
   const size = 2
   const line = Buffer.concat([Buffer.from([0]), pixel, pixel])

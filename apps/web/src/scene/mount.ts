@@ -1,209 +1,210 @@
-import { frame, init } from 'vgpu'
+import { frame, type Gpu } from 'vgpu'
 
+import { createComparison } from '@/lib/changes'
+import { SOFTWARE, withGpu } from '@/lib/gpu'
 import { observe, onEnd } from '@/lib/island'
-import { clamp, damp } from '@/lib/math'
-import { getSettings } from '@/lib/settings'
-import { on, type Signals } from '@/lib/signals'
+import { createLoop } from '@/lib/loop'
+import { clamp, damp, eyeDistance } from '@/lib/math'
+import { moves } from '@/lib/motion'
+import { keystroke, motionChange, pulse, replay, uncover } from '@/lib/signals'
 import { expand } from '@/wordmark/expand'
 import { createFollower } from '@/wordmark/follow'
 import { LOGO_WIDTH, STACKED } from '@/wordmark/letters'
 import { foldedAt, placeWordmark } from '@/wordmark/place'
 
 import { packBars } from './bars'
-import { boxOf, type Canvases, createDisplay, DOCKS } from './display'
-import { createScene } from './scene'
-import { BRIGHT, hasGpu } from './surface'
+import { type Canvases, createDisplay } from './display'
+import { createScene, type View } from './scene'
 
 /** Keeps the corridor's bright frames off the edges of a page at rest. */
 const START = 360
 /** The intro, in seconds: the logo lights up, and then it grows. */
 const POWER_ON = 0.55
 const GROW = 1.9
+/** When nothing is left of a pulse, in seconds. */
+const OVER = 99
+/** The longest step between two frames, in seconds. */
+const LONGEST = SOFTWARE ? 0.25 : 0.05
 
-export interface SceneOptions {
-  /** Skip straight to the finished wordmark. */
-  settled: boolean
-  /** Also run on software renderers, which draw a few frames a second. */
-  force: boolean
-  signal: AbortSignal
+interface Options {
+  /** Whether the intro is over, which is only asked when everything is ready. */
+  isSettled: () => boolean
+  onLost: () => void
 }
 
-/** Starts the scene, unless this machine has no GPU for it. */
+/** Starts the scene, and tells whether there is a GPU for it. */
 export async function mountScene(
   canvases: Canvases,
-  { settled, force, signal }: SceneOptions
-): Promise<boolean> {
-  const root = document.documentElement
-  if (!(await hasGpu(force))) return false
+  { isSettled, onLost }: Options,
+  signal: AbortSignal
+) {
+  const started = await withGpu(
+    (gpu, alive) => start(gpu, canvases, isSettled, alive),
+    onLost,
+    signal
+  )
+  return started ?? false
+}
 
-  const gpu = await init({ powerPreference: 'high-performance' })
+async function start(
+  gpu: Gpu,
+  canvases: Canvases,
+  isSettled: () => boolean,
+  signal: AbortSignal
+) {
   const scene = createScene(gpu)
-  const display = createDisplay(gpu, canvases)
+  const display = createDisplay(gpu, canvases, relayout, signal)
+  await scene.compile(display.grid.surface, display.wordmark.surface)
+  if (signal.aborted) return false
+
+  const root = document.documentElement
   const stacked = matchMedia(STACKED)
-  const docks = matchMedia(DOCKS)
-  await scene.compile(display.grid, display.wordmark)
-
-  const life = new AbortController()
-  const { signal: alive } = life
-  let request = 0
-  let last = performance.now()
-  let time = 0
-  let drawn = ''
-  let shifted = ''
-  let introTime = settled || !getSettings().motion ? Infinity : 0
-  let energy = 0
   const fold = createFollower()
-  const { width, height } = display.page
-  const pointer = { x: width / 2, y: height / 2, pull: 0, seen: false }
-  const eye = { x: width / 2, y: height / 2 }
-  const pulse = { age: 99, color: [1, 1, 1] as [number, number, number] }
+  const spellsAnew = createComparison()
+  const looksAnew = createComparison()
+  const middle = () => {
+    const { width, height } = display.layout.page
+    return { x: width / 2, y: height / 2 }
+  }
+  const pointer = { ...middle(), pull: 0, seen: false }
+  const eye = middle()
+  const shell: Pick<View['pulse'], 'age' | 'color'> = {
+    age: OVER,
+    color: [1, 1, 1]
+  }
+  let time = 0
+  let introTime = isSettled() ? Infinity : 0
+  let energy = 0
+  /** The canvas of the letters is empty, or out of date. */
+  let stale = true
 
-  /**
-   * Where the letters are, and how much is spelled out. `top` is where their
-   * canvas is. Everything comes from the same measurement and not from
-   * `scrollY`, which disagrees with it while Safari lets the page bounce.
-   */
-  function letters(dt: number, top: number) {
-    const logo = boxOf('[data-logo]')
+  /** Where the letters are, and how much is spelled out. */
+  function spell(dt: number, top: number) {
+    const { logo, home, dock, top: topOfPage } = display.find()
     if (logo) {
       const scale = logo.width / LOGO_WIDTH
-      return { place: { x: logo.x, y: logo.y, scale }, progress: 0 }
+      return { x: logo.x, y: logo.y, scale, progress: 0 }
     }
-    const home = boxOf('[data-wordmark]')
     if (!home) return
-    const target = foldedAt(Math.max(0, scrollY), display.page.height)
-    const folded = getSettings().motion
-      ? fold.step(target, dt)
-      : fold.jump(target)
-    const place = placeWordmark({
-      home: {
-        x: home.x,
-        y: top + home.y - root.getBoundingClientRect().top,
-        width: home.width
-      },
-      dock: docks.matches ? boxOf('[data-dock]') : undefined,
+    const target = foldedAt(Math.max(0, scrollY), display.layout.page.height)
+    const folded = moves() ? fold.step(target, dt) : fold.jump(target)
+    root.toggleAttribute('data-docked', folded >= 1)
+    return placeWordmark({
+      home: { x: home.x, y: top + home.y - topOfPage, width: home.width },
+      dock,
       stacked: stacked.matches,
       folded,
       grown: clamp((introTime - POWER_ON) / GROW)
     })
-    root.toggleAttribute('data-docked', folded >= 1)
-    return { place, progress: place.progress }
   }
 
-  /** Moves everything that depends on time. */
-  function advance(ms: number) {
-    const dt = Math.min(ms / 1000, 0.05)
-    const { width, height } = display.page
-    if (!getSettings().motion) {
+  /** Moves everything that depends on time, or takes it to its end. */
+  function advance(dt: number) {
+    const { x, y } = middle()
+    if (!moves()) {
       introTime = Infinity
-      pulse.age = 99
-      energy = pointer.pull = 0
-      eye.x = width / 2
-      eye.y = height / 2
-      return dt
+      shell.age = OVER
+      energy = 0
+      pointer.pull = 0
+      Object.assign(eye, { x, y })
+      return
     }
     time += dt
-    introTime += force ? Math.min(ms / 1000, 0.25) : dt
-    pulse.age += dt
+    introTime += dt
+    shell.age += dt
     energy = damp(energy, 0, 2.5, dt)
     pointer.pull = damp(pointer.pull, pointer.seen ? 1 : 0, 3, dt)
-    eye.x = damp(eye.x, width / 2 + (pointer.x - width / 2) * 0.22, 3, dt)
-    eye.y = damp(eye.y, height / 2 + (pointer.y - height / 2) * 0.22, 3, dt)
-    return dt
+    eye.x = damp(eye.x, x + (pointer.x - x) * 0.22, 3, dt)
+    eye.y = damp(eye.y, y + (pointer.y - y) * 0.22, 3, dt)
   }
 
   /** The blocks in the page look from the same place as the scene. */
   function shareEye() {
-    const { width, height } = display.page
-    const shift = [eye.x - width / 2, eye.y - height / 2].map(Math.round)
-    if (shifted === (shifted = String(shift))) return
+    const { x: left, y: top } = middle()
+    const x = Math.round(eye.x - left)
+    const y = Math.round(eye.y - top)
+    if (!looksAnew([x, y])) return
     const style = document.querySelector<HTMLElement>('[data-slabs]')?.style
-    style?.setProperty('--eye-x', `${shift[0]}px`)
-    style?.setProperty('--eye-y', `${shift[1]}px`)
+    style?.setProperty('--eye-x', `${x}px`)
+    style?.setProperty('--eye-y', `${y}px`)
   }
 
-  function draw(now: number) {
-    request = 0
-    if (alive.aborted || 'covered' in root.dataset) return
-    const dt = advance(now - last)
-    last = now
-    shareEye()
-
-    const { page, peak, strip } = display
+  function draw(passed: number) {
+    // Nobody can see it behind a terminal that fills the screen.
+    if ('covered' in root.dataset) return false
+    const { page, reach, strip } = display.layout
     const { width, height } = page
+    // With forced colors, the page has the flat wordmark instead.
+    root.toggleAttribute('data-gpu', height > 0)
+    if (height === 0) return false
+
+    const dt = Math.min(passed, LONGEST)
+    advance(dt)
+    shareEye()
+    const { peak } = display.grid
     const scrolled = scrollY / height
-    const view = {
+    const view: View = {
       time: time + 12,
       width,
       height,
-      eye: { ...eye, z: Math.max(width, height) * 0.75 },
+      eye: { ...eye, z: eyeDistance(width, height) },
       brightness: 1 - 0.35 * clamp(scrolled),
       pointer,
       energy,
       travel: START + time * 26 + scrollY * 1.4,
       twist: 0.26 * Math.sin(scrolled * 1.15),
-      pulse: { x: width / 2, y: height, z: 0, ...pulse },
+      pulse: { x: width / 2, y: height, z: 0, ...shell },
       peak
     }
     // Below the hero, the corridor leaves the bright light to the content.
     const corridor = { ...view, peak: 1 + (peak - 1) * (1 - clamp(scrolled)) }
 
     const { top } = canvases.wordmark.getBoundingClientRect()
-    const spelled = letters(dt, top)
+    const place = spell(dt, top)
     const flat = 1 - clamp(introTime / POWER_ON)
-    const state = JSON.stringify(
-      [spelled, flat, top, eye.x, eye.y],
-      (_, value: unknown) =>
-        typeof value === 'number' ? Math.round(value * 1000) / 1000 : value
-    )
-    const moved = state !== drawn && top + strip.height >= 0
-    if (moved) drawn = state
+    const visible = top + strip.height >= 0
+    const respell = visible && (spellsAnew([place, flat, top, eye]) || stale)
+    if (respell) stale = false
 
     frame(gpu, (encoder) => {
-      const { reach, density } = display
-      scene.grid(encoder, display.grid, corridor, { ...reach, density })
-      if (!moved) return
-      const bars = spelled
-        ? packBars(
-            expand(spelled.progress, stacked.matches),
-            spelled.place,
-            flat
-          )
-        : packBars([], { x: 0, y: 0, scale: 1 })
-      const crop = { x: 0, y: top, width, ...strip }
-      scene.wordmark(encoder, display.wordmark, view, crop, bars)
+      scene.grid(encoder, display.grid.surface, corridor, {
+        ...reach,
+        density: display.density
+      })
+      if (!respell) return
+      const poses = place ? expand(place.progress, stacked.matches) : []
+      scene.wordmark(encoder, display.wordmark.surface, {
+        view,
+        crop: { x: 0, y: top, width, ...strip },
+        bars: packBars(poses, place ?? { x: 0, y: 0, scale: 1 }, flat)
+      })
     })
-    root.toggleAttribute('data-gpu', true)
-    if (!getSettings().motion) return
-    if (!force) void display.keepUp()
+    if (!moves()) return false
+    if (!SOFTWARE) void display.keepUp()
+    return true
+  }
+
+  const invalidate = createLoop(draw, signal)
+  function redraw() {
+    stale = true
     invalidate()
   }
-
-  function invalidate() {
-    if (!request && !alive.aborted) request = requestAnimationFrame(draw)
-  }
-
-  const relayout = () => {
+  function relayout() {
     display.fit()
-    drawn = ''
-    invalidate()
+    redraw()
   }
-  window.addEventListener('resize', relayout, { signal: alive })
-  observe(new ResizeObserver(relayout), [display.box, canvases.grid], alive)
-  window.addEventListener('scroll', invalidate, {
-    signal: alive,
-    passive: true
-  })
+  const quiet = { signal, passive: true }
+  observe(new ResizeObserver(relayout), [display.box, canvases.grid], signal)
+  window.addEventListener('resize', relayout, { signal })
+  window.addEventListener('scroll', invalidate, quiet)
   window.addEventListener(
     'pointermove',
-    (event) => {
-      if (event.pointerType === 'touch') return
-      pointer.x = event.clientX
-      pointer.y = event.clientY
-      pointer.seen = true
+    ({ pointerType, clientX, clientY }) => {
+      if (pointerType === 'touch') return
+      Object.assign(pointer, { x: clientX, y: clientY, seen: true })
       invalidate()
     },
-    { signal: alive, passive: true }
+    quiet
   )
   document.addEventListener(
     'pointerleave',
@@ -211,58 +212,25 @@ export async function mountScene(
       pointer.seen = false
       invalidate()
     },
-    { signal: alive }
+    { signal }
   )
-  const reopen = () => {
-    display.open()
-    drawn = ''
-    last = performance.now()
+
+  motionChange.on(redraw, signal)
+  uncover.on(invalidate, signal)
+  pulse.on((color) => {
+    shell.age = 0
+    shell.color = color === 'red' ? [1, 0, 0] : [1, 1, 1]
     invalidate()
-  }
-  matchMedia(BRIGHT).addEventListener('change', reopen, { signal: alive })
-
-  const listen = <K extends keyof Signals>(
-    name: K,
-    react: (detail: Signals[K]) => void
-  ) =>
-    on(
-      name,
-      (detail) => {
-        react(detail)
-        invalidate()
-      },
-      alive
-    )
-  listen('settings', reopen)
-  listen('pulse', ({ color }) => {
-    pulse.age = 0
-    pulse.color = color === 'red' ? [1, 0, 0] : [1, 1, 1]
-  })
-  listen('key', () => {
+  }, signal)
+  keystroke.on(() => {
     energy = Math.min(1, energy + 0.3)
-  })
-  listen('replay', () => {
+    invalidate()
+  }, signal)
+  replay.on(() => {
     introTime = 0
-  })
-  listen('uncover', () => {
-    last = performance.now()
-  })
-
-  function dispose() {
-    if (alive.aborted) return
-    life.abort()
-    cancelAnimationFrame(request)
-    delete root.dataset.gpu
-    display.dispose()
-    gpu.dispose()
-  }
-  void gpu.lost.then(({ reason, message }) => {
-    if (reason !== 'destroyed') console.warn('WebGPU device lost:', message)
-    dispose()
-  })
-  onEnd(signal, dispose)
-  // It may have ended while the shaders were compiling.
-  if (signal.aborted) dispose()
+    invalidate()
+  }, signal)
+  onEnd(signal, () => delete root.dataset.gpu)
 
   invalidate()
   return true

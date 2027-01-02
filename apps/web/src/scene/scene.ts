@@ -1,4 +1,4 @@
-import { draw, type Frame, type Gpu, type Surface, type Target } from 'vgpu'
+import { draw, type Frame, type Gpu, type Target } from 'vgpu'
 
 import { BAR_FLOATS, MAX_BARS, type packBars } from './bars'
 import gridShader from './shaders/grid.wgsl'
@@ -6,6 +6,7 @@ import ribbonShader from './shaders/ribbon.wgsl'
 import wordmarkShader from './shaders/wordmark.wgsl'
 
 export interface View {
+  /** In seconds. */
   time: number
   width: number
   height: number
@@ -34,6 +35,13 @@ export interface Crop {
   height: number
   /** Canvas pixels per CSS pixel. */
   density: number
+}
+
+/** What the letters look like in a frame. */
+export interface Spelling {
+  view: View
+  crop: Crop
+  bars: ReturnType<typeof packBars>
 }
 
 const WALLS = 4
@@ -99,7 +107,7 @@ export function createScene(gpu: Gpu) {
   })
 
   return {
-    async compile(grid: Target | Surface, wordmark: Target | Surface) {
+    async compile(grid: Target, wordmark: Target) {
       await Promise.all([
         walls.compile(grid),
         ribbons.compile(grid),
@@ -109,7 +117,7 @@ export function createScene(gpu: Gpu) {
     },
 
     /** The corridor. Opaque, and at least as large as the viewport. */
-    grid(frame: Frame, target: Target | Surface, view: View, crop: Crop) {
+    grid(frame: Frame, target: Target, view: View, crop: Crop) {
       const stage = stageOf(view, crop)
       walls.set({ stage })
       ribbons.set({ stage })
@@ -120,14 +128,9 @@ export function createScene(gpu: Gpu) {
     },
 
     /** The letters, over a transparent background. */
-    wordmark(
-      frame: Frame,
-      target: Target | Surface,
-      view: View,
-      crop: Crop,
-      { data, count }: ReturnType<typeof packBars>
-    ) {
+    wordmark(frame: Frame, target: Target, { view, crop, bars }: Spelling) {
       const stage = stageOf(view, crop)
+      const { data, count } = bars
       gpu.gpu.queue.writeBuffer(buffer, 0, data)
       halo.set({ stage })
       letters.set({ stage })
@@ -138,5 +141,3 @@ export function createScene(gpu: Gpu) {
     }
   }
 }
-
-export type Scene = ReturnType<typeof createScene>

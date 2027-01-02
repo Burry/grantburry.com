@@ -31,7 +31,7 @@ const Sides = ({ solid: { points, red } }: { solid: Solid }) =>
 
 const Front = ({ solid }: { solid: Solid }) => (
   <polygon
-    points={solid.points.map((point) => point.map(round).join()).join(' ')}
+    points={solid.points.map((point) => point.map(round).join(',')).join(' ')}
   />
 )
 

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { DESCRIPTORS, LINKS, PREVIOUS_JOBS } from '@/content/site'
-import { commandIn, plain, widthOf, wrap } from '@/shell/ansi'
-import { erases, openSession, type Session } from '@/shell/session'
+import { commandIn, plain, widthOf } from '@/shell/ansi'
+import { erases } from '@/shell/erase'
+import { wrap } from '@/shell/layout'
+import { openSession, type Session } from '@/shell/session'
 
 const ENTER = '\r'
 let calls: string[] = []
@@ -17,7 +19,7 @@ async function run(line: string) {
   return plain(screen)
     .replaceAll('\r', '')
     .replace(`${line}\n`, '')
-    .replace(/\S+ % $/, '')
+    .replace(/\S+ % $/u, '')
     .trimEnd()
 }
 
@@ -25,7 +27,7 @@ async function start(width: number) {
   calls = []
   screen = ''
   columns = width
-  const settings = { motion: true }
+  let motion = true
   const note =
     (name: string) =>
     (...details: unknown[]) => {
@@ -49,7 +51,7 @@ async function start(width: number) {
       calls.push(`copy ${text}`)
       return Promise.resolve(true)
     },
-    setting: (name, value = !settings[name]) => (settings[name] = value)
+    motion: (on = !motion) => (motion = on)
   })
 }
 
@@ -77,7 +79,6 @@ describe('a real shell', () => {
     await run('NAME=grant')
     await run('greet() { echo "hi $1"; }')
     await run("alias shout='tr a-z A-Z'")
-    await run('shopt -s expand_aliases')
     expect(await run('greet $NAME')).toBe('hi grant')
     expect(await run('greet you | shout')).toBe('HI YOU')
     await run('false')
@@ -86,15 +87,21 @@ describe('a real shell', () => {
     expect(await run('history | tail -1')).toContain('history | tail -1')
   })
 
+  test('a line with a definition does the rest only once', async () => {
+    await run('touch /tmp/log; twice() { echo "$1$1"; }; echo ran >> /tmp/log')
+    await run("alias log='cat /tmp/log'; echo ran >> /tmp/log")
+    expect(await run('log')).toBe('ran\nran')
+  })
+
   test('draws its first answer again for another width', async () => {
     await run('guide')
     columns = 40
     screen = ''
     await session.redraw('guide')
     expect(screen).toStartWith('\u001B[H\u001B[2J')
-    for (const line of plain(screen).split('\n')) {
+    for (const line of plain(screen).split('\n'))
       expect(widthOf(line.trimEnd())).toBeLessThanOrEqual(40)
-    }
+
     expect(await run('history')).toBe('   1  guide\n   2  history')
   })
 
@@ -111,7 +118,16 @@ describe('a real shell', () => {
     await Bun.sleep(20)
     await session.send('\u0003')
     await Promise.all([running, next])
-    expect(plain(screen)).toMatch(/\^C[^]*after\r\n/)
+    expect(plain(screen)).toMatch(/\^C[^]*after\r\n/u)
+  })
+
+  test('Ctrl+C stops a command that is typing itself', async () => {
+    const typing = session.type('echo never', 20)
+    await Bun.sleep(50)
+    await session.send('\u0003')
+    await typing
+    expect(plain(screen)).not.toContain('never')
+    expect(await run('echo next')).toBe('next')
   })
 
   test('Tab completes files and commands', async () => {
@@ -153,6 +169,8 @@ describe('the commands of this site', () => {
       expect(screen).toContain(`#!${name}\u001B\\`)
     }
     expect(await run('help cd')).toStartWith('cd: cd')
+    expect(await run('help work')).not.toStartWith('bash')
+    expect(await run('man nothing')).toContain('nothing')
   })
 
   test('a link can carry a command', () => {
@@ -175,7 +193,8 @@ describe('the commands of this site', () => {
       'links',
       'neofetch'
     ]) {
-      for (const printed of (await run(line)).split('\n')) {
+      const answer = await run(line)
+      for (const printed of answer.split('\n')) {
         // A single word may be longer than the narrowest screen.
         if (!printed.trim().includes(' ')) continue
         expect({ line, printed, fits: widthOf(printed) <= width }).toEqual({
@@ -243,7 +262,7 @@ describe('the commands of this site', () => {
   test('types a command in place of what is there', async () => {
     await session.send('half a thought')
     await session.type('echo typed', 0)
-    expect(plain(screen)).toMatch(/\r\ntyped\r\n/)
+    expect(plain(screen)).toMatch(/\r\ntyped\r\n/u)
   })
 })
 

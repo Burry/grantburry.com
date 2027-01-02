@@ -1,5 +1,3 @@
-import './wgsl'
-
 import { afterEach, expect, mock } from 'bun:test'
 
 import * as matchers from '@testing-library/jest-dom/matchers'
@@ -21,7 +19,12 @@ if (typeof document !== 'undefined') {
   const nothing = () => {}
   Object.assign(HTMLElement.prototype, { hidePopover: nothing })
   Object.assign(Element.prototype, {
-    animate: () => ({ finished: Promise.resolve(), cancel: nothing }),
+    animate: () =>
+      Object.assign(new EventTarget(), {
+        finished: Promise.resolve(),
+        cancel: nothing
+      }),
+    setPointerCapture: nothing,
     checkVisibility: () => true
   })
   // It claims to support everything, which would make it an iPhone.

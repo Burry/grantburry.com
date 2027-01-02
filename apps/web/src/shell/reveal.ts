@@ -1,5 +1,7 @@
 import type { WTerm } from '@wterm/dom'
 
+import { all } from '@/lib/island'
+
 const WIPE = 420
 const STEP = 18
 /** However much there is, the last line starts by now. */
@@ -18,7 +20,7 @@ export function lineOf({ bridge }: WTerm) {
 export function reveal(terminal: WTerm, first: number, failed: boolean) {
   const { bridge, element } = terminal
   if (!bridge) return () => {}
-  const rows = Array.from(element.querySelectorAll<HTMLElement>('.term-row'))
+  const rows = all(element, '.term-row')
   // Only the end of a long scrollback is in the page.
   const total = bridge.getScrollbackCount() + bridge.getRows()
   const start = Math.max(0, rows.length - total + first)

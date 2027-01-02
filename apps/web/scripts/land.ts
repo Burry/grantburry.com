@@ -2,8 +2,10 @@ import { feature } from 'topojson-client'
 import type { GeometryCollection, Topology } from 'topojson-specification'
 import atlas from 'world-atlas/land-50m.json'
 
-import { ATLASES, type Spot } from '@/content/places'
-import { createCells, towards, type Vector } from '@/globe/cells'
+import { ATLASES } from '@/content/places'
+import type { Spot } from '@/content/routes'
+import { createCells } from '@/globe/cells'
+import { RADIANS, towards, type Vector } from '@/globe/vector'
 
 // Works out which cells of the globe are land, and writes one bit for each to
 // `src/globe/land.ts`. Run it after changing the cells or adding a place.
@@ -26,8 +28,8 @@ const polygons = feature(topology, topology.objects.land)
   })
 
 const spot = ([x, y, z]: Vector): Spot => [
-  (Math.asin(y) * 180) / Math.PI,
-  (Math.atan2(x, z) * 180) / Math.PI
+  Math.asin(y) / RADIANS,
+  Math.atan2(x, z) / RADIANS
 ]
 
 // Three cells share every corner.
@@ -43,24 +45,28 @@ function isDry(at: Vector) {
   return polygons.some(({ rings, west, east, south, north }) => {
     if (lon < west || lon > east || lat < south || lat > north) return false
     let inside = false
-    for (const ring of rings)
+    for (const ring of rings) {
       for (const [index, [x = 0, y = 0]] of ring.entries()) {
         const [u = 0, v = 0] = ring.at(index - 1) ?? []
         if (y > lat !== v > lat && lon < ((u - x) * (lat - y)) / (v - y) + x)
           inside = !inside
       }
+    }
     return inside
   })
 }
 
 const cells = createCells()
 const sides = cells.sides(() => true)
-const land = new Uint8Array(Math.ceil(cells.centers.length / 8))
+const land = new Uint8Array(Math.ceil(cells.count / 8))
 const mark = (cell: number) => {
   land[cell >> 3] = (land[cell >> 3] ?? 0) | (1 << (cell & 7))
 }
-for (const [cell, center] of cells.centers.entries()) {
-  const points = [center, ...(sides.get(cell) ?? []).map(({ from }) => from)]
+for (let cell = 0; cell < cells.count; cell++) {
+  const points = [
+    cells.centerOf(cell),
+    ...(sides.get(cell) ?? []).map(({ from }) => from)
+  ]
   if (points.filter(dry).length * 2 > points.length) mark(cell)
 }
 // Small islands are less than half a cell, but a place still needs ground.

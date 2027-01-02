@@ -69,9 +69,8 @@ test('letters stay clear of the b as it slides past', () => {
     const poses = expand(step, false)
     const b = poses.find((pose) => pose.letter.char === 'b')
     for (const pose of poses.slice(1, 5)) {
-      if (pose.blocks.length > 0) {
+      if (pose.blocks.length > 0)
         expect(right(pose)).toBeLessThanOrEqual(b?.x ?? 0)
-      }
     }
   }
 })

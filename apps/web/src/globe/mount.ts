@@ -1,60 +1,67 @@
-import { frame, init } from 'vgpu'
+import { frame, type Gpu } from 'vgpu'
 
-import { all, need, observe, onEnd } from '@/lib/island'
-import { getSettings } from '@/lib/settings'
-import { on } from '@/lib/signals'
-import { BRIGHT, hasGpu, openSurface, peak, pixels } from '@/scene/surface'
+import { openCanvas, pixels, withGpu } from '@/lib/gpu'
+import { all, need, observe, onEnd, watch } from '@/lib/island'
+import { createLoop } from '@/lib/loop'
+import { moves } from '@/lib/motion'
+import { motionChange } from '@/lib/signals'
 
 import { createCamera } from './camera'
-import { towards } from './cells'
 import { createGlobe } from './globe'
 import { type Point, trackHands } from './hands'
 import { createLabels, type Pin } from './labels'
 import { createMotion } from './motion'
+import { RADIANS, times, towards } from './vector'
 import { PINS } from './views'
 
 /** How close a click has to come to a tower, in pixels. */
 const NEARBY = 20
+/** The longest step between two frames, in seconds. */
+const LONGEST = 0.1
 
-interface Options {
-  force: boolean
-  signal: AbortSignal
+interface Reactions {
   /** Someone picked a place on the globe. */
   onPick: (name: string) => void
+  onLost: () => void
 }
 
 /** Starts the globe, unless this machine has no GPU for it. */
-export async function mountGlobe(
+export const mountGlobe = (
   stage: HTMLElement,
-  { force, signal, onPick }: Options
+  { onPick, onLost }: Reactions,
+  signal: AbortSignal
+) => withGpu((gpu, alive) => start(gpu, stage, onPick, alive), onLost, signal)
+
+async function start(
+  gpu: Gpu,
+  stage: HTMLElement,
+  onPick: (name: string) => void,
+  signal: AbortSignal
 ) {
-  if (!(await hasGpu(force))) return
-  const canvas = need<HTMLCanvasElement>(stage, 'canvas')
   const names = all(stage, '[data-place]')
-  const gpu = await init({ powerPreference: 'high-performance' })
   const globe = createGlobe(gpu)
   const labels = createLabels(names)
   const motion = createMotion()
 
   const density = () => Math.min(devicePixelRatio, 3)
   const size = () => [stage.clientWidth, stage.clientHeight] as const
-  const open = () =>
-    openSurface(gpu, canvas, {
+  const canvas = openCanvas(
+    gpu,
+    need(stage, 'canvas', HTMLCanvasElement),
+    {
       alphaMode: 'opaque',
-      size: pixels(...size(), density()),
+      size: () => pixels(...size(), density()),
       depth: true,
-      msaa: true
-    })
-  let surface = open()
-  await globe.compile(surface)
+      msaa: true,
+      onDisplay: fit
+    },
+    signal
+  )
+  await globe.compile(canvas.surface)
 
-  const life = new AbortController()
-  const { signal: alive } = life
   let camera = createCamera(motion.pose, ...size())
   let pins: Pin[] = []
   let seen = false
-  let request = 0
-  let last = 0
 
   /** Where the towers are in the picture that `camera` takes. */
   function locate(width: number, height: number, scale: number): Pin[] {
@@ -66,8 +73,7 @@ export async function mountGlobe(
       if (pin.atlas !== atlas || !label || !direction) return []
       if (camera.facing(direction) < 0.12) return []
       const top = 1 + (state.towers[index]?.height ?? 0) * scale
-      const [x, y, z] = direction
-      const at = camera.project([x * top, y * top, z * top])
+      const at = camera.project(times(direction, top))
       const foot = camera.project(direction)
       const inside = at.x > 0 && at.x < width && at.y > 0 && at.y < height
       const weight = pin.name === picked ? Infinity : pin.weight
@@ -75,81 +81,64 @@ export async function mountGlobe(
     })
   }
 
-  function draw(now: number) {
-    request = 0
-    if (alive.aborted || !seen) return
-    const moving = motion.advance(
-      Math.min((now - last) / 1000, 0.1),
-      getSettings().motion
-    )
-    last = now
-
+  function draw(passed: number) {
+    if (!seen) return false
+    const moving = motion.advance(Math.min(passed, LONGEST), moves())
     const { state, pose } = motion
     const [width, height] = size()
     // Towers keep their size on the screen, more or less.
     const scale = Math.min(pose.reach, 1)
     camera = createCamera(pose, width, height)
-    frame(gpu, (encoder) =>
-      globe.draw(encoder, surface, {
-        ...state,
+    frame(gpu, (encoder) => {
+      globe.draw(encoder, canvas.surface, {
+        time: state.time,
+        shown: state.shown,
+        routes: state.routes,
+        snow: state.snow,
         camera,
         middle: towards([pose.lat, pose.lon]),
         drift: [-pose.lon, pose.lat],
-        towers: state.towers.map((tower) => ({
+        towers: state.towers.map(({ height: tall, ...tower }) => ({
           ...tower,
-          height: tower.height * scale
+          height: tall * scale
         })),
         size: [width, height],
         density: density(),
-        peak: peak()
+        peak: canvas.peak
       })
-    )
+    })
     pins = locate(width, height, scale)
     labels.place(pins, width, !moving)
     stage.toggleAttribute('data-drawn', true)
-    if (moving) invalidate()
+    return moving
   }
+  const invalidate = createLoop(draw, signal)
 
-  function invalidate() {
-    if (request || !seen || alive.aborted) return
-    // After a pause, time goes on from where it stopped.
-    if (performance.now() - last > 100) last = performance.now()
-    request = requestAnimationFrame(draw)
-  }
-
-  const fit = () => {
-    surface.resize(pixels(...size(), density()))
+  function fit() {
+    canvas.resize()
     labels.forget()
     invalidate()
   }
-  const reopen = () => {
-    surface.dispose()
-    surface = open()
+  const see = (now: boolean) => {
+    seen = now
     invalidate()
   }
-  observe(new ResizeObserver(fit), [stage], alive)
-  observe(
-    new IntersectionObserver((entries) => {
-      seen = entries.at(-1)?.isIntersecting ?? false
-      invalidate()
-    }),
-    [stage],
-    alive
-  )
-  matchMedia(BRIGHT).addEventListener('change', reopen, { signal: alive })
-  on('settings', invalidate, alive)
+  observe(new ResizeObserver(fit), [stage], signal)
+  watch(stage, see, signal)
+  motionChange.on(invalidate, signal)
+  onEnd(signal, () => delete stage.dataset.drawn)
 
   /** The place at a point, by its name or its tower. */
   function placeAt({ x, y }: Point) {
     const away = (pin: Point) => Math.hypot(pin.x - x, pin.y - y)
     const [nearest] = pins
       .filter((pin) => away(pin) < NEARBY)
-      .sort((a, b) => away(a) - away(b))
+      .toSorted((a, b) => away(a) - away(b))
     return (labels.at(x, y) ?? nearest?.label)?.dataset.place
   }
   function turn(x: number, y: number) {
     // Circles of latitude get smaller towards the poles.
-    const ring = Math.max(0.3, Math.cos((motion.pose.lat * Math.PI) / 180))
+    const ring = Math.max(0.3, Math.cos(motion.pose.lat * RADIANS))
     motion.drag(y * camera.pixel, (-x * camera.pixel) / ring)
     invalidate()
   }
@@ -158,9 +147,11 @@ export async function mountGlobe(
     {
       turn,
       hover: (at) => stage.toggleAttribute('data-over', Boolean(placeAt(at))),
-      touch(now) {
-        Object.assign(motion.state, now)
-        if (now.held) motion.stop()
+      touch({ hovered = motion.state.hovered, held = motion.state.held }) {
+        const { state } = motion
+        if (hovered === state.hovered && held === state.held) return
+        Object.assign(state, { hovered, held })
+        if (held) motion.stop()
         invalidate()
       },
       zoom({ x, y }, by) {
@@ -178,25 +169,8 @@ export async function mountGlobe(
         if (name) onPick(name)
       }
     },
-    alive
+    signal
   )
-
-  function dispose() {
-    if (alive.aborted) return
-    life.abort()
-    cancelAnimationFrame(request)
-    stage.removeAttribute('data-drawn')
-    surface.dispose()
-    gpu.dispose()
-  }
-  void gpu.lost.then(({ reason, message }) => {
-    dispose()
-    if (reason === 'destroyed') return
-    console.warn('WebGPU device lost:', message)
-    stage.hidden = true
-  })
-  onEnd(signal, dispose)
-  if (signal.aborted) dispose()
 
   return {
     /** Turns to a place, or to all of them. */
@@ -207,4 +181,4 @@ export async function mountGlobe(
   }
 }
 
-export type Globe = NonNullable<Awaited<ReturnType<typeof mountGlobe>>>
+export type Globe = Awaited<ReturnType<typeof start>>

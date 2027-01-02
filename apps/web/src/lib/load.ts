@@ -4,54 +4,43 @@ import { onEnd } from './island'
 const WAITS = [300, 1000, 3000, 8000, 20_000]
 /** One of them can be a hiccup, and after more someone should know. */
 const HICCUPS = 2
-/** The page never renews itself twice within this time. */
-const RENEWAL = 60_000
-const KEY = 'renewed'
-
-interface Renewal {
-  at: number
-  /** The terminal was open. */
-  terminal: boolean
-}
-
-function lastRenewal(): Renewal | undefined {
-  try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? '') as Renewal
-  } catch {
-    return undefined
-  }
-}
+const RENEWED = 'renewed'
+const REOPEN = 'reopen'
 
 /** Waits for some time, or until the connection is back. */
 async function pause(time: number, signal: AbortSignal) {
   const waiting = new AbortController()
-  const either = AbortSignal.any([signal, waiting.signal])
   await new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, time)
-    addEventListener('online', () => resolve(), { signal: either })
-    onEnd(either, () => {
-      clearTimeout(timer)
-      resolve()
+    setTimeout(resolve, time)
+    window.addEventListener('online', () => resolve(), {
+      signal: waiting.signal
     })
+    onEnd(signal, resolve)
   })
   waiting.abort()
 }
 
-/** A deployment renames the files of the page, and drops those it replaces. */
-async function isOutdated() {
-  const entry = document.querySelector('script[type="module"][src]')
-  const response = await fetch('/', { cache: 'no-store' })
-  const page = response.ok && (await response.text())
-  return Boolean(entry && page && !page.includes(entry.getAttribute('src')!))
-}
+const isOnline = () =>
+  fetch('/', { method: 'HEAD', cache: 'no-store' }).then(
+    ({ ok }) => ok,
+    () => false
+  )
 
-/** Gets the new version of the page, which the browser opens where this one was. */
+/**
+ * Opens the page again where this one was. A deployment drops the files of the
+ * last one, and older browsers never ask twice for a module that failed. Both
+ * only need this once for each version of the page.
+ */
 function renew() {
-  if (Date.now() - (lastRenewal()?.at ?? 0) < RENEWAL) return false
-  const terminal = 'terminal' in document.documentElement.dataset
-  const renewal: Renewal = { at: Date.now(), terminal }
+  const version = document
+    .querySelector('script[type="module"][src]')
+    ?.getAttribute('src')
+  if (!version) return false
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(renewal))
+    if (sessionStorage.getItem(RENEWED) === version) return false
+    sessionStorage.setItem(RENEWED, version)
+    if ('terminal' in document.documentElement.dataset)
+      sessionStorage.setItem(REOPEN, '')
   } catch {
     // Without a memory, this could go on forever.
     return false
@@ -62,15 +51,18 @@ function renew() {
 
 /** Whether the terminal was open before the page renewed itself. */
 export function wasOpen() {
-  const last = lastRenewal()
-  if (!last?.terminal) return false
-  sessionStorage.setItem(KEY, JSON.stringify({ ...last, terminal: false }))
-  return true
+  try {
+    const open = sessionStorage.getItem(REOPEN) !== null
+    sessionStorage.removeItem(REOPEN)
+    return open
+  } catch {
+    return false
+  }
 }
 
 /**
- * Downloads a part of the page. When that fails it tries again, and gets a new
- * page if this one is outdated. `onTrouble` hears when it takes longer.
+ * Downloads a part of the page. When that fails it tries again, and then with
+ * a new page. `onTrouble` hears when it takes longer.
  */
 export async function load<T>(
   download: () => Promise<T>,
@@ -85,9 +77,9 @@ export async function load<T>(
       console.warn('A part of the page failed to load:', error)
     }
     if (failures + 1 >= HICCUPS) {
-      const outdated = await isOutdated().catch(() => false)
       // The next page takes it from here.
-      if (outdated && !signal.aborted && renew()) await new Promise(() => {})
+      if ((await isOnline()) && !signal.aborted && renew())
+        await new Promise(() => {})
       onTrouble()
     }
     await pause(wait, signal)

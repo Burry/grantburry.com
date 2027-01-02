@@ -8,15 +8,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v7
         with:
-          bun-version-file: package.json
+          persist-credentials: false
+
+      # It takes the version of Bun from package.json.
+      - uses: oven-sh/setup-bun@v2
 
       # The scene tests render real frames, so they need a Vulkan driver.
       - name: Install a software GPU

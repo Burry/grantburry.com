@@ -36,75 +36,81 @@ export interface Letter {
   bars: readonly Bar[]
 }
 
-const bar = (x: number, y: number, w: number, h: number, from: Edge): Bar => ({
-  x,
-  y,
-  w,
-  h,
-  from
-})
+type Stroke = readonly [x: number, y: number, w: number, h: number, from: Edge]
 
 // Every glyph sits on the grid of the original gb logo: 20-unit strokes, a
 // 10-unit counter, x-height 20 to 70, ascender 0, descender 100. Bars are
 // listed in drawing order, each starting inside the end of the one before.
 const GLYPHS = {
   g: [
-    bar(0, 20, 20, 50, 'bottom'),
-    bar(0, 20, 80, 20, 'left'),
-    bar(60, 20, 20, 80, 'top'),
-    bar(0, 50, 80, 20, 'right'),
-    bar(40, 80, 40, 20, 'right')
+    [0, 20, 20, 50, 'bottom'],
+    [0, 20, 80, 20, 'left'],
+    [60, 20, 20, 80, 'top'],
+    [0, 50, 80, 20, 'right'],
+    [40, 80, 40, 20, 'right']
   ],
-  r: [bar(0, 20, 20, 50, 'bottom'), bar(0, 20, 50, 20, 'left')],
+  r: [
+    [0, 20, 20, 50, 'bottom'],
+    [0, 20, 50, 20, 'left']
+  ],
   a: [
-    bar(10, 20, 70, 20, 'left'),
-    bar(60, 20, 20, 50, 'top'),
-    bar(0, 50, 80, 20, 'right'),
-    bar(0, 45, 20, 25, 'bottom')
+    [10, 20, 70, 20, 'left'],
+    [60, 20, 20, 50, 'top'],
+    [0, 50, 80, 20, 'right'],
+    [0, 45, 20, 25, 'bottom']
   ],
   n: [
-    bar(0, 20, 20, 50, 'bottom'),
-    bar(0, 20, 80, 20, 'left'),
-    bar(60, 20, 20, 50, 'top')
+    [0, 20, 20, 50, 'bottom'],
+    [0, 20, 80, 20, 'left'],
+    [60, 20, 20, 50, 'top']
   ],
   t: [
-    bar(10, 0, 20, 70, 'top'),
-    bar(0, 20, 50, 20, 'left'),
-    bar(10, 50, 40, 20, 'left')
+    [10, 0, 20, 70, 'top'],
+    [0, 20, 50, 20, 'left'],
+    [10, 50, 40, 20, 'left']
   ],
   b: [
-    bar(0, 0, 20, 70, 'top'),
-    bar(0, 50, 80, 20, 'left'),
-    bar(60, 20, 20, 50, 'bottom'),
-    bar(0, 20, 80, 20, 'right')
+    [0, 0, 20, 70, 'top'],
+    [0, 50, 80, 20, 'left'],
+    [60, 20, 20, 50, 'bottom'],
+    [0, 20, 80, 20, 'right']
   ],
   u: [
-    bar(0, 20, 20, 50, 'top'),
-    bar(0, 50, 80, 20, 'left'),
-    bar(60, 20, 20, 50, 'bottom')
+    [0, 20, 20, 50, 'top'],
+    [0, 50, 80, 20, 'left'],
+    [60, 20, 20, 50, 'bottom']
   ],
   y: [
-    bar(0, 20, 20, 50, 'top'),
-    bar(0, 50, 80, 20, 'left'),
-    bar(60, 20, 20, 80, 'top'),
-    bar(40, 80, 40, 20, 'right')
+    [0, 20, 20, 50, 'top'],
+    [0, 50, 80, 20, 'left'],
+    [60, 20, 20, 80, 'top'],
+    [40, 80, 40, 20, 'right']
   ]
-} satisfies Record<string, readonly Bar[]>
+} satisfies Record<string, readonly Stroke[]>
 
 const GAP = 10
 
-function setWord(text: string, word: 0 | 1): Letter[] {
-  let x = 0
-  return Array.from(text, (char) => {
-    const bars = GLYPHS[char as keyof typeof GLYPHS]
-    const width = Math.max(...bars.map((b) => b.x + b.w))
-    const letter: Letter = { char, word, x, width, bars }
-    x += width + GAP
-    return letter
+function setWord(
+  text: readonly (keyof typeof GLYPHS)[],
+  word: Letter['word']
+): Letter[] {
+  let end = 0
+  return text.map((char) => {
+    const bars = GLYPHS[char].map(([x, y, w, h, from]) => ({
+      x,
+      y,
+      w,
+      h,
+      from
+    }))
+    const width = Math.max(...bars.map((bar) => bar.x + bar.w))
+    const x = end
+    end += width + GAP
+    return { char, word, x, width, bars }
   })
 }
 
 export const LETTERS: readonly Letter[] = [
-  ...setWord('grant', 0),
-  ...setWord('burry', 1)
+  ...setWord(['g', 'r', 'a', 'n', 't'], 0),
+  ...setWord(['b', 'u', 'r', 'r', 'y'], 1)
 ]

@@ -1,5 +1,6 @@
 import { type Island, need, onEnd } from '@/lib/island'
-import { getSettings } from '@/lib/settings'
+import { EASE_OUT } from '@/lib/media'
+import { moves } from '@/lib/motion'
 
 /** Unfolds the graduation slide, which isn't downloaded before that. */
 export const slide: Island = (button, signal) => {
@@ -18,12 +19,15 @@ export const slide: Island = (button, signal) => {
     const end = () => {
       panel.hidden = !open
     }
-    if (!getSettings().motion || signal.aborted) return end()
+    if (!moves() || signal.aborted) {
+      end()
+      return
+    }
     animation = panel.animate(
       { height: [`${from}px`, `${to}px`] },
-      { duration: 350, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+      { duration: 350, easing: EASE_OUT }
     )
-    animation.onfinish = end
+    animation.addEventListener('finish', end)
   }
   button.addEventListener('click', () => show(!open), { signal })
   onEnd(signal, () => show(false))

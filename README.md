@@ -28,7 +28,7 @@ Then open [localhost:3000](http://localhost:3000).
 
 The picture above is a photo of the site's own components. Run `bun run --cwd apps/web open-graph` to take it again after changing the hero.
 
-The stack is a pile of blocks with its own small physics engine, which always lands in the same triangle. Knock it over if you like.
+The stack is a pile of blocks with its own small physics engine, which always lands in the same triangle. Pick one up and throw it at the rest, if you like.
 
 The globe is made of 40,962 cells, and its land takes up five kilobytes. Drag it around, or pick a place to fly there.
 

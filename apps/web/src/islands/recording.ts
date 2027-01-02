@@ -1,7 +1,7 @@
-import { type Island, observe, onEnd } from '@/lib/island'
+import { type Island, onEnd, watch } from '@/lib/island'
 import { NARROW } from '@/lib/media'
-import { getSettings } from '@/lib/settings'
-import { on } from '@/lib/signals'
+import { moves } from '@/lib/motion'
+import { motionChange } from '@/lib/signals'
 
 /**
  * Plays a recording over its picture for as long as any of it is on screen.
@@ -11,8 +11,8 @@ import { on } from '@/lib/signals'
  * everything that could change its mind leads to another try. Until one works,
  * the picture shows through.
  */
-export const recording: Island = (element, signal) => {
-  const video = element as HTMLVideoElement
+export const recording: Island = (video, signal) => {
+  if (!(video instanceof HTMLVideoElement)) return
   const narrow = matchMedia(NARROW)
   const { clip = '', clipNarrow = clip } = video.dataset
   let seen = false
@@ -27,7 +27,10 @@ export const recording: Island = (element, signal) => {
     video.load()
   }
   const update = () => {
-    if (!seen || !getSettings().motion || signal.aborted) return stop()
+    if (!seen || !moves()) {
+      stop()
+      return
+    }
     const source = narrow.matches ? clipNarrow : clip
     if (video.getAttribute('src') !== source) {
       // Safari only trusts a silent recording if it is silent before it loads.
@@ -37,19 +40,16 @@ export const recording: Island = (element, signal) => {
     play()
   }
 
-  observe(
-    new IntersectionObserver((entries) => {
-      seen = entries.at(-1)?.isIntersecting ?? false
-      update()
-    }),
-    [video],
-    signal
-  )
-  on('settings', update, signal)
+  const see = (now: boolean) => {
+    seen = now
+    update()
+  }
+  watch(video, see, signal)
+  motionChange.on(update, signal)
   narrow.addEventListener('change', update, { signal })
   video.addEventListener('canplay', play, { signal })
   document.addEventListener('visibilitychange', play, { signal })
   for (const event of ['pageshow', 'pointerup', 'keydown'])
-    addEventListener(event, play, { signal, passive: true })
+    window.addEventListener(event, play, { signal, passive: true })
   onEnd(signal, stop)
 }

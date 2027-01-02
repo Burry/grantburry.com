@@ -1,16 +1,12 @@
 import type { Island } from '@/lib/island'
-import { getSettings, setSetting } from '@/lib/settings'
-import { on } from '@/lib/signals'
+import { followSystem, moves, setMotion } from '@/lib/motion'
+import { motionChange } from '@/lib/signals'
 
 /** The switch for everything that moves. */
 export const motion: Island = (button, signal) => {
-  const update = () =>
-    button.setAttribute('aria-pressed', String(getSettings().motion))
-  button.addEventListener(
-    'click',
-    () => setSetting('motion', !getSettings().motion),
-    { signal }
-  )
-  on('settings', update, signal)
+  const update = () => button.setAttribute('aria-pressed', String(moves()))
+  button.addEventListener('click', () => setMotion(!moves()), { signal })
+  motionChange.on(update, signal)
+  followSystem(signal)
   update()
 }

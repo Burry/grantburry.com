@@ -26,7 +26,7 @@ const Entry = ({ project }: { project: Project }) => {
           </span>
           {href && <Arrow small />}
         </span>
-        <span class="quiet trim max-w-[54ch] text-sm leading-relaxed text-pretty">
+        <span class="max-w-[54ch] text-sm leading-relaxed text-pretty quiet trim">
           <Numbers>{detail}</Numbers>
         </span>
       </span>
@@ -49,7 +49,7 @@ export const Projects = () => (
         </li>
       ))}
     </ul>
-    <p class="scrim text-muted-foreground mt-8 w-fit">
+    <p class="mt-8 w-fit text-muted-foreground scrim">
       This site and the rest of my open source work are{' '}
       <External href={SITE.profile} class="inline-link">
         on GitHub

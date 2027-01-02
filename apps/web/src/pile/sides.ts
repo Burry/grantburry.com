@@ -1,4 +1,6 @@
-import { type Body, cornersOf } from './world'
+import { eyeDistance } from '@/lib/math'
+
+import { type Body, cornersOf } from './body'
 
 /** How far the sides of a block go back, in blocks. */
 const DEPTH = 0.8
@@ -29,13 +31,17 @@ export function drawSides(
   const { clientWidth, clientHeight } = document.documentElement
   const { canvas } = context
   const box = canvas.getBoundingClientRect()
-  const scale = canvas.width / box.width
+  const scale = devicePixelRatio
+  const width = Math.round(box.width * scale)
+  const height = Math.round(box.height * scale)
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
   context.setTransform(scale, 0, 0, scale, 0, 0)
   context.clearRect(0, 0, box.width, box.height)
   const eye = {
     x: clientWidth / 2 - box.x,
     y: still ? -box.height / 4 : clientHeight / 2 - box.y,
-    z: Math.max(clientWidth, clientHeight) * 0.75
+    z: eyeDistance(clientWidth, clientHeight)
   }
 
   function drawSide(from: Point, to: Point, back: number, light: number) {

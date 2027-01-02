@@ -11,13 +11,16 @@ export const perspective: Island = (group, signal) => {
 
   const measure = () => {
     const middle = root.clientWidth / 2
-    const boxes = blocks.map((block) => block.getBoundingClientRect())
-    for (const [index, { left, top, width }] of boxes.entries()) {
-      const style = blocks[index]?.style
-      style?.setProperty('--x', `${middle - left}px`)
+    const measured = blocks.map((block) => ({
+      style: block.style,
+      box: block.getBoundingClientRect()
+    }))
+    for (const { style, box } of measured) {
+      const { left, top, width } = box
+      style.setProperty('--x', `${middle - left}px`)
       // The corridor is as tall as 100vh, whatever Safari's controls do.
-      style?.setProperty('--y', `calc(50vh - ${top + scrollY}px)`)
-      style?.setProperty('--width', `${width}px`)
+      style.setProperty('--y', `calc(50vh - ${top + scrollY}px)`)
+      style.setProperty('--width', `${width}px`)
     }
     group.toggleAttribute('data-measured', true)
   }

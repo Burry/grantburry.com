@@ -11,6 +11,31 @@
   }
 }
 
+/* A control that turned white, and what is on one that didn't. A tap leaves
+ * `:hover` behind, so only what can hover counts. */
+@custom-variant lit {
+  &:is(:focus-visible, [aria-pressed='true'], [data-held]) {
+    @slot;
+  }
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+@custom-variant unlit {
+  &:not(.group:is(:focus-visible, [aria-pressed='true'], [data-held]) *) {
+    @media (hover: none) {
+      @slot;
+    }
+    @media (hover: hover) {
+      &:not(.group:hover *) {
+        @slot;
+      }
+    }
+  }
+}
+
 @theme inline {
   --font-heading: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-mono);
@@ -137,7 +162,7 @@
 /* For a span of its own. The padding is room for the tails of letters. */
 @utility hdr-ink {
   @variant hdr {
-    &:not(.group:is(:hover, :focus-visible, [aria-pressed='true']) *) {
+    @variant unlit {
       margin: -0.2em -0.05em;
       padding: 0.2em 0.05em;
       background-image: url('../assets/hdr-white.png');
@@ -167,7 +192,7 @@
   display: none;
 
   @variant hdr {
-    &:not(.group:is(:hover, :focus-visible, [aria-pressed='true']) *) {
+    @variant unlit {
       display: inline;
     }
   }
@@ -175,7 +200,7 @@
 
 @utility hdr-unlit {
   @variant hdr {
-    &:not(.group:is(:hover, :focus-visible, [aria-pressed='true']) *) {
+    @variant unlit {
       visibility: hidden;
     }
   }

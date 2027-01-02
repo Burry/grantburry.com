@@ -16,8 +16,16 @@ interface Reactions {
   press: (at: Point) => void
 }
 
-/** What Safari on a Mac sends for a trackpad. Others send a wheel with Ctrl. */
-type Pinch = MouseEvent & { scale: number }
+declare global {
+  /** What Safari sends for a trackpad. Others send a wheel with Ctrl. */
+  interface GestureEvent extends MouseEvent {
+    readonly scale: number
+  }
+  interface HTMLElementEventMap {
+    gesturestart: GestureEvent
+    gesturechange: GestureEvent
+  }
+}
 
 /** A finger that moves less than this only presses. */
 const SLOP = 5
@@ -44,6 +52,8 @@ export function trackHands(
   }
 
   function down(event: PointerEvent) {
+    // Other buttons open a menu, which keeps their release to itself.
+    if (event.button !== 0) return
     // A second finger is a pinch, however little it moves.
     dragged = fingers.size > 0
     start = within(event)
@@ -53,6 +63,8 @@ export function trackHands(
   function move(event: PointerEvent) {
     const at = within(event)
     touch({ hovered: event.pointerType !== 'touch' })
+    // It was let go outside, before it moved enough to be captured.
+    if (event.buttons === 0) release(event)
     if (!fingers.has(event.pointerId)) {
       hover(at)
       return
@@ -67,42 +79,34 @@ export function trackHands(
     if (before.spread && after.spread) zoom(after, after.spread / before.spread)
   }
   function release(event: PointerEvent) {
-    if (!fingers.delete(event.pointerId) || fingers.size) return
+    if (!fingers.delete(event.pointerId) || fingers.size > 0) return
     touch({ held: false })
     if (event.type === 'pointerup' && !dragged) press(within(event))
   }
 
-  const options = { signal }
-  stage.addEventListener('pointerdown', down, options)
-  stage.addEventListener('pointermove', move, options)
-  stage.addEventListener('pointerup', release, options)
-  stage.addEventListener('pointercancel', release, options)
-  stage.addEventListener(
-    'pointerleave',
-    () => touch({ hovered: false }),
-    options
-  )
+  const leave = () => touch({ hovered: false })
+  stage.addEventListener('pointerdown', down, { signal })
+  stage.addEventListener('pointermove', move, { signal })
+  stage.addEventListener('pointerup', release, { signal })
+  stage.addEventListener('pointercancel', release, { signal })
+  stage.addEventListener('pointerleave', leave, { signal })
 
-  // Without this, the browser would zoom the whole page.
-  const loud = { signal, passive: false }
-  stage.addEventListener(
-    'wheel',
-    (event) => {
-      if (!event.ctrlKey) return
-      event.preventDefault()
-      zoom(within(event), Math.exp(-event.deltaY / 100))
-    },
-    loud
-  )
   let scale = 1
-  const pinch = (event: Event) => {
+  const pinch = (event: GestureEvent) => {
     event.preventDefault()
-    const { scale: now } = event as Pinch
     // Fingers on a screen send both, and have been counted.
-    if (event.type === 'gesturechange' && !fingers.size)
-      zoom(within(event as Pinch), now / scale)
-    scale = now
+    if (event.type === 'gesturechange' && fingers.size === 0)
+      zoom(within(event), event.scale / scale)
+    scale = event.scale
   }
+  const wheel = (event: WheelEvent) => {
+    if (!event.ctrlKey) return
+    event.preventDefault()
+    zoom(within(event), Math.exp(-event.deltaY / 100))
+  }
+  // Without these, the browser would zoom the whole page.
+  const loud = { signal, passive: false }
+  stage.addEventListener('wheel', wheel, loud)
   stage.addEventListener('gesturestart', pinch, loud)
   stage.addEventListener('gesturechange', pinch, loud)
 }

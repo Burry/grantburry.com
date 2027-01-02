@@ -108,7 +108,7 @@ describe('holding the zoom at 100%', () => {
       get: () => content,
       set(value: string) {
         content = value
-        const smallest = Number(/minimum-scale=([\d.]+)/.exec(value)?.[1])
+        const smallest = Number(/minimum-scale=([\d.]+)/u.exec(value)?.[1])
         const atSmallest = Math.abs(view.scale - before) < 0.001
         view.scale =
           follows && atSmallest

@@ -1,8 +1,8 @@
 import type { Atlas } from '@/content/places'
 import { clamp, damp } from '@/lib/math'
 
-import { dot, type Pose } from './camera'
-import { towards } from './cells'
+import type { Pose } from './camera'
+import { dot, towards } from './vector'
 import { lookFrom, PINS, poseFor, VIEWS } from './views'
 
 /** How long the land takes to appear, in seconds. */
@@ -40,12 +40,29 @@ export function createMotion() {
   }
 
   const stop = () => {
-    push.lat = push.lon = 0
+    push.lat = 0
+    push.lon = 0
   }
   function turn(lat: number, lon: number) {
-    pose.lat = Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, pose.lat + lat))
+    pose.lat = clamp(pose.lat + lat, -MAX_LATITUDE, MAX_LATITUDE)
     pose.lon += lon
     target = { ...target, lat: pose.lat, lon: pose.lon }
+  }
+
+  /** Swings on after someone let go, and later turns by itself. */
+  function drift(dt: number) {
+    const swings = !state.held && Math.hypot(push.lat, push.lon) > 0.5
+    if (swings) {
+      turn(push.lat * dt, push.lon * dt)
+      push.lat = damp(push.lat, 0, 3, dt)
+      push.lon = damp(push.lon, 0, 3, dt)
+    }
+    const view = VIEWS[atlas]
+    const whole = target.reach >= view.reach
+    const idle = !picked && !state.hovered && rested > REST
+    if (view.spins && whole && idle)
+      target = { ...target, lon: target.lon - SPIN * dt }
+    return swings
   }
 
   return {
@@ -86,52 +103,41 @@ export function createMotion() {
 
     /** Comes closer by a factor, or steps back below 1. */
     zoom(by: number) {
-      const reach = Math.min(FARTHEST, Math.max(CLOSEST, pose.reach / by))
+      const reach = clamp(pose.reach / by, CLOSEST, FARTHEST)
       Object.assign(pose, lookFrom(reach))
       target = { ...target, ...lookFrom(reach) }
       rested = 0
     },
 
     /** Moves on by `dt` seconds, and tells whether there is more to come. */
-    advance(dt: number, motion: boolean) {
-      let moving = false
+    advance(dt: number, moves: boolean) {
+      rested += dt
+      let moving = moves && drift(dt)
       const follow = (from: number, to: number, rate: number) => {
-        if (!motion || Math.abs(to - from) < STILL) return to
+        if (!moves || Math.abs(to - from) < STILL) return to
         moving = true
         return damp(from, to, rate, dt)
       }
-      state.time += motion ? dt : 0
-      state.shown = motion ? clamp(state.shown + dt / APPEAR) : 1
-      rested += dt
 
-      if (motion && !state.held && Math.hypot(push.lat, push.lon) > 0.5) {
-        turn(push.lat * dt, push.lon * dt)
-        push.lat = damp(push.lat, 0, 3, dt)
-        push.lon = damp(push.lon, 0, 3, dt)
-        moving = true
-      }
       const view = VIEWS[atlas]
-      const whole = target.reach >= view.reach
-      const idle = !picked && !state.hovered && rested > REST
-      if (motion && view.spins && whole && idle)
-        target = { ...target, lon: target.lon - SPIN * dt }
-
+      if (moves) state.time += dt
+      state.shown = moves ? clamp(state.shown + dt / APPEAR) : 1
+      state.routes = follow(state.routes, view.routes, 3)
+      state.snow = follow(state.snow, view.snows ? 1 : 0, 2)
       for (const key of ['lat', 'lon', 'rise', 'tilt'] as const)
         pose[key] = follow(pose[key], target[key], 3)
       pose.reach = Math.exp(
         follow(Math.log(pose.reach), Math.log(target.reach), 3)
       )
-      state.routes = follow(state.routes, view.routes, 3)
-      state.snow = follow(state.snow, view.snows ? 1 : 0, 2)
       for (const [index, tower] of towers.entries()) {
         const pin = PINS[index]
         const here = pin?.atlas === atlas
-        const red = here && pin.name === picked ? 1 : 0
+        const red = here && pin.name === picked
         tower.height = follow(tower.height, here ? pin.height : 0, 5)
-        tower.red = follow(tower.red, red, 10)
+        tower.red = follow(tower.red, red ? 1 : 0, 10)
       }
       const lively = state.shown < 1 || state.routes > 0 || state.snow > 0
-      return motion && (moving || lively)
+      return moving || (moves && lively)
     }
   }
 }

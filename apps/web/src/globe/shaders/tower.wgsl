@@ -11,6 +11,14 @@ struct Towers {
 @group(0) @binding(0) var<uniform> globe: Globe;
 @group(0) @binding(1) var<uniform> towers: Towers;
 
+// Geometry finds these by name, and the minifier leaves fields alone.
+struct Vertex {
+  @location(0) at: vec3f,
+  @location(1) rise: f32,
+  @location(2) middle: vec3f,
+  @location(3) index: f32,
+}
+
 struct Varyings {
   @builtin(position) clip: vec4f,
   @location(0) world: vec3f,
@@ -20,19 +28,14 @@ struct Varyings {
 }
 
 @vertex
-fn vs_main(
-  @location(0) at: vec3f,
-  @location(1) rise: f32,
-  @location(2) middle: vec3f,
-  @location(3) index: f32,
-) -> Varyings {
-  let tower = towers.each[u32(index)];
+fn vs_main(in: Vertex) -> Varyings {
+  let tower = towers.each[u32(in.index)];
   // A red one may share its tile, and has to cover the others there.
   let inset = mix(0.12, 0.02, tower.z);
-  let top = mix(at, middle, mix(inset, 1.0, tower.y * rise));
-  let world = normalize(top) * (1.0 + tower.x * rise * (1.0 + 0.08 * tower.z));
+  let top = mix(in.at, in.middle, mix(inset, 1.0, tower.y * in.rise));
+  let world = normalize(top) * (1.0 + tower.x * in.rise * (1.0 + 0.08 * tower.z));
   let clip = select(vec4f(2.0, 2.0, 2.0, 1.0), globe.matrix * vec4f(world, 1.0), tower.x > 0.0005);
-  return Varyings(clip, world, rise, tower.y, tower.z);
+  return Varyings(clip, world, in.rise, tower.y, tower.z);
 }
 
 @fragment
