@@ -42,14 +42,14 @@ const Detail = ({ tool, shelf }: { tool: Tool; shelf: string }) => (
     <div class="flex max-w-4xl flex-col gap-7 @min-[34rem]:flex-row @min-[34rem]:items-center @min-[34rem]:gap-8 @4xl:gap-14">
       <Seat name={tool.name} class="w-24 @min-[34rem]:w-36 @4xl:w-52" />
       <div>
-        <p class="text-sm label trim">{shelf}</p>
+        <p class="label text-sm trim">{shelf}</p>
         <h3 class="mt-5 display text-4xl trim @4xl:mt-6 @4xl:text-6xl">
           <Ink>{tool.name}</Ink>
         </h3>
         <p class="mt-6 max-w-[46ch] text-base/relaxed text-pretty trim @4xl:mt-8 @4xl:text-lg/relaxed">
           <Numbers>{tool.detail}</Numbers>
         </p>
-        <p class="mt-6 text-sm trim @4xl:mt-8">
+        <p class="mt-6 font-mono text-sm trim @4xl:mt-8">
           <External href={tool.href} class="wrap-anywhere inline-link">
             {address(tool.href)}
           </External>
@@ -135,7 +135,7 @@ function Controls() {
     <div
       hidden
       data-controls
-      class="absolute inset-x-0 bottom-0 flex h-14 border-t bg-black text-sm"
+      class="absolute inset-x-0 bottom-0 flex h-14 border-t bg-black font-mono text-sm"
     >
       <button
         type="button"
