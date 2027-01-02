@@ -24,9 +24,7 @@ export const PublicKey = () => (
     <div class="grid border lg:grid-cols-[1fr_1.15fr]">
       <div class="flex flex-col gap-(--pad) bg-black/85 p-(--pad)">
         <p class="max-w-[20ch] display text-3xl trim md:text-4xl">
-          <Ink>
-            I don’t need this but it really completes the hacker aesthetic.
-          </Ink>
+          <Ink>It really completes the hacker aesthetic.</Ink>
         </p>
         <Fingerprint />
       </div>
