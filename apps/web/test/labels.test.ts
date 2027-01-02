@@ -34,7 +34,7 @@ test('names stay clear of each other, of every pole and of every tower', () => {
     pin('Woodinville', 100, 197),
     pin('Boulder', 190, 260),
     pin('Denver', 196, 270),
-    pin('Manhattan', 390, 250),
+    pin('New York', 390, 250),
     pin('Sunnyvale', 20, 280)
   ]
   createLabels(pins.map(({ label }) => label)).place(pins, WIDTH, true)

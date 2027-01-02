@@ -1,6 +1,6 @@
 /* eslint-disable no-console, @typescript-eslint/unbound-method, @typescript-eslint/no-base-to-string -- It wraps both on purpose, and is temporary. */
 // Serves the build with a script that reports what Safari says about the GPU.
-const dir = `${import.meta.dir}/../dist`
+const dir = process.env.DIST ?? `${import.meta.dir}/../dist`
 const probe = `<script>(${function probe() {
   const from = performance.now()
   const who = /iPhone/.test(navigator.userAgent) ? 'phone' : 'mac'
@@ -51,6 +51,48 @@ const probe = `<script>(${function probe() {
     'reduced',
     matchMedia('(prefers-reduced-motion: reduce)').matches
   )
+  // Nothing but two lines on the corridor, to see whether they stay in place.
+  if (location.search.includes('pattern')) {
+    Object.defineProperty(navigator, 'gpu', { value: undefined })
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(`
+      body * { visibility: hidden !important }
+      .corridor, .corridor-page, .corridor canvas { visibility: visible !important }
+      .corridor canvas {
+        opacity: 1 !important;
+        background: linear-gradient(#fff, #fff) center / 100% 6px no-repeat,
+          linear-gradient(#f00, #f00) center / 6px 100% no-repeat, #036 !important;
+      }`)
+    document.adoptedStyleSheets = [sheet]
+    let widest = 0
+    addEventListener('scroll', () => {
+      if (Math.abs(scrollX) <= widest) return
+      widest = Math.abs(scrollX)
+      log('sideways', scrollX)
+    })
+    addEventListener('resize', () =>
+      log('resize', innerWidth, innerHeight, scrollX, Math.round(scrollY))
+    )
+    addEventListener('load', () =>
+      setTimeout(
+        () =>
+          log(
+            'page',
+            document.documentElement.clientWidth,
+            innerHeight,
+            document.documentElement.scrollWidth,
+            screen.width,
+            screen.height,
+            document
+              .querySelector('.corridor')
+              ?.parentElement?.getAttribute('style'),
+            Object.keys(document.documentElement.dataset).join()
+          ),
+        2000
+      )
+    )
+    return
+  }
   if (!navigator.gpu) return log('no navigator.gpu')
   let devices = 0
   const ask = GPUAdapter.prototype.requestDevice
@@ -100,6 +142,15 @@ const probe = `<script>(${function probe() {
     }
     return device
   }
+  /** How bright the middle of the globe is, as this page can read it. */
+  const light = (canvas: HTMLCanvasElement | null | undefined) => {
+    if (!canvas) return
+    const small = new OffscreenCanvas(32, 32)
+    const context = small.getContext('2d')
+    context?.drawImage(canvas, 0, 0, 32, 32)
+    const data = Array.from(context?.getImageData(0, 0, 32, 32).data ?? [])
+    return Math.round(data.reduce((sum, value) => sum + value, 0) / 4096)
+  }
   const look = (when: string) => {
     const stage = document.querySelector<HTMLElement>('[data-globe]')
     const canvas = stage?.querySelector('canvas')
@@ -112,7 +163,8 @@ const probe = `<script>(${function probe() {
       canvas: canvas && [
         canvas.width,
         canvas.height,
-        getComputedStyle(canvas).opacity
+        getComputedStyle(canvas).opacity,
+        light(canvas)
       ],
       page: [
         scrollX,
@@ -125,12 +177,16 @@ const probe = `<script>(${function probe() {
   }
   addEventListener('load', () => {
     look('loaded')
+    if (!location.search.includes('globe')) return
+    let times = 0
+    const again = setInterval(() => {
+      look('now')
+      if (++times > 20) clearInterval(again)
+    }, 3000)
     setTimeout(() => {
       document
         .querySelector('#places')
         ?.scrollIntoView({ behavior: 'instant', block: 'start' })
-      for (const after of [1, 3, 6, 10, 15])
-        setTimeout(look, after * 1000, `after ${after} s`)
     }, 6000)
   })
 }.toString()})()</script>`
@@ -140,9 +196,19 @@ Bun.serve({
   async fetch(request) {
     const { pathname } = new URL(request.url)
     if (pathname === '/log') {
-      await Bun.write(Bun.stdout, `${await request.text()}\n`)
+      await Bun.write(
+        Bun.stdout,
+        `${process.env.NAME ?? ''} ${await request.text()}\n`
+      )
       return new Response()
     }
+    if (pathname === '/plain')
+      return new Response(
+        '<body style="background:#063;color:#fff"><h1>Plain',
+        {
+          headers: { 'content-type': 'text/html' }
+        }
+      )
     const file = Bun.file(dir + (pathname === '/' ? '/index.html' : pathname))
     if (!(await file.exists())) return new Response(null, { status: 404 })
     if (pathname === '/')

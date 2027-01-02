@@ -54,6 +54,8 @@ export interface Job {
   href?: string
   when: string
   detail: string
+  /** Words in `detail` that lead somewhere. */
+  proof?: { words: string; href: string }
   results?: readonly Result[]
   /** For a job without results. */
   shot?: ShotName
@@ -70,18 +72,6 @@ export const JOB: Job = {
     'I build the platform behind Eva, Evolve’s internal AI agent, with the evals, tracing, and sandboxes it takes to trust one with real work. I also rebuilt the acquisition funnel and the onboarding flow behind it, which together added about $8.5M in annualized booking revenue.',
   results: [
     {
-      title: 'How a hackathon rebuilt Evolve’s front door',
-      href: 'https://burry.blog/how-a-hackathon-rebuilt-evolves-front-door-d4249ba41c63',
-      detail:
-        'Evolve’s RFI (request for information) flow is the top of its acquisition funnel, where visitors turn into leads. I wrote about rebuilding it at a hackathon and then spending a year on experimentation, Web Vitals, and reliability to raise the lead conversion rate.',
-      figures: [
-        ['+250 bps', 'cumulative lift in leads'],
-        ['20%', 'peak conversion rate, a two\u2011year record'],
-        ['+$3M', 'annualized booking revenue']
-      ],
-      shot: 'rfi'
-    },
-    {
       title: 'Eva, an agent the whole company teaches',
       href: 'https://lnkd.in/p/gp_aFZWd',
       detail:
@@ -92,6 +82,18 @@ export const JOB: Job = {
         ['262', 'tools across more than a dozen systems']
       ],
       shot: 'eva'
+    },
+    {
+      title: 'How a hackathon rebuilt Evolve’s front door',
+      href: 'https://burry.blog/how-a-hackathon-rebuilt-evolves-front-door-d4249ba41c63',
+      detail:
+        'Evolve’s RFI (request for information) flow is the top of its acquisition funnel, where visitors turn into leads. I wrote about rebuilding it at a hackathon and then spending a year on experimentation, Web Vitals, and reliability to raise the lead conversion rate.',
+      figures: [
+        ['+250 bps', 'cumulative lift in leads'],
+        ['20%', 'peak conversion rate, a two\u2011year record'],
+        ['+$3M', 'annualized booking revenue']
+      ],
+      shot: 'rfi'
     }
   ]
 }
@@ -143,6 +145,10 @@ export const PREVIOUS_JOBS: readonly Job[] = [
     when: 'Co-founder, 2018 to 2020',
     detail:
       'Pallet was a procurement marketplace for construction that I co-founded in college, and there is a patent application to show for it.',
+    proof: {
+      words: 'patent application',
+      href: 'https://patents.google.com/patent/US20200242174A1/en'
+    },
     shot: 'pallet',
     small: true
   }

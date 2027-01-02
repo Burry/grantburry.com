@@ -1,7 +1,7 @@
 import type { Child } from '@workspace/html'
 
 import type { IconName } from '@/content/icons'
-import { INTRO, LINKS, RESUME, SITE } from '@/content/site'
+import { INTRO, SITE } from '@/content/site'
 
 import { Icon } from './icon'
 import { Ink } from './lit'
@@ -53,15 +53,9 @@ export const Hero = () => (
         <p class="scrim max-w-[54ch] text-[0.9375rem]/relaxed text-pretty text-white md:text-lg/relaxed">
           {INTRO}
         </p>
-        <div
-          data-slabs
-          class="grid gap-x-6 gap-y-12 sm:grid-cols-2 xl:w-[37rem]"
-        >
-          <Slab href={LINKS[0].href} icon="envelope" class="hdr-red bg-primary">
-            Prompt me
-          </Slab>
-          <Slab href={RESUME} icon="out" class="hdr-white bg-white">
-            Read my résumé
+        <div data-slabs class="sm:w-80">
+          <Slab href="#links" icon="below" class="hdr-red bg-primary">
+            Get in touch
           </Slab>
         </div>
       </div>

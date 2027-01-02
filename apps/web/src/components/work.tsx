@@ -23,10 +23,14 @@ const Figure = ({ value, label }: { value: string; label: string }) => (
 
 /**
  * What came out of a job, in words above the screens. Two of them side by side
- * share their rows, so that each part starts on the same line in both.
+ * share their rows, so that each part starts on the same line in both. Below
+ * that they are plain columns, because nested grids take phones seconds.
  */
 const Outcome = ({ result }: { result: Result }) => (
-  <Panel href={result.href} class="row-span-4 grid grid-rows-subgrid">
+  <Panel
+    href={result.href}
+    class="flex flex-col lg:row-span-4 lg:grid lg:grid-rows-subgrid"
+  >
     <span class="flex items-start justify-between gap-6 p-(--pad)">
       <span class="display trim block text-xl text-balance md:text-2xl">
         <Ink>{result.title}</Ink>
@@ -51,9 +55,24 @@ const Outcome = ({ result }: { result: Result }) => (
   </Panel>
 )
 
+/** What a job was, with a link on the words that have proof. */
+function Detail({ job: { detail, proof } }: { job: Job }) {
+  if (!proof) return <Numbers>{detail}</Numbers>
+  const [before = '', after = ''] = detail.split(proof.words)
+  return (
+    <>
+      <Numbers>{before}</Numbers>
+      <External href={proof.href} class="inline-link">
+        {proof.words}
+      </External>
+      <Numbers>{after}</Numbers>
+    </>
+  )
+}
+
 /** One card for each company, with what came out of it next to who it is. */
 function Company({ job }: { job: Job }) {
-  const { name, href, when, detail, results, shot, small } = job
+  const { name, href, when, results, shot, small } = job
   const several = results && results.length > 1
   const logo = (
     <CompanyLogo name={name} class="text-[clamp(2.75rem,2rem+1.5vw,3.5rem)]" />
@@ -61,10 +80,10 @@ function Company({ job }: { job: Job }) {
   return (
     <article
       class={[
-        'grid grid-cols-1 border bg-black/85',
+        'flex flex-col border bg-black/85',
         small
-          ? 'content-between'
-          : 'md:col-span-2 xl:grid-cols-[minmax(19rem,1fr)_2.4fr]'
+          ? 'justify-between'
+          : 'md:col-span-2 xl:grid xl:grid-cols-[minmax(19rem,1fr)_2.4fr]'
       ]}
     >
       <div class="flex flex-col gap-8 p-(--pad)">
@@ -84,13 +103,13 @@ function Company({ job }: { job: Job }) {
             <Numbers>{when}</Numbers>
           </p>
           <p class="trim leading-relaxed text-pretty xl:text-sm/relaxed 2xl:text-base/relaxed">
-            <Numbers>{detail}</Numbers>
+            <Detail job={job} />
           </p>
         </div>
       </div>
       <div
         class={[
-          'grid border-t',
+          'flex flex-col border-t lg:grid',
           !small && 'xl:border-t-0 xl:border-l',
           several && 'divide-y lg:grid-cols-2 lg:divide-x lg:divide-y-0'
         ]}
@@ -106,7 +125,7 @@ function Company({ job }: { job: Job }) {
 
 export const Work = () => (
   <Section id="work" title="Work">
-    <div class="grid gap-(--pad) md:grid-cols-2">
+    <div class="flex flex-col gap-(--pad) md:grid md:grid-cols-2">
       <Company job={JOB} />
       <h3 class="display trim mt-10 text-3xl md:col-span-2 md:mt-16 md:text-4xl">
         <Ink>Before that</Ink>

@@ -47,6 +47,7 @@ export function files(columns: number): Record<string, string> {
       job.when,
       job.detail,
       job.href,
+      job.proof?.href,
       ...(results ?? [])
     )
     return [fileOf('work', job.name), text]

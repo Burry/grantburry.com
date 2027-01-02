@@ -125,7 +125,9 @@ function work([name]: readonly string[], { ink, width }: Context): Output {
       [ink.dim(job.when)],
       text(job.detail),
       ...(results ?? []),
-      ...(job.href ? [[ink.link(job.href, new URL(job.href).host)]] : [])
+      ...[job.href, job.proof?.href]
+        .filter((href) => href !== undefined)
+        .map((href) => [ink.link(href, new URL(href).host)])
     ]),
     width
   )

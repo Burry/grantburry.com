@@ -54,6 +54,7 @@
   @supports (animation-timeline: view()) {
     animation: trophy linear both;
     animation-timeline: --trophy;
+    animation-range: exit calc(0% - 100vh) exit 100%;
   }
 
   [data-motion='off'] & {
@@ -61,7 +62,8 @@
   }
 }
 
-/* The middle of the screen passes from above a trophy to below it. */
+/* The middle of the screen passes from above a trophy to below it, over the same
+ * range as in `slab.css`. */
 @keyframes trophy {
   from {
     transform: translate(var(--vx), -50vh) perspective(var(--eye))

@@ -244,7 +244,7 @@ const LIVED: readonly Place[] = [
   { name: 'Boulder', at: [40.01, -105.27] },
   { name: 'Denver', at: [39.74, -104.99] },
   { name: 'Sunnyvale', at: [37.37, -122.04] },
-  { name: 'Manhattan', at: [40.78, -73.97] }
+  { name: 'New York', at: [40.74, -73.99] }
 ]
 
 /** Places I stayed in. Airports where I only changed planes are left out. */

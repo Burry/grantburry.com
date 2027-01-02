@@ -3,7 +3,7 @@ import { clamp, damp } from '@/lib/math'
 
 import { dot, type Pose } from './camera'
 import { towards } from './cells'
-import { PINS, poseFor, VIEWS } from './views'
+import { lookFrom, PINS, poseFor, VIEWS } from './views'
 
 /** How long the land takes to appear, in seconds. */
 const APPEAR = 2
@@ -13,6 +13,9 @@ const SPIN = 3
 const REST = 3
 /** How far someone can turn it up or down. */
 const MAX_LATITUDE = 75
+/** How close someone can come, and how far they can step back. */
+const CLOSEST = 0.05
+const FARTHEST = 1.6
 /** Less than this is not worth another frame. */
 const STILL = 1e-3
 
@@ -81,6 +84,14 @@ export function createMotion() {
       rested = 0
     },
 
+    /** Comes closer by a factor, or steps back below 1. */
+    zoom(by: number) {
+      const reach = Math.min(FARTHEST, Math.max(CLOSEST, pose.reach / by))
+      Object.assign(pose, lookFrom(reach))
+      target = { ...target, ...lookFrom(reach) }
+      rested = 0
+    },
+
     /** Moves on by `dt` seconds, and tells whether there is more to come. */
     advance(dt: number, motion: boolean) {
       let moving = false
@@ -100,7 +111,9 @@ export function createMotion() {
         moving = true
       }
       const view = VIEWS[atlas]
-      if (motion && view.spins && !picked && !state.hovered && rested > REST)
+      const whole = target.reach >= view.reach
+      const idle = !picked && !state.hovered && rested > REST
+      if (motion && view.spins && whole && idle)
         target = { ...target, lon: target.lon - SPIN * dt }
 
       for (const key of ['lat', 'lon', 'rise', 'tilt'] as const)

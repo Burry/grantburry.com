@@ -125,6 +125,25 @@ describe('the motion', () => {
     expect(spins()).toBe(false)
   })
 
+  test('zooms between the whole earth and its surface', () => {
+    const motion = createMotion()
+    motion.show('traveled')
+    motion.advance(0.1, false)
+    expect(motion.pose.rise).toBe(0)
+    motion.zoom(4)
+    motion.advance(0.1, false)
+    expect(motion.pose.reach).toBeCloseTo(1.12 / 4)
+    expect(motion.pose.rise).toBe(1)
+    const { lon } = motion.pose
+    for (let i = 0; i < 100; i++) motion.advance(0.1, true)
+    expect(motion.pose.lon).toBe(lon)
+
+    motion.zoom(1000)
+    expect(motion.pose.reach).toBeCloseTo(0.05)
+    motion.zoom(0.001)
+    expect(motion.pose.reach).toBeCloseTo(1.6)
+  })
+
   test('only snows where people ski', () => {
     const motion = createMotion()
     motion.show('skied')

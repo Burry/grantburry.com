@@ -1,4 +1,5 @@
 import { type Atlas, ATLASES, type Place, ROUTES } from '@/content/places'
+import { clamp } from '@/lib/math'
 
 import type { Pose } from './camera'
 
@@ -15,22 +16,28 @@ const flightsTo = ({ airports = [] }: Place) =>
     .map(({ flights }) => flights)
     .reduce((sum, flights) => sum + flights, 0)
 
+/**
+ * How to look at the earth from a distance: as a whole, or over its surface
+ * towards the horizon.
+ */
+export function lookFrom(reach: number) {
+  const near = clamp((1.1 - reach) / 0.65)
+  const rise = near * near * (3 - 2 * near)
+  return { reach, rise, tilt: rise * (34 - 24 * reach) }
+}
+
 export const VIEWS: Record<Atlas['id'], View> = {
   lived: {
     lat: 41,
     lon: -98,
-    rise: 1,
-    tilt: 24,
-    reach: 0.42,
+    ...lookFrom(0.42),
     routes: 0,
     tower: () => ({ height: 0.16, pointed: 0 })
   },
   traveled: {
     lat: 32,
     lon: -96,
-    rise: 0,
-    tilt: 0,
-    reach: 1.12,
+    ...lookFrom(1.12),
     spins: true,
     routes: 1,
     tower: (place) => ({
@@ -41,9 +48,7 @@ export const VIEWS: Record<Atlas['id'], View> = {
   skied: {
     lat: 43.5,
     lon: -113.5,
-    rise: 1,
-    tilt: 30,
-    reach: 0.17,
+    ...lookFrom(0.17),
     routes: 0,
     snows: true,
     tower: () => ({ height: 0.2, pointed: 1 })
@@ -51,7 +56,7 @@ export const VIEWS: Record<Atlas['id'], View> = {
 }
 
 /** What a place looks like from up close. */
-const CLOSE = { rise: 1, tilt: 34, reach: 0.15 }
+const CLOSE = lookFrom(0.15)
 
 /** Every place on every map, in the order of the names in the page. */
 export const PINS = ATLASES.flatMap(({ id, places }) =>

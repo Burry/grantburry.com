@@ -111,6 +111,7 @@
     [data-side] {
       animation: slab linear both;
       animation-timeline: --slab;
+      animation-range: exit calc(0% - 100vh) exit 100%;
     }
   }
 
@@ -123,7 +124,8 @@
   }
 }
 
-/* From the moment a block enters at the bottom until it leaves at the top. */
+/* From one screen below the top until a block leaves there. The range starts at the
+ * top, because the bottom moves whenever Safari's controls come and go. */
 @keyframes slab {
   from {
     transform: translate(var(--vx), calc(-50vh + var(--vy)))

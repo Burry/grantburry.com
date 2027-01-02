@@ -1,8 +1,8 @@
 /*
  * The corridor stands still behind the page. Safari on iPhone shows the page
  * through its controls, but cuts off anything fixed. So there, the corridor is
- * part of a page that is wider than the screen, and a scroll timeline keeps it in
- * place. `lib/viewport.ts` measures how far it has to reach.
+ * sticky, in a page that is wider than the screen. `lib/viewport.ts` measures how
+ * far it has to reach.
  */
 .corridor-page,
 .corridor {
@@ -54,30 +54,30 @@
   }
 
   .corridor {
-    position: absolute;
-    inset-inline: var(--reach-x);
-    animation: stand-still linear both;
-    animation-timeline: scroll(root);
-  }
-}
-
-@keyframes stand-still {
-  to {
-    transform: translateY(var(--scroll-range));
+    position: sticky;
+    inset: 0 auto auto;
+    /* It takes no room, so that it stays until the very end of the page. */
+    margin: 0 var(--reach-x) -100lvh;
   }
 }
 
 /* With controls down the side there are none at the top. The page is wider than
- * the screen now, so it must not move sideways. */
+ * the screen now, so it must not move sideways. Safari asks whatever is under the
+ * finger, and under those controls that is only the corridor. */
 [data-rail] {
   overflow-x: hidden;
+  overscroll-behavior-x: none;
 
-  .corridor-page::before {
-    content: none;
+  .corridor-page {
+    pointer-events: auto;
+
+    &::before {
+      content: none;
+    }
   }
 
-  &:not([data-zoomed]),
-  &:not([data-zoomed]) body {
+  &:not([data-zoomed]) :is(body, .corridor-page),
+  &:not([data-zoomed]) {
     touch-action: pan-y;
   }
 }

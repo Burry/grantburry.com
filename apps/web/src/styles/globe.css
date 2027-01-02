@@ -5,8 +5,8 @@
   background: #000;
   cursor: grab;
   user-select: none;
-  /* Up and down stays with the page, and sideways turns the earth. */
-  touch-action: pan-y;
+  /* One finger turns the earth and two come closer, while the page stays. */
+  touch-action: none;
 
   &[data-over] {
     cursor: pointer;

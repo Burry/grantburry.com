@@ -26,18 +26,12 @@ export function reachOf(page: Size, screen: Size) {
   return { x: within(fit?.x, SMALLEST_RAIL), y: within(fit?.y) }
 }
 
-/**
- * Whether a scroll timeline can hold the corridor in place. In Safari they left
- * the main thread in 26.4, which is also the release that got grid lanes.
- */
-export const canReach = () =>
-  CSS.supports('-webkit-touch-callout: none') &&
-  CSS.supports('animation-timeline: scroll()') &&
-  CSS.supports('display: grid-lanes')
+/** Only Safari on iOS and iPadOS knows this one. */
+const onPhone = () => CSS.supports('-webkit-touch-callout: none')
 
 /** Lets the corridor reach under Safari's controls, and keeps up with them. */
 export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
-  if (!canReach()) return
+  if (!onPhone()) return
   const root = document.documentElement
   // Safari calls for a measurement in every frame while its controls move. On
   // the root, each of them would restyle the whole page.
@@ -47,22 +41,20 @@ export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
   const measure = () => {
     const page = { width: root.clientWidth, height: corridor.offsetHeight }
     const { x, y } = reachOf(page, screen)
-    // Safari measures its scroll timeline the same way.
-    const range = Math.max(0, root.scrollHeight - innerHeight)
-    if (measured === (measured = String([x, y, range]))) return
+    if (measured === (measured = String([x, y]))) return
     root.toggleAttribute('data-reach', true)
     root.toggleAttribute('data-rail', x > 0)
     style.setProperty('--reach-x', `${x}px`)
     style.setProperty('--reach-y', `${y}px`)
-    style.setProperty('--scroll-range', `${range}px`)
   }
   measure()
 
-  observe(new ResizeObserver(measure), [document.body, corridor], signal)
+  observe(new ResizeObserver(measure), [root, corridor], signal)
   addEventListener('resize', measure, { signal })
-  // Moving the focus can still scroll the page sideways.
+  // Moving the focus can still scroll the page sideways. Correcting that before
+  // Safari is done would fight with the finger.
   addEventListener(
-    'scroll',
+    'scrollend',
     () => {
       if (scrollX <= 0 || !('rail' in root.dataset)) return
       if (zoomedIn(window.visualViewport)) return
@@ -73,8 +65,7 @@ export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
 
   onEnd(signal, () => {
     for (const name of ['reach', 'rail']) delete root.dataset[name]
-    for (const name of ['--reach-x', '--reach-y', '--scroll-range'])
-      style.removeProperty(name)
+    for (const name of ['--reach-x', '--reach-y']) style.removeProperty(name)
   })
 }
 
@@ -91,7 +82,7 @@ const zoomedIn = (view: VisualViewport | null) => (view?.scale ?? 1) > 1.01
 export function holdZoom(root: HTMLElement, signal: AbortSignal) {
   const view = window.visualViewport
   const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
-  if (!view || !meta || !CSS.supports('-webkit-touch-callout: none')) return
+  if (!view || !meta || !onPhone()) return
   const { content } = meta
   let pinching = false
 
@@ -139,7 +130,7 @@ const ADDRESS_BAR = 48
 export function avoidKeyboard(element: HTMLElement, signal: AbortSignal) {
   const view = window.visualViewport
   if (!view) return
-  const floats = CSS.supports('-webkit-touch-callout: none')
+  const floats = onPhone()
   let measured = ''
   let leaving: ReturnType<typeof setTimeout> | undefined
 
