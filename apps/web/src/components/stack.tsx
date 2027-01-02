@@ -166,10 +166,7 @@ function Controls() {
   )
 }
 
-/**
- * The tools behind the work, as a pile in which everything rests on what is
- * below it. Picking one up shows what it is for.
- */
+/** The tools behind the work, as a pile. Picking one up shows what it is for. */
 export const Stack = () => (
   <Section id="stack" title="Stack">
     <div class="@container">
@@ -179,9 +176,7 @@ export const Stack = () => (
           class="pointer-events-none absolute inset-0 size-full"
         />
         <p class="pile-hint text-sm/relaxed text-pretty text-muted-foreground trim">
-          Everything I ship rests on whatever is underneath it, starting with
-          the tools on my desk. Open one to see what I use it for, or pick it up
-          and throw it at the rest.
+          These are the tools I build with. Open one to see what I use it for.
         </p>
         <div aria-live="polite">
           {STACK.map((shelf) =>

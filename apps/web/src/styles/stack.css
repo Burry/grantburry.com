@@ -22,12 +22,9 @@
   position: absolute;
   top: var(--pad);
   left: var(--pad);
-  max-width: min(44ch, 100% - 2 * var(--pad));
+  /* One sentence on each line. */
+  max-width: min(36ch, 100% - 2 * var(--pad));
   transition: opacity 300ms;
-
-  @container (width >= 34rem) {
-    max-width: 30ch;
-  }
 
   [data-picked] > & {
     opacity: 0;
