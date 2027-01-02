@@ -93,7 +93,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide.
 - Side quests stay small. `PROJECTS` is newest first, and each has the year of its first real commit. The first two cards are bigger, so every row is full at one, two and three columns. Only link to what is public.
 - Every side quest has a recording of the real thing with made-up data. Films and shows in it are open ones, such as those of the Blender Studio, and no score or review is made up for them. BRRR.money is private, so its front only shows the demo of its console, without names of markets or strategies.
-- A card with a `back` turns over while a mouse is on it, and with each tap or key. `TwoSided` covers it with a button that stays flat, so the card never turns away from under the pointer. Only the side that shows plays its recording. The back of BRRR.money is white, like the meme site it shows. Keep that recording's slider under 90, because the word flashes too often above that.
+- A card with a `back` turns over while a mouse is on it, and with each tap or key. `TwoSided` covers it with a button that stays flat, so the card never turns away from under the pointer. Without scripts, the back is below the front. Only the side that shows plays its recording. The back of BRRR.money is white, like the meme site it shows. Keep that recording's slider under 90, because the word flashes too often above that.
 - Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools, links and side quests are in `stack-marks.ts`, `link-marks.ts` and `project-marks.ts`, cropped to their edges and filled with the even-odd rule. Side quests get a glyph and never a wordmark, because their name is next to it. Their comments say where they are from.
 - The trophies in `trophies.ts` are our own drawings. Never use the real seal of the Federal Reserve, which federal law protects. The one in the money printer meme is a drawing of ours as well, with a flag, a fan of bills and other words.
 - Numbers in running text go through `Numbers`, which rolls them as they come into view. `Ink` and `Numbers` can wrap each other.
@@ -184,7 +184,7 @@ Run `bun run verify` and `bun run build` before pushing.
 ## The service worker
 
 - `worker/sw.ts` configures Serwist, and `main.ts` registers it through `virtual:serwist`, in builds only. It is there for when the connection is gone.
-- Pages always come from the network. `index.html` is saved with the script, styles and fonts that it can't start without, and only shows up offline. `directoryIndex` is empty for that reason, because Serwist would otherwise answer `/` with the saved page.
+- Pages always come from the network. `index.html` is saved with the script, styles and fonts that it can't start without, and only shows up offline. Serwist answers from its saved files first, so the route for pages goes in front of its own.
 - Other files in `/assets` are kept once someone has seen them, and a new version starts over.
 - `build/worker.ts` uses the parts of `@serwist/vite` instead of its `serwist()` plugin, which would build the worker before `prerender` has written the pages.
 

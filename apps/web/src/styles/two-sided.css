@@ -28,6 +28,10 @@
     overflow: hidden;
     background: #000;
     backface-visibility: hidden;
+
+    @variant noscript {
+      height: auto;
+    }
   }
 
   /* A recording only loads and plays on the side that shows. */
@@ -46,11 +50,21 @@
   inset: 0;
   transform: rotateY(180deg);
 
+  /* Nothing turns the card without scripts, so the back goes below the front. */
+  @variant noscript {
+    position: static;
+    transform: none;
+  }
+
   /* Takes the size of the card instead of giving it one, and shows all of it. */
   img,
   video {
     position: absolute;
     inset: 0;
     object-fit: contain;
+
+    @variant noscript {
+      position: static;
+    }
   }
 }

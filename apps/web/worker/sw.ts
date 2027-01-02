@@ -1,8 +1,10 @@
 import {
   CacheFirst,
   cacheNames,
+  NavigationRoute,
   NetworkOnly,
   type PrecacheEntry,
+  PrecacheFallbackPlugin,
   Serwist
 } from 'serwist'
 
@@ -19,18 +21,12 @@ async function dropOldCaches() {
 
 self.addEventListener('activate', (event) => event.waitUntil(dropOldCaches()))
 
-new Serwist({
+const serwist = new Serwist({
   precacheEntries: MANIFEST,
-  // Otherwise / would be the saved page, also while there is a newer one.
-  precacheOptions: { directoryIndex: '' },
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
-    {
-      matcher: ({ request }) => request.mode === 'navigate',
-      handler: new NetworkOnly()
-    },
     {
       // Hashed files never change. Videos arrive in pieces, which can't be kept.
       matcher: ({ request, sameOrigin, url }) =>
@@ -39,13 +35,17 @@ new Serwist({
         !request.headers.has('range'),
       handler: new CacheFirst({ cacheName: 'assets' })
     }
-  ],
-  fallbacks: {
-    entries: [
-      {
-        url: '/index.html',
-        matcher: ({ request }) => request.mode === 'navigate'
-      }
-    ]
-  }
-}).addEventListeners()
+  ]
+})
+
+const savedPage = new PrecacheFallbackPlugin({
+  fallbackUrls: ['/index.html'],
+  serwist
+})
+// Serwist looks among the saved files first, where an old page would be found
+// while there is a newer one. So this goes in front of that.
+serwist.routes
+  .get('GET')
+  ?.unshift(new NavigationRoute(new NetworkOnly({ plugins: [savedPage] })))
+
+serwist.addEventListeners()

@@ -122,6 +122,9 @@ async function visit(left?: readonly string[]) {
   return Object.assign(worker, {
     disconnect: () => {
       network = offline
+    },
+    deploy: () => {
+      network = (path) => Promise.resolve(new Response(`newer ${path}`))
     }
   })
 }
@@ -135,6 +138,18 @@ test('pages come from the network, and from the cache without one', async () => 
   expect(await get('/', 'navigate')).toBe('fresh /index.html')
   expect(await get('/nowhere', 'navigate')).toBe('fresh /index.html')
   expect(await get('/assets/index.js')).toBe('fresh /assets/index.js')
+})
+
+test('a saved page never stands in for a newer one', async () => {
+  const { get, deploy, disconnect } = await visit()
+  const addresses = ['/', '/index.html', '/index', '/index.html?utm_source=a']
+  deploy()
+  for (const address of addresses)
+    expect(await get(address, 'navigate')).toStartWith('newer /')
+
+  disconnect()
+  for (const address of addresses)
+    expect(await get(address, 'navigate')).toBe('fresh /index.html')
 })
 
 test('it keeps hashed files that it has seen', async () => {
