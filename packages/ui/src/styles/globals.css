@@ -1,0 +1,207 @@
+@import 'tailwindcss';
+@import '@fontsource/chakra-petch/latin-500.css';
+@import '@fontsource/chakra-petch/latin-600.css';
+@import '@fontsource-variable/geist-mono';
+
+@custom-variant hdr {
+  @supports (dynamic-range-limit: no-limit) {
+    @media (dynamic-range: high) and (forced-colors: none) {
+      @slot;
+    }
+  }
+}
+
+/* A control that turned white, and what is on one that didn't. A tap leaves
+ * `:hover` behind, so only what can hover counts. */
+@custom-variant lit {
+  &:is(:focus-visible, [aria-pressed='true'], [data-held]) {
+    @slot;
+  }
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+@custom-variant unlit {
+  &:not(.group:is(:focus-visible, [aria-pressed='true'], [data-held]) *) {
+    @media (hover: none) {
+      @slot;
+    }
+    @media (hover: hover) {
+      &:not(.group:hover *) {
+        @slot;
+      }
+    }
+  }
+}
+
+@theme inline {
+  --font-heading: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-mono);
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+}
+
+/* Dark only. Black is #000, white is #fff, and red is #f00. */
+:root {
+  color-scheme: dark;
+  --background: #000;
+  --foreground: #fff;
+  --primary: #f00;
+  --muted-foreground: #a8a8a8;
+  --border: rgb(255 255 255 / 20%);
+  --ring: #fff;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+
+  html {
+    @apply bg-background text-foreground;
+    scrollbar-color: #fff #000;
+    /* Keeps what has the focus clear of the box at the bottom. */
+    scroll-padding-block: calc(1.5rem + env(safe-area-inset-top)) 6rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Brighter headings make grey text look darker than it is. */
+  @supports (dynamic-range-limit: no-limit) {
+    @media (dynamic-range: high) and (forced-colors: none) {
+      html {
+        --muted-foreground: #c8c8c8;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='off']) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    @apply font-mono antialiased;
+    font-variant-ligatures: none;
+  }
+
+  ::selection {
+    background: #f00;
+    color: #000;
+  }
+
+  :focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility display {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+/*
+ * Takes the empty space above the capitals and below the baseline away, so that
+ * a distance is measured from the letters themselves.
+ */
+@utility trim {
+  text-box: trim-both cap alphabetic;
+}
+
+@utility display-outline {
+  color: #000;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #fff;
+
+  @media (forced-colors: active) {
+    color: CanvasText;
+    -webkit-text-stroke: 0;
+  }
+}
+
+/* A soft shadow behind copy, so the grid can pass behind it. */
+@utility scrim {
+  background: rgb(0 0 0 / 85%);
+  box-shadow: 0 0 2.5rem 1.75rem rgb(0 0 0 / 85%);
+}
+
+/*
+ * Light brighter than white. CSS has no widely supported name for that, but an
+ * image tagged as PQ has it, and can fill text. `hdr-swatches.ts` writes them.
+ * SDR white looks dim next to a lone bright spot, so use these for every heading,
+ * logo and filled button alike.
+ */
+@utility hdr-white {
+  @variant hdr {
+    background-image: url('../assets/hdr-white.png');
+  }
+}
+
+@utility hdr-red {
+  @variant hdr {
+    background-image: url('../assets/hdr-red.png');
+  }
+}
+
+/* For a span of its own. The padding is room for the tails of letters. */
+@utility hdr-ink {
+  @variant hdr {
+    @variant unlit {
+      margin: -0.2em -0.05em;
+      padding: 0.2em 0.05em;
+      background-image: url('../assets/hdr-white.png');
+      background-clip: text;
+      color: transparent;
+
+      /* For the digits in `islands/rolling.ts`. */
+      --ink-image: url('../assets/hdr-white.png');
+      --ink-color: transparent;
+    }
+  }
+}
+
+/* The same for the lines of `display-outline`, whose letters stay black. */
+@utility hdr-outline {
+  @variant hdr {
+    margin: -0.2em -0.05em;
+    padding: 0.2em 0.05em;
+    background-image: url('../assets/hdr-white.png');
+    background-clip: text;
+    -webkit-text-stroke-color: transparent;
+  }
+}
+
+/* The two layers of `Lit`. */
+@utility hdr-lit {
+  display: none;
+
+  @variant hdr {
+    @variant unlit {
+      display: inline;
+    }
+  }
+}
+
+@utility hdr-unlit {
+  @variant hdr {
+    @variant unlit {
+      visibility: hidden;
+    }
+  }
+}

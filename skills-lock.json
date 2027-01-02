@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "modern-web-guidance": {
+      "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+      "computedHash": "cea4e1fd92b904de76fde0c8509b57ee371872d132aedcf67ba343579371d5f9",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github"
+    },
+    "vercel-cli": {
+      "commit": "1171826449869b98c484b5932583f70cace3f924",
+      "computedHash": "89bc7dc7aed726d90ce3f4001a263f533a549d3cbc365695880eec8ea5693524",
+      "skillPath": "skills/vercel-cli/SKILL.md",
+      "source": "vercel/vercel",
+      "sourceType": "github"
+    },
+    "vgpu": {
+      "commit": "542bc017190f2d09fb6728aada629d102ab59660",
+      "computedHash": "d9afe5984947096c55200a214345e826b8070559bf8a177514fdd02901562daf",
+      "skillPath": "skills/vgpu/SKILL.md",
+      "source": "vercel-labs/vgpu",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

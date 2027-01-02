@@ -1,0 +1,23 @@
+{
+  "name": "@workspace/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./globals.css": "./src/styles/globals.css",
+    "./assets/*": "./src/assets/*",
+    "./lib/*": "./src/lib/*.ts"
+  },
+  "scripts": {
+    "hdr-swatches": "bun scripts/hdr-swatches.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist-mono": "^6.0.2",
+    "@fontsource/chakra-petch": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:"
+  }
+}

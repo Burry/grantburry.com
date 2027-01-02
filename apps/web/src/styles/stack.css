@@ -1,0 +1,206 @@
+/* One `em` is a block. Every phone has as many from wall to wall, so the same
+ * drop ends in the same pile. */
+.pile {
+  position: relative;
+  overflow: clip;
+  height: max(12em, 29rem);
+  font-size: calc(100cqi / 10);
+  /* Scrolling stays with the page, and the rest is for knocking things over. */
+  touch-action: pan-y;
+
+  @container (width < 22rem) {
+    height: 31.5rem;
+  }
+
+  @container (width >= 34rem) {
+    height: max(8.6em, 27rem);
+    font-size: min(calc(100cqi / 16), 5rem);
+  }
+}
+
+.pile-hint {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  max-width: min(44ch, 100% - 2 * var(--pad));
+  transition: opacity 300ms;
+
+  @container (width >= 34rem) {
+    max-width: 30ch;
+  }
+
+  [data-picked] > & {
+    opacity: 0;
+  }
+}
+
+.pile-detail {
+  position: absolute;
+  inset: 0 0 3.5rem;
+  display: none;
+  place-items: center;
+  padding: var(--pad);
+
+  &[data-open] {
+    display: grid;
+    animation: surface 400ms 120ms ease-out both;
+  }
+
+  [data-motion='off'] & {
+    animation: none;
+  }
+}
+
+@keyframes surface {
+  from {
+    opacity: 0;
+  }
+}
+
+.block-face {
+  --size: 1;
+
+  position: absolute;
+  bottom: calc(var(--size) * -0.5em);
+  left: calc(50% - var(--size) * 0.5em);
+  display: grid;
+  place-items: center;
+  width: calc(var(--size) * 1em);
+  height: calc(var(--size) * 1em);
+  outline-offset: 3px;
+  background-color: #000;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
+  color: #fff;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transform: translate(
+    calc(var(--column) * 1em),
+    calc((var(--level) + 0.5) * -1em)
+  );
+  transition:
+    background-color 150ms,
+    color 150ms;
+
+  svg {
+    width: 56%;
+    height: 56%;
+  }
+
+  @variant lit {
+    @apply hdr-white;
+    z-index: 1;
+    background-color: #fff;
+    box-shadow: none;
+    color: #000;
+  }
+
+  /* A finger on a block moves that, and not the page. */
+  html:not([data-motion='off']) .pile:not([data-picked]) & {
+    touch-action: none;
+  }
+
+  &[data-held] {
+    z-index: 2;
+    cursor: grabbing;
+  }
+
+  [data-moving] & {
+    will-change: transform;
+  }
+
+  [data-waiting] &,
+  &[data-gone] {
+    pointer-events: none;
+  }
+
+  [data-waiting] & {
+    opacity: 0;
+  }
+}
+
+/* Nothing falls without a script, and nothing opens, so this becomes a list. */
+@media (scripting: none) {
+  .pile {
+    height: auto;
+  }
+
+  .pile :is(canvas, .pile-hint, .block-face, [data-seat]) {
+    display: none;
+  }
+
+  .pile > [aria-live] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  }
+
+  .pile-detail {
+    position: static;
+    display: block;
+    container-type: inline-size;
+
+    &:has(.wires) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* A light takes one route after the other. All stretches share a clock, and each
+ * starts when the light gets there. */
+.wires {
+  --half: 1.25rem;
+
+  position: relative;
+  height: calc(2 * var(--half));
+
+  @container (width >= 56rem) {
+    --half: 1.75rem;
+  }
+}
+
+.wire {
+  position: absolute;
+  background: #6b6b6b;
+}
+
+.light {
+  position: absolute;
+  overflow: clip;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--way), transparent, #fff);
+    translate: var(--from);
+    animation: travel 12s var(--start) linear infinite;
+  }
+
+  &[data-way='down'] {
+    --way: 180deg;
+    --from: 0 -100%;
+    --to: 0 100%;
+  }
+
+  &[data-way='left'] {
+    --way: 270deg;
+    --from: 100% 0;
+    --to: -100% 0;
+  }
+
+  &[data-way='right'] {
+    --way: 90deg;
+    --from: -100% 0;
+    --to: 100% 0;
+  }
+
+  [data-motion='off'] & {
+    display: none;
+  }
+}
+
+@keyframes travel {
+  4.5%,
+  to {
+    translate: var(--to);
+  }
+}

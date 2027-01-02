@@ -1,0 +1,78 @@
+/*
+ * The front of a trophy is an SVG of 200 by 194. Behind every edge of that is a
+ * plane that goes straight back.
+ */
+.trophy {
+  --size: 8rem;
+  --unit: calc(var(--size) / 200);
+  --height: calc(194 * var(--unit));
+  --eye: max(75vw, 75vh);
+  --vx: var(--x, 50%);
+  --vy: -20vh;
+
+  position: relative;
+  width: var(--size);
+  height: var(--height);
+  view-timeline: --trophy block;
+
+  @media (min-width: 48rem) {
+    --size: 11rem;
+  }
+}
+
+.trophy-sides {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transform: translate(var(--vx), var(--vy)) perspective(var(--eye))
+    translate(calc(-1 * var(--vx)), calc(-1 * var(--vy)));
+  transform-style: preserve-3d;
+
+  span {
+    --light: 255 255 255;
+
+    position: absolute;
+    top: calc(6 * var(--unit));
+    left: 0;
+    width: calc(var(--length) * var(--unit));
+    height: 3.5rem;
+    transform-origin: 0 0;
+    transform: translate(
+        calc(var(--from-x) * var(--unit)),
+        calc(var(--from-y) * var(--unit))
+      )
+      rotateZ(var(--angle)) rotateX(-90deg);
+    backface-visibility: hidden;
+    background:
+      linear-gradient(rgb(var(--light) / 70%), rgb(var(--light) / 6%)), #000;
+  }
+
+  span[data-red] {
+    --light: 255 0 0;
+  }
+
+  @supports (animation-timeline: view()) {
+    animation: trophy linear both;
+    animation-timeline: --trophy;
+    animation-range: exit calc(0% - 100vh) exit 100%;
+  }
+
+  [data-motion='off'] & {
+    animation: none;
+  }
+}
+
+/* The middle of the screen passes from above a trophy to below it, over the same
+ * range as in `slab.css`. */
+@keyframes trophy {
+  from {
+    transform: translate(var(--vx), -50vh) perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), 50vh);
+  }
+
+  to {
+    transform: translate(var(--vx), calc(50vh + var(--height)))
+      perspective(var(--eye))
+      translate(calc(-1 * var(--vx)), calc(-50vh - var(--height)));
+  }
+}

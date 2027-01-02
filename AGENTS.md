@@ -1,46 +1,217 @@
 # AGENTS.md
 
-Guidance for coding agents working on **grantburry.com** — Grant Burry's personal site. (`CLAUDE.md` is a symlink to this file.)
+Guidance for coding agents working on **grantburry.com**, Grant Burry's personal site.
 
 ## Stack
 
-- **Next.js 16 App Router** (`src/app/`) + **React 19** — static content renders as Server Components; the only Client Component is `PgpSection` (`'use client'`), the PGP Copy/Show widget.
-- **Tailwind CSS v4** for styling (CSS-first; theme tokens + global element styles in `src/styles/globals.css`, PostCSS via `postcss.config.mjs`)
-- **TypeScript** (strict) with path aliases `@/components/*`, `@/app/*`, `@/styles/*`
-- **Bun** as the package manager and runtime
-- **PWA** via **Serwist** (`@serwist/next`) — worker source at `src/sw.ts`, generated `public/sw.js` (gitignored)
-- **FontAwesome Pro 7** icons. Installing requires `$FONTAWESOME_NPM_AUTH_TOKEN` (consumed by `bunfig.toml`).
-- **Geist** font via `next/font` (`geist/font/sans`) — exposed as Tailwind's `font-sans`
-- **oxlint** + **oxfmt** for linting/formatting (replaced ESLint + Prettier)
-- **Bun's test runner** (happy-dom) + Testing Library for tests
+- **Bun 1.5** is the package manager, runtime, test runner, type checker, linter and formatter. There is no `tsc`, ESLint, oxlint or Prettier. The docs of the installed version are in `node_modules/.bun/bun-types@*/node_modules/bun-types/docs`.
+- **Vite 8** builds a static site, and `apps/web/build/prerender.ts` turns each page into HTML. We tried Astro and Bun's own bundler with the same page. Astro is the better choice once there are several pages or Markdown content. Until then, it would only add packages and templates that `bun lint` can't read.
+- Pages are **JSX without a framework**. `packages/html` turns it into a string while building, and none of it reaches the browser.
+- Behaviour is **plain TypeScript**, in small islands that take over elements of the finished page.
+- **Tailwind CSS 4** for the styles, with the tokens in `packages/ui`.
+- **vgpu** draws the 3D scene with WebGPU. Shaders are WGSL modules imported as `.wgsl` files.
+- **wterm** and **just-bash** are the terminal and the shell in it, and **NumberFlow** rolls the numbers. They load when they are needed.
+- **TypeScript 7.1** provides editor types. `bun check` does the checking.
 
 ## Commands
 
 ```bash
-bun install           # install deps (needs the FontAwesome Pro token)
-bun dev               # dev server → http://localhost:3000 (Turbopack; SW disabled in dev)
-bun run build         # production build via webpack (Serwist generates the SW)
-bun start             # serve the production build
-bun run lint          # oxlint (strict)
-bun run lint:fix      # oxlint --fix
-bun run format        # oxfmt (writes in place)
-bun run format:check  # oxfmt (check only)
-bun run check         # lint + format check
-bun test              # run the suite (Bun runner + happy-dom + Testing Library)
+bun install
+bun dev                # http://localhost:3000
+bun run build          # static files in apps/web/dist
+bun run preview        # serve the build
+bun run verify         # types, lint, format and tests in parallel
+bun check              # types only
+bun lint --type-aware  # lint only, add --fix to fix
+bun fmt                # format in place
+bun test               # tests only
+bun run --cwd apps/web open-graph  # retake the OpenGraph picture
+bun run --cwd apps/web land        # work out the land on the globe again
 ```
 
-## Conventions
+Never name a package script `check`, `lint`, `fmt` or `compile`. It would shadow Bun's built-in command.
 
-- Formatting is enforced by **oxfmt** (`.oxfmtrc.json`): no semicolons, single quotes, 2-space indent, 80-column width. Run `bun run format` before committing.
-- Linting is **oxlint** under a strict ruleset (`.oxlintrc.json`); keep `bun run lint` clean.
-- Routes live in `src/app/` (`layout.tsx`, `page.tsx`, `not-found.tsx`, `error.tsx`, `global-error.tsx`). Page metadata and the `viewport` export live in `layout.tsx` via the **Metadata API** — not `<Head>`.
-- Page content is `src/components/Home/Home.tsx` (a Server Component). Social buttons are data-driven in `actions.ts`; the self-descriptors in `descriptors.ts`. The interactive PGP widget is `src/components/Home/PgpSection.tsx` (`'use client'`).
-- **No CSS-in-JS and no inline styles** — styling is Tailwind utility classes only. Data-driven colours (per social button / icon) are stored as literal Tailwind class strings in `actions.ts`/`descriptors.ts` (e.g. `bg-[#0a66c2]`, `[--fa-primary-color:#fff]`) so Tailwind's scanner detects them. Never build class names dynamically from runtime values — Tailwind only generates classes it sees as literal source tokens.
-- Tests (`__tests__/`) run on **Bun's test runner** — import from `bun:test`. happy-dom and the jest-dom matchers are wired via the `bunfig.toml` `[test]` preload (`test/`). They're behaviour/interaction tests (no snapshots), and are excluded from `tsc` (Bun transpiles and runs them).
+Run `bun run verify` and `bun run build` before pushing.
 
-## Notes
+## Code
 
-- The production build runs `next build --webpack` because `@serwist/next` is a webpack plugin and doesn't support Turbopack yet. `next dev` still uses Turbopack, with the SW disabled outside production. `public/sw.js` is generated, not committed.
-- `next.config.mjs` wires both the bundle analyzer (`bun run analyze`) and Serwist.
-- CI (`.github/workflows/ci.yml`) runs lint + format + typecheck + test + build on push/PR. It needs a `FONTAWESOME_NPM_AUTH_TOKEN` repository secret to install the Pro packages.
-- Prefer the native `navigator.clipboard` API over third-party clipboard packages (see `PgpSection.tsx`).
+- The compiler and the linter are as strict as they usefully go. `bunfig.toml` turns every category on, and says why some rules are off. An exception in the code needs its reason as well: `// oxlint-disable-next-line unicorn/some-rule -- Why.`
+- Let types be inferred. Write one where it says something that the code doesn't, and never use `any` or a cast that a check can replace.
+- A file has one job and stays under 300 lines. Comments are short, and only say why.
+- It has to work from Safari 16.4, Chrome 111 and Firefox 128, which is what Tailwind needs. Whatever is newer gets a fallback that leaves the page complete.
+- New packages and updates have to be three days old, which `bunfig.toml` sees to.
+
+## Layout
+
+| Path                   | What is there                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `packages/html/`       | The JSX runtime, and the attributes it accepts.                               |
+| `packages/ui/`         | Theme tokens, shared utilities and the HDR swatches.                          |
+| `apps/web/build/`      | The Vite plugins that write the pages and the service worker.                 |
+| `apps/web/scripts/`    | `open-graph.ts` takes the picture for link previews, `land.ts` maps the land. |
+| `apps/web/worker/`     | The service worker, in its own TypeScript project.                            |
+| `apps/web/src/content` | All copy, links, logos, the stack and the PGP key. Change words here first.   |
+| `…/src/pages/`         | The pages, their `<head>`, and files such as `robots.txt`. Only for Node.     |
+| `…/src/components/`    | The markup of each part. Only for the build, so no events and no state.       |
+| `…/src/islands/`       | The behaviour of each part. `index.ts` lists them.                            |
+| `…/src/lib/`           | What the islands share: motion, signals, loading, loops, the GPU, Safari.     |
+| `…/src/styles/`        | One file for each part that needs more than utilities.                        |
+| `…/src/wordmark/`      | The letters and the timeline that grows gb into grant burry.                  |
+| `…/src/scene/`         | The WebGPU scene. See “The scene and the page” below.                         |
+| `…/src/pile/`          | The physics of the stack. See “The stack” below.                              |
+| `…/src/globe/`         | The globe in Places. See “The globe” below.                                   |
+| `…/src/shell/`         | The terminal. See “The terminal” below.                                       |
+
+## Islands
+
+- An island is a function of an element and an `AbortSignal`. Pass the signal to every listener, and use `observe` and `onEnd` for the rest, so that stopping leaves nothing behind. Hot reloads and `rm -rf /` count on it.
+- The page is complete without any of them. Put what a control looks like in the markup, and let the island change attributes such as `aria-expanded` and `hidden`, which the styles follow. Never build markup in an island.
+- Find elements with `need`, which says what is missing. One island that fails doesn't take the others with it.
+- Islands don't know each other. They share the Motion setting in `lib/motion.ts` and the events in `lib/signals.ts`. What costs time to start waits for `whenNear`.
+- What is large loads with `import()`, inside `load` from `lib/load.ts`. It tries again by itself, also when the connection is back. Every deployment drops the files of the last one, so a page that was open at the time asks for files that are gone. `load` notices, gets the new page once per version, and opens the terminal again if it was open.
+- `lib/data.d.ts` lists every `data-` attribute that scripts read or write by name. Add new ones there.
+- To add one, write it in `islands/`, add its selector to `index.ts` and test it in `islands.test.ts`.
+
+## Design rules
+
+- Dark only. Black is `#000`, white is `#fff`, and the one accent is pure red, `#f00`. Text on red is black, which is the only choice with enough contrast.
+- The theme is Tron, without copying its props. That means a dark polished grid, lines of light, and solid white or red faces that light their own sides. No glass, no haze, no identity discs, no black bevels around lit faces.
+- Chakra Petch for headings and controls, Geist Mono for everything else.
+- Square corners, hairline borders, large tight headlines.
+- Write in full, flowing sentences, and end each with a full stop. Don't give Grant a job title. Keep jokes to a few places.
+- Everything in a card keeps `--pad` from its edges, on all four sides. `trim` cuts text down to its letters, so that the space above a line is the space you asked for. `--between` is the space from one section to the next.
+- The title of a section stands on the top edge of its first card. `section-title` sees to that, also where a title breaks into two lines.
+- Don't state where Grant lives.
+- Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data. Eva is the one internal tool, and its recording uses a demo listing.
+- Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. The DJ sets and Eva only have a wide one. They all play by themselves, without sound or controls. Keep them under 45 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
+- Pictures and recordings need at least two pixels for every CSS pixel at their largest, and three on phones. A wide one is up to 1440 CSS pixels wide on a laptop, and a narrow one about 390. Update `content/shots.ts` along with the files. BigSpring has less, because its recording has no more.
+- Private projects share one entry in the side quests. Don't name them.
+- Every company in Work has one card. What came out of a job is in its `results`, and sits inside that card, next to the company on wide screens and below it on others. All of them start at the same height, with the words above the screens. The grids only start where there is room for two columns, because a phone takes seconds to lay out grids inside grids.
+- `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose, apart from Pallet's patent application, which is the `proof` of that job.
+- A gag that takes up space stays folded until someone opens it, like the graduation slide.
+- Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.
+- Company logos are one colour and use `currentColor`. `CompanyLogo` gives each one its name as a label and title. The marks of tools and links are in `stack-marks.ts` and `link-marks.ts`, cropped to their edges and filled with the even-odd rule. Their comments say where they are from.
+- The trophies in `trophies.ts` are our own drawings. Never use the seal of the Federal Reserve, which federal law protects.
+- Numbers in running text go through `Numbers`, which rolls them as they come into view. `Ink` and `Numbers` can wrap each other.
+
+## The scene and the page
+
+- `scene.ts` turns a `View` (numbers only) into a frame. `lib/gpu.ts` has what the scene shares with the globe, and `display.ts` the canvases: their size, density and HDR. `mount.ts` connects both to the page, and `bars.ts` packs the blocks of the letters for the GPU.
+- The page works without the scene. The flat SVG wordmark plays the same intro from `expand()`.
+- When the scene starts, it sets `data-gpu` on `<html>`. The `gpu:` Tailwind variant then hides the flat artwork it replaces.
+- There are two canvases. The corridor fills the viewport, and on iPhones a little more, and redraws every frame. The wordmark has its own small one with MSAA, and redraws only when it changes.
+- Take sizes from layout (`clientWidth`, `clientHeight`), never from `innerWidth` or `innerHeight`. Those shrink when someone zooms in, which draws everything too large a second time.
+- Nothing that scrolls with the page is drawn by the GPU. The browser scrolls HTML on another thread, so a canvas would always trail it by a frame or more.
+- The wordmark's canvas is part of the page, and the browser moves it along. Never place it from `scrollY`, which trails by a frame, and turns negative while Safari bounces.
+- The hero button is CSS as well. `.slab` adds four sides in real perspective that recede to the scene's own vanishing point. `islands/perspective.ts` measures where it sits, `scene/mount.ts` passes on the sway of the camera, and a view timeline follows the scroll position. Its range starts at the top of the screen, because the bottom moves with Safari's controls. The trophies work the same way. Don't put a transform, filter or opacity on `.slab` itself, because its sides must stay behind every front in the group.
+- `scrim` puts a soft shadow behind copy that sits straight on the grid. Use it on a block, not on inline text.
+- Only hardware adapters start the scene. Add `?software` to the URL to force a software one, which draws a few frames a second.
+
+### Edges of the screen
+
+- The page can't be zoomed. iOS ignores the viewport tag that says so and zooms by itself, also on the next visit, so `holdZoom` in `lib/viewport.ts` takes it back to 100%. This costs five points in Lighthouse's accessibility score, and is there on purpose.
+- Copy and controls stay inside `--gutter-left` and `--gutter-right`, which include the safe area insets. Only backgrounds may go past them.
+- Safari on iOS lays its controls over the page, and on an iPhone Duo they take a strip down the side of the outer screen. The strip reports no inset, ignores `viewport-fit=cover` and cuts off anything fixed. It only shows a page that is wider than the viewport.
+- So on iPhones and iPads, `lib/viewport.ts` measures how far the screen goes past the page and sets `data-reach`, and `data-rail` when there is a strip. The corridor then moves into the page, as wide as the screen, and is sticky. Everywhere else it is fixed. Don't place it with a scroll timeline, because the length of the page changes with Safari's controls, and the corridor would jump whenever someone changes direction.
+- A page that is wider than the viewport can be pulled sideways, and `overflow-x: hidden` doesn't stop that on iOS. Only `touch-action` does, and Safari reads it from what is under the finger. Under the strip that is the corridor, so it takes touches there. Never set `scrollX` while someone scrolls, because that fights with the finger.
+- Safari moves its own controls a little before it moves what is fixed to them. Nothing may therefore be glued to an edge on a phone. The box with the navigation floats there, and the open terminal covers everything in black.
+- Phones on their side are short, so the wordmark goes on one line there. `STACKED` in `letters.ts` and the `line` variant in `index.css` are opposites and must stay that way.
+- iOS zooms in on fields with text under 16px. Fields may only be smaller for `pointer-fine`.
+- There is no Safari here to test with. `viewport.test.ts` checks the sizes that WebKit published, and Chromium can pretend by overriding `CSS.supports` and `screen`. Look at a real device before changing any of this.
+
+### Keeping edges smooth
+
+- All canvases use the full device pixel ratio. The corridor draws fewer pixels when the GPU needs too long for a frame, but never fewer than two per CSS pixel on a display that has them.
+- Judge that by the time the GPU takes, never by the time between frames. A phone that saves power only draws every other frame, and used to get a blurry corridor for it.
+- Grid lines are box filtered by the size of a pixel, taken from screen derivatives. Cap a light at the brightest value the display can show before filtering it, or its edges turn jagged.
+- The walls twist, so they need segments in both directions. Wide quads fold along their diagonals and make the lines zigzag.
+
+## HDR
+
+- It turns itself on wherever the display can show it. There is no control for it.
+- The canvas is `rgba16float` with extended tone mapping when the display allows it. `View.peak` is the brightest output, where 1 is SDR white.
+- CSS cannot name a colour brighter than white, so `hdr-white` and `hdr-red` use PQ images behind a `dynamic-range: high` query.
+- Keep SDR white at exactly 255. A test checks it.
+- `HDR_PEAK` in `packages/ui/src/lib/hdr.ts` sets the brightness of both the scene and the swatches, so they match. Run `hdr-swatches.ts` after changing it.
+- Bright things make everything around them look dim, so the whole page shares the range. Headings, logos and icons go above white with `Ink` (text), `Lit` (SVG, with the same `viewBox`) or `hdr-outline` (section titles). Running text stays at white, and the corridor fades to SDR below the hero.
+- `hdr-ink` and `hdr-outline` paint text with a clipped background, so they need a `<span>` of their own. Inside a `.group` they step aside on hover and while it is pressed, when the text turns black.
+- Headless Chromium matches `dynamic-range: high` with `--force-color-profile=scrgb-linear`, which is enough to check layout. Its screenshots stop at white, so judge brightness on a real HDR display.
+
+## The stack
+
+- `STACK` lists the shelves from the top of the pile to the bottom. What everything else rests on comes last, and falls first.
+- `world.ts` is the physics, with the blocks in `body.ts` and what pushes them in `impulses.ts`. `drop.ts` decides who falls when, `hand.ts` what a pointer does, `sides.ts` draws what is behind the blocks, and `mount.ts` connects them to the page. `islands/stack.ts` has the keys and the detail views.
+- The blocks are buttons that the browser draws, so they stay sharp and accessible. Only their sides are on a canvas.
+- One `em` in `.pile` is one block. Phones always have ten of them from wall to wall, and wider cards at least sixteen.
+- The same drop ends in the same pile in every browser, because the physics only use arithmetic that is exact. Don't use `Math.sin`, `Math.hypot` or the time of a frame there. `settle` and the tests rely on it as well.
+- `WIDE` and `NARROW` have the seeds that gave the best triangle out of a few thousand, in under three seconds. They only hold for the constants in `world.ts` and for the number of tools. `pile.test.ts` fails when the result is no longer a triangle, and then it is time to try other seeds.
+- Every block can be picked up, dragged and thrown. It hangs from the point where someone holds it, and keeps its speed when they let go. A press that hardly moves opens the tool instead.
+- A finger on a block doesn't scroll the page, and one beside the blocks does. A mouse that passes quickly takes blocks along, and a slow one changes nothing.
+- The pile falls once. Picking a tool fades the rest, which stays exactly where it is, and the block flies to the `data-seat` in its description. The harnesses always come as a set, in a diagram.
+- Motion off goes straight to the end of everything. Without scripts, the pile is a list of descriptions.
+
+## The globe
+
+- `content/places.ts` has every place, and `content/routes.ts` how often each route was flown. Only publish cities, airports and totals. Never add dates, flight numbers, addresses, companions or trips that are still to come, and don't mark where Grant lives now.
+- Flighty has the totals in `PASSPORT` and the routes in `FLIGHTS`. Update both from a new export, without canceled and future flights. `CHILDHOOD` has routes from before, and `SURFACE` the trips by ship, car and train.
+- Only places where Grant stayed get a pin. Layovers and diversions don't.
+- `cells.ts` covers the earth in hexagons. `land.ts` has one bit for each of them, so run the `land` script after changing the cells or adding a place.
+- `views.ts` says what each map shows, `motion.ts` how it moves, and `globe.ts` how it is drawn. Those three know nothing of the page, which `mount.ts` connects them to. `islands/places.ts` has the tabs, and loads the rest when it comes near.
+- It shares `lib/gpu.ts` and some WGSL with the scene, and uses the same library. Globe.gl would add 474 KB for a second 3D engine.
+- The names are HTML over the canvas. `labels.ts` keeps them off each other and off the towers. Places on the same tile share a pole, and what finds no room shows up from closer by.
+- `hands.ts` turns fingers, mice and trackpads into turning, zooming and picking. The page doesn't scroll from the globe, so leave room around it for a thumb.
+- `lookFrom` says how the earth looks from any distance, so zooming passes through the same views as the tabs.
+- It only draws while something moves, and the ski map always does, because it snows.
+- Every map has its names in a sentence for screen readers, which nobody else sees, because the globe has them. Without a GPU the stage goes away. Without scripts, all three are open and show the sentence.
+
+## The terminal
+
+- `islands/dock.ts` is the box in the corner, which is closed on every visit. ⌘K toggles it, Ctrl+K opens it, and the button or `exit` closes it. The first time, it runs `help` by itself.
+- The terminal covers the whole screen on phones. `FULL` in `lib/media.ts` and the `full` variant in `index.css` say when, and must stay the same. The page behind it is then hidden and inert, and the scene stops drawing.
+- iOS lays the keyboard over the page and may move the page as well. `avoidKeyboard` in `lib/viewport.ts` measures both while the field has the focus, and ignores what Safari leaves behind afterwards. Opening the terminal doesn't bring up the keyboard, and a tap does.
+- `.frosted` is the blurred black behind it. Keep it on a layer of its own, because a backdrop filter inside another one sees nothing.
+- `terminal.ts` puts the shell on the screen, and `session.ts` runs it. just-bash starts from nothing for every line, so the session carries over variables, functions, aliases and `$?`.
+- `files.ts` writes the content of the site as Markdown files, and `commands.ts` lists the commands, which are in `reading.ts` and `doing.ts`. All of them take their words from `content/`. A command returns lines. They only get boxes, colours and links when a person reads them (`layout.ts` and `ansi.ts`), and stay plain in a pipe.
+- `reveal.ts` draws each answer with a line of light. The terminal has the full text from the start, so screen readers and Motion off get it at once.
+- `rm -rf /` takes the site down. `erases` in `erase.ts` spots it, `lib/crash.ts` drops what is on the screen, and `islands/gone.ts` shows the error page that stays, with a way back.
+- The Node build of just-bash replaces globals such as `performance.now` while a command runs, and the browser build doesn't. The tests load the browser build.
+
+## Link previews
+
+- `/open-graph` exists only in the dev server. It is made of `Logo`, `Headline` and the scene, at 1200 by 630.
+- `bun run --cwd apps/web open-graph` photographs it with `Bun.WebView` and writes `public/open-graph.jpg`. Run it after changing the hero, and look at the result before committing it.
+- It needs Chrome. On a machine without a GPU, set `BUN_CHROME_PATH` to a `chrome-headless-shell`. Bun starts Chrome with `--disable-gpu`, which kills the scene, so the script starts its own.
+- Some apps show it at 16:9 or squarer and cut off both sides, so everything in it keeps a wide margin left and right.
+- `pages/head.tsx` writes every meta tag and the JSON-LD from `content/site.ts`. Previews on Vercel point to their own copy of the picture.
+
+## Accessibility
+
+- All motion stops with the Motion control, the `motion off` command or reduced motion settings. Nothing may flash more than three times a second.
+- The wordmark is decoration. The real name is in the `h1`.
+- Every control is a native button or link with a unique name, so agents can use the page. A test lists them.
+- Ids come from names through `slug`, so they are the same in every build. A test checks that none is used twice, and that every reference leads somewhere.
+
+## Tests
+
+- `pages.test.ts` reads the HTML of every page. `islands.test.ts` starts the islands on that same HTML and uses it like a person would.
+- `worker.test.ts` runs the service worker on its own, with a cache and a network that can fail.
+- `setup.ts` fills the gaps in happy-dom, and `wgsl.ts` loads shaders just as the build does, with shorter names. `bunfig.toml` turns both on, and sets the JSX runtime, because Bun doesn't take that from a `tsconfig.json` that another one extends.
+- `scene.test.ts` renders real frames. It needs a Vulkan driver, such as `mesa-vulkan-drivers`, and skips itself outside CI when there is none.
+- To see the scene in headless Chromium, pass `--enable-unsafe-webgpu --enable-features=Vulkan --use-angle=swiftshader --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader --disable-vulkan-surface --ignore-gpu-blocklist` and open `/?software`.
+
+## WGSL
+
+- Imported modules may export functions, structs and constants, but not bindings.
+- What geometry fills in by name, such as `at` in `land.wgsl`, has to be a field of a struct. The build gives plain parameters shorter names.
+- `from` and `cast` are reserved words. Flat varyings need `@interpolate(flat, either)`.
+- Vertex shaders cannot read storage buffers in compatibility mode, so the blocks of the letters live in a uniform buffer. `MAX_BARS` and `BAR_FLOATS` must match `wordmark.wgsl`, and the segment counts in `scene.ts` must match `grid.wgsl` and `ribbon.wgsl`.
+
+## Skills
+
+Vendor skills are in `.agents/skills`, and `skills-lock.json` pins them. Read `vgpu` before touching shaders and `modern-web-guidance` before adding something that a browser may already do. Update them with `bunx skills update`.
+
+## Deploying
+
+Vercel builds `main`. `vercel.json` pins Bun, because the build image ships an older one. Change it together with `packageManager` in `package.json`. It also sets the headers. Files in `/assets` are kept for a year, but only when they exist, because the 404 page must not be.
+
+Cloudflare sits in front of the site. Its Rocket Loader and Email Obfuscation rewrite the page, so both have to stay off.

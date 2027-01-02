@@ -1,6 +1,153 @@
-[install.scopes]
-awesome.me = { token = "$FONTAWESOME_NPM_AUTH_TOKEN", url = "https://npm.fontawesome.com/" }
-fortawesome = { token = "$FONTAWESOME_NPM_AUTH_TOKEN", url = "https://npm.fontawesome.com/" }
+# The runtime doesn’t look for these in the TypeScript config that the others extend.
+jsx = "react-jsx"
+jsxImportSource = "@workspace/html"
+
+[install]
+# A package that was taken over is usually found out within days.
+minimumReleaseAge = 259200
+
+[lint]
+typeAware = true
+ignorePatterns = [".agents", ".claude/skills", "apps/web/dist"]
+
+[lint.categories]
+all = "error"
+
+[lint.rules]
+"curly" = ["error", "multi-or-nest", "consistent"]
+"eqeqeq" = ["error", "smart"]
+"no-console" = ["error", { allow = ["warn", "error"] }]
+"import/no-unassigned-import" = ["error", { allow = ["**/*.css"] }]
+"@typescript-eslint/max-params" = ["error", { max = 4 }]
+"max-lines" = ["error", { skipBlankLines = true, skipComments = true }]
+"unicorn/max-nested-calls" = ["error", { max = 4 }]
+"unicorn/filename-case" = ["error", { case = "kebabCase" }]
+"@typescript-eslint/explicit-member-accessibility" = [
+  "error",
+  { accessibility = "no-public" }
+]
+"@typescript-eslint/no-confusing-void-expression" = [
+  "error",
+  { ignoreArrowShorthand = true, ignoreVoidReturningFunctions = true }
+]
+"@typescript-eslint/no-empty-function" = [
+  "error",
+  { allow = ["arrowFunctions", "methods"] }
+]
+"@typescript-eslint/no-empty-interface" = [
+  "error",
+  { allowSingleExtends = true }
+]
+"@typescript-eslint/no-empty-object-type" = [
+  "error",
+  { allowInterfaces = "with-single-extends" }
+]
+"@typescript-eslint/prefer-destructuring" = [
+  "error",
+  { VariableDeclarator = { object = true }, AssignmentExpression = {} }
+]
+"unicorn/consistent-function-scoping" = [
+  "error",
+  { checkArrowFunctions = false }
+]
+"promise/always-return" = ["error", { ignoreLastCallback = true }]
+"@typescript-eslint/no-use-before-define" = ["error", { functions = false }]
+"@typescript-eslint/strict-boolean-expressions" = [
+  "error",
+  { allowNullableBoolean = true, allowNullableString = true }
+]
+
+# The formatter and the compiler take care of these.
+"sort-imports" = "off"
+"unicorn/number-literal-case" = "off"
+"@typescript-eslint/explicit-function-return-type" = "off"
+"@typescript-eslint/explicit-module-boundary-types" = "off"
+
+"@typescript-eslint/consistent-return" = "off"
+
+# They forbid parts of the language that this code is made of.
+"no-bitwise" = "off"
+"no-continue" = "off"
+"no-plusplus" = "off"
+"no-ternary" = "off"
+"no-undefined" = "off"
+"no-void" = "off"
+"oxc/no-map-spread" = "off"
+"oxc/no-async-await" = "off"
+"oxc/no-optional-chaining" = "off"
+"oxc/no-rest-spread-properties" = "off"
+"n/no-process-env" = "off"
+"n/no-sync" = "off"
+"n/no-top-level-await" = "off"
+"import/no-namespace" = "off"
+"import/no-nodejs-modules" = "off"
+"promise/avoid-new" = "off"
+"promise/prefer-await-to-callbacks" = "off"
+"promise/prefer-await-to-then" = "off"
+"@typescript-eslint/promise-function-async" = "off"
+
+# Names and order are for people to judge.
+"capitalized-comments" = "off"
+"func-style" = "off"
+"id-length" = "off"
+"one-var" = "off"
+"sort-keys" = "off"
+"import/exports-last" = "off"
+"import/extensions" = "off"
+"import/group-exports" = "off"
+"import/no-named-export" = "off"
+"import/no-relative-parent-imports" = "off"
+"import/prefer-default-export" = "off"
+"import/consistent-type-specifier-style" = "off"
+"unicorn/import-style" = "off"
+"prefer-named-capture-group" = "off"
+"@typescript-eslint/init-declarations" = "off"
+"@typescript-eslint/no-magic-numbers" = "off"
+
+# The modules are closures over their state, so their length says little.
+"import/max-dependencies" = "off"
+"max-lines-per-function" = "off"
+"max-statements" = "off"
+
+# More false positives than findings.
+"import/unambiguous" = "off"
+"n/callback-return" = "off"
+"no-await-in-loop" = "off"
+"promise/no-callback-in-promise" = "off"
+"unicorn/no-array-callback-reference" = "off"
+"unicorn/prefer-global-this" = "off"
+"@typescript-eslint/strict-void-return" = "off"
+"@typescript-eslint/prefer-readonly-parameter-types" = "off"
+
+[[lint.overrides]]
+files = ["vite.config.ts"]
+rules = { "import/no-default-export" = "off" }
+
+[[lint.overrides]]
+files = ["**/test/**"]
+rules = { "max-lines" = "off", "unicorn/max-nested-calls" = "off", "@typescript-eslint/no-unsafe-type-assertion" = "off" }
+
+# What they load has no types.
+[[lint.overrides]]
+files = ["**/build/**", "**/scripts/**", "packages/html/src/jsx-runtime.ts"]
+rules = { "@typescript-eslint/no-unsafe-type-assertion" = "off" }
+
+[fmt]
+semi = false
+singleQuote = true
+trailingComma = "none"
+sortImports = true
+sortPackageJson = true
+ignorePatterns = [
+  ".agents",
+  ".claude/skills",
+  "apps/web/dist",
+  "skills-lock.json"
+]
+
+[fmt.sortTailwindcss]
+stylesheet = "./apps/web/src/styles/index.css"
 
 [test]
-preload = ["./test/happydom.ts", "./test/setup.ts"]
+environment = "happy-dom"
+preload = ["./apps/web/test/wgsl.ts", "./apps/web/test/setup.ts"]

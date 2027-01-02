@@ -1,0 +1,93 @@
+/* The terminal brings its own styles along, so these have to weigh more. */
+.dock .wterm {
+  --term-bg: transparent;
+  --term-fg: #fff;
+  --term-cursor: #f00;
+  --term-color-0: #000;
+  --term-color-1: #f00;
+  --term-color-2: #fff;
+  --term-color-3: #fff;
+  --term-color-4: #a8a8a8;
+  --term-color-5: #f00;
+  --term-color-6: #a8a8a8;
+  --term-color-7: #d4d4d4;
+  --term-color-8: #8c8c8c;
+  --term-color-9: #f00;
+  --term-color-10: #fff;
+  --term-color-11: #fff;
+  --term-color-12: #d4d4d4;
+  --term-color-13: #f00;
+  --term-color-14: #d4d4d4;
+  --term-color-15: #fff;
+  --term-font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  --term-font-size: 0.875rem;
+  --term-row-height: 1.3125rem;
+  height: 100%;
+  padding: 1rem;
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  border-radius: 0;
+  box-shadow: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+
+  @variant full {
+    padding-left: 1rem;
+  }
+
+  /* Smaller text in a field makes iOS zoom in. */
+  textarea {
+    font-size: 1rem !important;
+  }
+
+  /* A tap goes to `terminal.ts` first, which keeps the page from jumping. */
+  &:not(.focused) textarea {
+    pointer-events: none !important;
+  }
+}
+
+.dock .term-row {
+  position: relative;
+
+  /* The light that draws a line, and what it leaves behind for a moment. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent calc(100% - 16ch),
+      rgb(255 255 255 / 25%) calc(100% - 3px),
+      #fff calc(100% - 3px)
+    );
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &[data-failed]::after {
+    background: linear-gradient(
+      90deg,
+      transparent calc(100% - 16ch),
+      rgb(255 0 0 / 25%) calc(100% - 3px),
+      #f00 calc(100% - 3px)
+    );
+  }
+}
+
+.dock .term-box {
+  --term-box-stroke: 1px;
+}
+
+.dock .term-link {
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background: #fff;
+      color: #000;
+
+      span {
+        color: inherit !important;
+      }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+/*
+ * The corridor stands still behind the page. Safari on iPhone shows the page
+ * through its controls, but cuts off anything fixed. So there, the corridor is
+ * sticky, in a page that is wider than the screen. `lib/viewport.ts` measures how
+ * far it has to reach.
+ */
+.corridor-page,
+.corridor {
+  z-index: -10;
+  pointer-events: none;
+}
+
+.corridor {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+
+  canvas {
+    position: absolute;
+    top: calc(-1 * var(--reach-y, 0px));
+    left: calc(-1 * var(--reach-x, 0px));
+    width: calc(100% + 2 * var(--reach-x, 0px));
+    height: calc(100% + 2 * var(--reach-y, 0px));
+  }
+}
+
+[data-reach] {
+  .corridor-page {
+    position: absolute;
+    inset: 0 calc(-1 * var(--reach-x));
+    min-height: 100lvh;
+    overflow: clip;
+
+    /* Past either end of the page Safari can only show black. */
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset-inline: 0;
+      height: 8rem;
+    }
+
+    &::before {
+      top: 0;
+      height: 4rem;
+      background: linear-gradient(#000, transparent);
+    }
+
+    &::after {
+      bottom: 0;
+      background: linear-gradient(transparent, #000);
+    }
+  }
+
+  .corridor {
+    position: sticky;
+    inset: 0 auto auto;
+    /* It takes no room, so that it stays until the very end of the page. */
+    margin: 0 var(--reach-x) -100lvh;
+  }
+}
+
+/* With controls down the side there are none at the top. The page is wider than
+ * the screen now, so it must not move sideways. Safari asks whatever is under the
+ * finger, and under those controls that is only the corridor. */
+[data-rail] {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+
+  .corridor-page {
+    pointer-events: auto;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  &:not([data-zoomed]) :is(body, .corridor-page),
+  &:not([data-zoomed]) {
+    touch-action: pan-y;
+  }
+}
