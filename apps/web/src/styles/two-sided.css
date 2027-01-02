@@ -1,0 +1,56 @@
+/* A card that turns over. Its button stays flat, so it never moves away from
+ * under the pointer. */
+.two-sided {
+  position: relative;
+
+  /* Over its neighbours while it swings out of its place. */
+  z-index: 1;
+  height: 100%;
+  perspective: 100rem;
+}
+
+.sides {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.45, 0, 0.15, 1);
+
+  [aria-pressed='true'] + & {
+    transform: rotateY(180deg);
+  }
+
+  [data-motion='off'] & {
+    transition: none;
+  }
+
+  > * {
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    backface-visibility: hidden;
+  }
+
+  /* A recording only loads and plays on the side that shows. */
+  video {
+    transition: display 0.7s allow-discrete;
+  }
+
+  [aria-pressed='false'] + & .back video,
+  [aria-pressed='true'] + & .front video {
+    display: none;
+  }
+}
+
+.back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+
+  /* Takes the size of the card instead of giving it one, and shows all of it. */
+  img,
+  video {
+    position: absolute;
+    inset: 0;
+    object-fit: contain;
+  }
+}

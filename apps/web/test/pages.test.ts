@@ -57,14 +57,21 @@ test('the home page is complete without JavaScript', () => {
   expect(home.querySelector('pre')?.textContent).toBe(PGP_KEY.trim())
 })
 
-test('every side quest has its years, its glyph and its picture', () => {
+test('every side quest has its year, its glyph and its pictures', () => {
   const cards = [...home.querySelectorAll('#projects li')]
   expect(cards).toHaveLength(PROJECTS.length)
-  for (const { name, when, shot } of PROJECTS) {
+  for (const { name, when, shot, back } of PROJECTS) {
     const card = cards.find(({ textContent }) => textContent.includes(name))
+    expect(when).toMatch(/^\d{4}$/u)
     expect(card?.textContent).toContain(when)
     expect(card?.querySelector('svg path')).toBeTruthy()
-    expect(card?.querySelector('img')?.alt).toBe(shot && SHOTS[shot].alt)
+    const alts = Array.from(
+      card?.querySelectorAll('img') ?? [],
+      ({ alt }) => alt
+    )
+    expect(alts).toEqual(
+      [shot, ...(back ? [back.shot] : [])].map((each) => SHOTS[each].alt)
+    )
   }
 })
 

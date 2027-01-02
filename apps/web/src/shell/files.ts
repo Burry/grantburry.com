@@ -69,9 +69,9 @@ export function files(columns: number): Record<string, string> {
   ])
 
   const projects = PROJECTS.map(
-    ({ name, when, detail, href }): [string, string] => [
+    ({ name, when, detail, href, back }): [string, string] => [
       fileOf('projects', name),
-      page(name, when, detail, href)
+      page(name, when, detail, back?.detail, href)
     ]
   )
 

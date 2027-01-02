@@ -3,38 +3,44 @@ import { SHOTS } from '@/content/shots'
 import { type Project, PROJECTS, SITE } from '@/content/site'
 import { slug } from '@/lib/text'
 
-import { Arrow } from './icon'
+import { Arrow, Icon } from './icon'
 import { Ink } from './lit'
 import { Mark } from './mark'
 import { Numbers } from './numbers'
 import { External, Panel } from './panel'
 import { Section } from './section'
 import { Shot } from './shot'
+import { TwoSided } from './two-sided'
 
-/**
- * The first one with a picture gets a row of its own. The others share theirs,
- * and the last of those is wide where only two fit, so that no row has a gap.
- */
-const [lead, ...pictured] = PROJECTS.filter(({ shot }) => shot)
-const brief = PROJECTS.filter(({ shot }) => !shot)
+type Look = 'large' | 'wide' | 'small'
+
+/** The first two are bigger, so that every row is full at one, two and three columns. */
+const BIG: readonly Look[] = ['large', 'wide']
+
+const CARDS: Record<Look, string> = {
+  large: 'grid lg:grid-cols-2',
+  // Two columns from where `NARROW` ends, which keeps it in the shape of its back.
+  wide: 'flex h-full flex-col min-[34rem]:grid min-[34rem]:grid-cols-2 md:grid-cols-[5fr_7fr]',
+  small: 'flex h-full flex-col'
+}
+
+const CELLS: Record<Look, string> = {
+  large: 'col-span-full',
+  wide: 'md:max-xl:col-span-full xl:col-span-4',
+  small: 'xl:col-span-2'
+}
 
 interface EntryProps {
   project: Project
-  look?: 'large' | 'wide' | undefined
+  look: Look
 }
 
 function Entry({ project, look }: EntryProps) {
-  const { name, href, when, detail, shot } = project
+  const { name, href, when, detail, shot, back } = project
   const mark = PROJECT_MARKS[name]
   const large = look === 'large'
   return (
-    <Panel
-      href={href}
-      class={[
-        large ? 'grid lg:grid-cols-2' : 'flex h-full flex-col',
-        look === 'wide' && 'md:max-xl:grid md:max-xl:grid-cols-2'
-      ]}
-    >
+    <Panel href={href} class={CARDS[look]}>
       <span
         class={[
           'flex grow flex-col gap-5 p-(--pad)',
@@ -67,6 +73,13 @@ function Entry({ project, look }: EntryProps) {
             </span>
           </span>
           {href && <Arrow small />}
+          {back && (
+            <Icon
+              name="turn"
+              viewBox="24 24 208 192"
+              class="size-4 shrink-0 quiet noscript:hidden"
+            />
+          )}
         </span>
         <span class="flex max-w-[54ch] flex-col gap-5 text-sm leading-relaxed text-pretty quiet">
           <span class="trim">
@@ -77,42 +90,42 @@ function Entry({ project, look }: EntryProps) {
           </span>
         </span>
       </span>
-      {shot && (
-        // Keeps its shape, so that the pictures in a row line up.
-        <span class="grid shrink-0">
-          <Shot shot={SHOTS[shot]} />
-        </span>
-      )}
+      {/* Keeps its shape, so that the pictures in a row line up. */}
+      <span class="grid shrink-0">
+        <Shot shot={SHOTS[shot]} />
+      </span>
     </Panel>
   )
 }
 
+/** Fills the card, with the words on one line where there is room for it. */
+const Back = ({ detail, shot }: NonNullable<Project['back']>) => (
+  <div class="grid h-full grid-rows-[minmax(0,1fr)_auto] bg-white">
+    <Shot shot={SHOTS[shot]} />
+    <p class="border-t border-black/15 px-(--pad) py-5 text-sm leading-relaxed text-pretty text-black">
+      <span class="trim">{detail}</span>
+    </p>
+  </div>
+)
+
 export const Projects = () => (
   <Section id="projects" title="Side quests">
     <ul class="grid gap-px border bg-white/20 md:grid-cols-2 xl:grid-cols-6">
-      {lead && (
-        <li class="col-span-full bg-black">
-          <Entry project={lead} look="large" />
-        </li>
-      )}
-      {pictured.map((project, index) => {
-        const wide = index % 2 === 0 && index === pictured.length - 1
+      {PROJECTS.map((project, index) => {
+        const look = BIG[index] ?? 'small'
+        const entry = <Entry project={project} look={look} />
         return (
-          <li
-            class={[
-              'bg-black xl:col-span-2',
-              wide && 'md:max-xl:col-span-full'
-            ]}
-          >
-            <Entry project={project} look={wide ? 'wide' : undefined} />
+          <li class={['bg-black', CELLS[look]]}>
+            {project.back ? (
+              <TwoSided name={project.name} back={<Back {...project.back} />}>
+                {entry}
+              </TwoSided>
+            ) : (
+              entry
+            )}
           </li>
         )
       })}
-      {brief.map((project) => (
-        <li class="bg-black xl:col-span-3">
-          <Entry project={project} />
-        </li>
-      ))}
     </ul>
     <p class="mt-8 w-fit text-muted-foreground scrim">
       This site and the rest of my open source work are{' '}
