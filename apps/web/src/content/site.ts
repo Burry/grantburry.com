@@ -39,12 +39,23 @@ export const INTRO =
 
 export const RESUME = 'https://burry.link/resume'
 
+/** Something that came out of a job, inside the card of the company. */
+export interface Result {
+  title: string
+  href: string
+  detail: string
+  figures?: readonly (readonly [value: string, label: string])[]
+  shot: ShotName
+}
+
 export interface Job {
   name: LogoName
   /** Left out when there is nothing worth linking to. */
   href?: string
   when: string
   detail: string
+  results?: readonly Result[]
+  /** For a job without results. */
   shot?: ShotName
   /** Shares a row with the next one. */
   small?: boolean
@@ -56,32 +67,34 @@ export const JOB: Job = {
   href: 'https://evolve.com',
   when: 'Since 2024',
   detail:
-    'I build the platform Evolve’s internal AI agents run on, with the tools, memory, evals, and tracing it takes to trust one with real work. I also rebuilt the acquisition funnel and the onboarding flow behind it, which together added about $8.5M in annualized booking revenue.'
-}
-
-/** What the write-up below is about. */
-export const RFI = 'https://start.evolve.com'
-
-/** The write-up that sits under Evolve. */
-export const ARTICLE = {
-  title: 'How a hackathon rebuilt Evolve’s front door',
-  href: 'https://burry.blog/how-a-hackathon-rebuilt-evolves-front-door-d4249ba41c63',
-  detail:
-    'Evolve’s RFI (request for information) flow is the top of its acquisition funnel, where visitors turn into leads. I wrote about rebuilding it at a hackathon and then spending a year on experimentation, Web Vitals, and reliability to raise the lead conversion rate.',
+    'I build the platform behind Eva, Evolve’s internal AI agent, with the evals, tracing, and sandboxes it takes to trust one with real work. I also rebuilt the acquisition funnel and the onboarding flow behind it, which together added about $8.5M in annualized booking revenue.',
   results: [
-    ['+250 bps', 'cumulative lift in leads'],
-    ['20%', 'peak conversion rate, a two\u2011year record'],
-    ['+$3M', 'annualized booking revenue']
+    {
+      title: 'How a hackathon rebuilt Evolve’s front door',
+      href: 'https://burry.blog/how-a-hackathon-rebuilt-evolves-front-door-d4249ba41c63',
+      detail:
+        'Evolve’s RFI (request for information) flow is the top of its acquisition funnel, where visitors turn into leads. I wrote about rebuilding it at a hackathon and then spending a year on experimentation, Web Vitals, and reliability to raise the lead conversion rate.',
+      figures: [
+        ['+250 bps', 'cumulative lift in leads'],
+        ['20%', 'peak conversion rate, a two\u2011year record'],
+        ['+$3M', 'annualized booking revenue']
+      ],
+      shot: 'rfi'
+    },
+    {
+      title: 'Eva, an agent the whole company teaches',
+      href: 'https://lnkd.in/p/gp_aFZWd',
+      detail:
+        'Eva works in Slack, on the web, and from the command line, with access that follows each team and role. Skills, tools, and memory live on one shared platform, so what one person teaches Eva, everyone else can use. Our CTO wrote about its first six months on LinkedIn.',
+      figures: [
+        ['100+', 'people use it, without a mandate'],
+        ['56', 'skills, mostly from the people who use them'],
+        ['262', 'tools across more than a dozen systems']
+      ],
+      shot: 'eva'
+    }
   ]
-} as const
-
-/** The open source half of the Fireblocks work. */
-export const RECOVERY = {
-  name: 'Recovery Utility and Relay',
-  href: 'https://github.com/fireblocks/recovery',
-  detail:
-    'The Utility holds the keys on an offline machine, and trades QR codes with the Relay on one that is online. Both are open source on GitHub.'
-} as const
+}
 
 export const PREVIOUS_JOBS: readonly Job[] = [
   {
@@ -96,7 +109,16 @@ export const PREVIOUS_JOBS: readonly Job[] = [
     href: 'https://www.fireblocks.com',
     when: '2022 to 2023',
     detail:
-      'Custody integrations for institutions, and an airgapped key recovery system that secures billions of dollars in digital assets.'
+      'Custody integrations for institutions, and an airgapped key recovery system that secures billions of dollars in digital assets.',
+    results: [
+      {
+        title: 'Recovery Utility and Relay',
+        href: 'https://github.com/fireblocks/recovery',
+        detail:
+          'The Utility holds the keys on an offline machine, and trades QR codes with the Relay on one that is online. Both are open source on GitHub.',
+        shot: 'fireblocks'
+      }
+    ]
   },
   {
     name: 'BigSpring',

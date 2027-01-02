@@ -8,13 +8,14 @@ import { NARROW } from '@/lib/media'
 export function Shot({ shot }: { shot: ShotProps }) {
   const { src, width, height, alt, clip, narrow } = shot
   const picture = (
-    <picture>
+    <picture class="contents">
       {narrow && (
         <source
           media={NARROW}
           srcset={narrow.src}
           width={narrow.width}
           height={narrow.height}
+          class="hidden"
         />
       )}
       <img
@@ -24,13 +25,13 @@ export function Shot({ shot }: { shot: ShotProps }) {
         alt={alt}
         loading="lazy"
         decoding="async"
-        class="h-auto w-full"
+        class="size-full object-cover"
       />
     </picture>
   )
   if (!clip) return picture
   return (
-    <div class="relative">
+    <div class="relative grid">
       {picture}
       <video
         data-clip={clip}
@@ -42,7 +43,7 @@ export function Shot({ shot }: { shot: ShotProps }) {
         loop
         playsinline
         disablepictureinpicture
-        class="absolute inset-0 size-full"
+        class="absolute inset-0 size-full object-cover"
       />
     </div>
   )

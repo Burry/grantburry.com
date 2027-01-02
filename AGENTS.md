@@ -73,11 +73,11 @@ Run `bun run verify` and `bun run build` before pushing.
 - Everything in a card keeps `--pad` from its edges, on all four sides. `trim` cuts text down to its letters, so that the space above a line is the space you asked for. `--between` is the space from one section to the next.
 - The title of a section stands on the top edge of its first card.
 - Don't state where Grant lives.
-- Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data and no internal tools.
-- Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. The DJ sets only have a wide one. They all play by themselves, without sound or controls. Keep them under 35 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
+- Screenshots go through `Shot` and keep their own colours. Only use public screens, with no customer data. Eva is the one internal tool, and its recording uses a demo listing.
+- Recordings are a silent loop over the picture of a `Shot`, with one wide and one narrow cut. The DJ sets and Eva only have a wide one. They all play by themselves, without sound or controls. Keep them under 45 seconds and 4 MB, at 60 frames a second. Cut out waiting, but never speed up a transition, because that is what makes a recording look choppy. Remove addresses, payment details, notifications and the names of coworkers first. Never submit a form to record it.
 - Pictures and recordings need at least two pixels for every CSS pixel at their largest, and three on phones. A wide one is up to 1440 CSS pixels wide on a laptop, and a narrow one about 390. Update `content/shots.ts` along with the files. BigSpring has less, because its recording has no more.
 - Private projects share one entry in the side quests. Don't name them.
-- Every company in Work has one card. What came out of a job sits inside that card, next to the company on wide screens and below it on others.
+- Every company in Work has one card. What came out of a job is in its `results`, and sits inside that card, next to the company on wide screens and below it on others. All of them start at the same height, with the words above the screens.
 - `JOB` in `site.ts` is the only current job, and the rest sit under “Before that”. Me4U and Pallet have no links on purpose.
 - A gag that takes up space stays folded until someone opens it, like the graduation slide.
 - Side quests stay small. Only a project with something to look at gets a picture, and the rest are short entries that fill every row at one, two and three columns. Only link to what is public.

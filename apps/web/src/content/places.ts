@@ -169,12 +169,22 @@ const CHILDHOOD = ['DCA-SEA', 'FLL-SEA', 'JNU-SEA'] as const
 
 /** Trips by ship and by car, with the points where they turned. */
 export const SURFACE: readonly (readonly Spot[])[] = [
-  // Fort Lauderdale to Roatán, around Cuba.
+  // A cruise from Fort Lauderdale around Cuba, to Costa Maya, Cozumel, Belize
+  // City and Roatán, and back.
   [
     [26.07, -80.1],
+    [24.9, -80.1],
     [24.2, -81.6],
-    [22.3, -85.9],
-    [16.32, -86.54]
+    [23.4, -84],
+    [22.2, -85.6],
+    [20.3, -86.5],
+    [18.73, -87.6],
+    [20.4, -87.05],
+    [18.6, -87.3],
+    [17.5, -88.15],
+    [16.32, -86.54],
+    [19.3, -85.4],
+    [22.2, -85.6]
   ],
   // Fort Lauderdale to Nassau.
   [
@@ -240,6 +250,7 @@ const TRAVELED: readonly Place[] = [
   { name: 'Austin', at: [30.27, -97.74], airports: ['AUS'] },
   { name: 'Banff', at: [51.18, -115.57], airports: ['YYC'] },
   { name: 'Barcelona', at: [41.39, 2.17], airports: ['BCN'] },
+  { name: 'Belize City', at: [17.5, -88.19] },
   { name: 'Berlin', at: [52.52, 13.4], airports: ['SXF'] },
   { name: 'Boston', at: [42.36, -71.06], airports: ['BOS'] },
   { name: 'Cancún', at: [21.16, -86.85], airports: ['CUN'] },
@@ -247,6 +258,8 @@ const TRAVELED: readonly Place[] = [
   { name: 'Cartagena', at: [10.39, -75.48], airports: ['CTG'] },
   { name: 'Chicago', at: [41.88, -87.63], airports: ['MDW'] },
   { name: 'Columbus', at: [39.96, -83], airports: ['CMH'] },
+  { name: 'Costa Maya', at: [18.73, -87.69] },
+  { name: 'Cozumel', at: [20.5, -86.95] },
   { name: 'Denver', at: [39.74, -104.99], airports: ['DEN'] },
   { name: 'Dubrovnik', at: [42.65, 18.09], airports: ['DBV'] },
   { name: 'Fort Lauderdale', at: [26.12, -80.14], airports: ['FLL'] },

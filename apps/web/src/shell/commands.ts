@@ -2,13 +2,11 @@ import { defineCommand } from 'just-bash'
 
 import { PGP_KEY } from '@/content/pgp-key'
 import {
-  ARTICLE,
   AWARDS,
   DESCRIPTORS,
   JOBS,
   LINKS,
   PROJECTS,
-  RECOVERY,
   SECTIONS
 } from '@/content/site'
 import { STACK, toolsOf } from '@/content/stack'
@@ -111,28 +109,22 @@ function work([name]: readonly string[], { ink, width }: Context): Output {
       JOBS.map((item) => slug(item.name))
     )
   const text = (words: string) => wrap(words.split(' '), width - 4)
-  const more = {
-    Evolve: [
-      ...table(
-        ARTICLE.results.map(([value, what]) => [ink.bright(value), what]),
-        width - 4
-      ),
-      '',
-      ...text(ARTICLE.title).map((line) => ink.link(ARTICLE.href, line))
-    ],
-    Fireblocks: [
-      ...text(RECOVERY.detail),
-      '',
-      ink.link(RECOVERY.href, RECOVERY.name)
-    ]
-  }[job.name as string]
+  const results = job.results?.map(({ title, href, detail, figures }) => [
+    ...text(title).map((line) => ink.link(href, line)),
+    ...(figures
+      ? table(
+          figures.map(([value, what]) => [ink.bright(value), what]),
+          width - 4
+        )
+      : text(detail))
+  ])
   return box(
     ink,
     job.name,
     between([
       [ink.dim(job.when)],
       text(job.detail),
-      ...(more ? [more] : []),
+      ...(results ?? []),
       ...(job.href ? [[ink.link(job.href, new URL(job.href).host)]] : [])
     ]),
     width

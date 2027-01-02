@@ -2,13 +2,11 @@ import { ARTISTS, QUIP, SETS } from '@/content/music'
 import { PGP_KEY } from '@/content/pgp-key'
 import { ATLASES } from '@/content/places'
 import {
-  ARTICLE,
   AWARDS,
   INTRO,
   JOBS,
   LINKS,
   PROJECTS,
-  RECOVERY,
   SCHOOL,
   SITE
 } from '@/content/site'
@@ -38,21 +36,18 @@ export function files(columns: number): Record<string, string> {
       .concat('\n')
 
   const jobs = JOBS.map((job): [string, string] => {
-    const more: Record<string, string[]> = {
-      Evolve: [
-        `## ${ARTICLE.title}`,
-        ARTICLE.detail,
-        ARTICLE.results.map(([value, what]) => `- ${value} ${what}`).join('\n'),
-        ARTICLE.href
-      ],
-      Fireblocks: [`## ${RECOVERY.name}`, RECOVERY.detail, RECOVERY.href]
-    }
+    const results = job.results?.flatMap(({ title, detail, figures, href }) => [
+      `## ${title}`,
+      detail,
+      figures?.map(([value, what]) => `- ${value} ${what}`).join('\n'),
+      href
+    ])
     const text = page(
       job.name,
       job.when,
       job.detail,
       job.href,
-      ...(more[job.name] ?? [])
+      ...(results ?? [])
     )
     return [fileOf('work', job.name), text]
   })

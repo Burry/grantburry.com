@@ -6,6 +6,8 @@ import bigspringNarrow from '@/assets/work/bigspring-narrow.avif'
 import bigspringNarrowClip from '@/assets/work/bigspring-narrow.mp4'
 import bigspringWide from '@/assets/work/bigspring-wide.avif'
 import bigspringWideClip from '@/assets/work/bigspring-wide.mp4'
+import eva from '@/assets/work/eva.avif'
+import evaClip from '@/assets/work/eva.mp4'
 import evolveNarrow from '@/assets/work/evolve-rfi-narrow.avif'
 import evolveNarrowClip from '@/assets/work/evolve-rfi-narrow.mp4'
 import evolveWide from '@/assets/work/evolve-rfi-wide.avif'
@@ -36,9 +38,9 @@ export interface Shot extends Source {
   narrow?: Source
 }
 
-// Only public screens belong here, with no customer data and no internal tools.
+// Nothing here shows customer data. Eva is the only internal tool.
 export const SHOTS = {
-  evolve: {
+  rfi: {
     src: evolveWide,
     width: 2880,
     height: 1530,
@@ -50,6 +52,13 @@ export const SHOTS = {
       clip: evolveNarrowClip
     },
     alt: 'Evolve’s RFI, one question at a time. It asks how you would like to get started, then about the property, its bedrooms and address, how it is rented out today and how soon you want to start, and ends with a short contact form.'
+  },
+  eva: {
+    src: eva,
+    width: 1280,
+    height: 720,
+    clip: evaClip,
+    alt: 'Eva next to a demo listing in Evolve’s internal app. Asked to rewrite the headline and the summary and to add a coffee maker, it stages each change for review. Asked how the listing performs, it answers with charts, a table, and a map of the local market.'
   },
   fireblocks: {
     src: fireblocksWide,

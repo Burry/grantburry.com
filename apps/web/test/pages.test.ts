@@ -5,13 +5,11 @@ import { PGP_FINGERPRINT, PGP_KEY } from '@/content/pgp-key'
 import { ATLASES } from '@/content/places'
 import { SHOTS } from '@/content/shots'
 import {
-  ARTICLE,
   AWARDS,
   JOB,
   JOBS,
   LINKS,
   PROJECTS,
-  RECOVERY,
   SCHOOL,
   SECTIONS,
   SITE
@@ -44,12 +42,11 @@ test('the home page is complete without JavaScript', () => {
   )
   const all = [
     ...JOBS,
+    ...JOBS.flatMap(({ results = [] }) => results),
     ...PROJECTS,
     ...LINKS,
     ...SETS,
     ...ARTISTS,
-    ARTICLE,
-    RECOVERY,
     SCHOOL
   ]
   for (const { href } of all) if (href) expect(links).toContain(href)
@@ -143,11 +140,11 @@ test('the work of a company is in the card of that company', () => {
   const cardOf = (text: string) =>
     cards.filter((card) => card.textContent?.includes(text))
   expect(cards).toHaveLength(JOBS.length)
-  for (const { detail } of [...JOBS, ARTICLE, RECOVERY])
-    expect(cardOf(detail)).toHaveLength(1)
-  expect(cardOf(ARTICLE.detail)).toEqual(cardOf(JOB.detail))
-  const fireblocks = JOBS.find(({ name }) => name === 'Fireblocks')
-  expect(cardOf(RECOVERY.detail)).toEqual(cardOf(fireblocks?.detail ?? ''))
+  for (const { detail, results = [] } of JOBS) {
+    const card = cardOf(detail)
+    expect(card).toHaveLength(1)
+    for (const result of results) expect(cardOf(result.detail)).toEqual(card)
+  }
 })
 
 test('the longer lists are in alphabetical order', () => {
