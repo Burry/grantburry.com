@@ -41,10 +41,10 @@ export const Home = () => (
       <Stack />
       <Projects />
       <Awards />
+      <Places />
+      <Music />
       <Links />
       <PublicKey />
-      <Music />
-      <Places />
     </main>
     <Dock />
   </>

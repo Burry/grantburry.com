@@ -1,4 +1,4 @@
-import { ARTISTS, QUIP, SETS } from '@/content/music'
+import { QUIP, SETS } from '@/content/music'
 import { PGP_KEY } from '@/content/pgp-key'
 import { ATLASES } from '@/content/places'
 import {
@@ -94,8 +94,7 @@ export function files(columns: number): Record<string, string> {
         `## ${name}`,
         `${detail}\n${href}`
       ]),
-      QUIP,
-      ARTISTS.map(({ name }) => `- ${name}`).join('\n')
+      QUIP
     ),
     'places.md': page(
       'Places',

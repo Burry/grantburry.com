@@ -1,0 +1,55 @@
+# Temporary: shows what Safari makes of the globe. Goes away with the bug.
+name: Safari
+
+on:
+  push:
+    branches: [claude/loving-lovelace-awl7wz]
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone Duo, iPhone 18 Pro]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile && bun run build
+      - name: Open the page
+        run: |
+          mkdir -p shots
+          bun apps/web/scripts/safari.ts > shots/log.txt 2>&1 &
+          id=$(xcrun simctl list devices available -j | DEVICE="${{ matrix.device }}" bun -e '
+            const { devices } = await Bun.stdin.json()
+            const found = Object.entries(devices).sort().flatMap(([os, list]) =>
+              list.filter(({ name }) => name === process.env.DEVICE).map(({ udid }) => ({ os, udid })))
+            console.error(found)
+            console.log(found.at(-1).udid)')
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" | tail -1
+          xcrun simctl openurl "$id" "http://localhost:4100/?software"
+          for at in 1 2 3 4 5 6; do
+            sleep 8
+            xcrun simctl io "$id" screenshot "shots/phone-$at.png" || true
+          done
+          xcrun simctl spawn "$id" log show --last 3m --style compact \
+            --predicate 'process CONTAINS "WebKit" OR process CONTAINS "Safari"' \
+            | grep -i -E 'webgpu|metal|wgsl|jetsam|memory limit' | tail -60 > shots/system.txt || true
+          open -a Safari "http://localhost:4100/?software"
+          sleep 25
+          screencapture -x shots/mac.png || true
+      - name: What it said
+        if: always()
+        run: cat shots/log.txt; echo; echo ---; cat shots/system.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots ${{ matrix.device }}
+          path: shots

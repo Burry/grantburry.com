@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { ARTISTS, SETS } from '@/content/music'
+import { SETS } from '@/content/music'
 import { PGP_FINGERPRINT, PGP_KEY } from '@/content/pgp-key'
 import { ATLASES } from '@/content/places'
 import { SHOTS } from '@/content/shots'
@@ -46,7 +46,6 @@ test('the home page is complete without JavaScript', () => {
     ...PROJECTS,
     ...LINKS,
     ...SETS,
-    ...ARTISTS,
     SCHOOL
   ]
   for (const { href } of all) if (href) expect(links).toContain(href)
@@ -149,7 +148,7 @@ test('the work of a company is in the card of that company', () => {
 
 test('the longer lists are in alphabetical order', () => {
   const [, traveled, skied] = ATLASES.map(({ places }) => places)
-  for (const list of [ARTISTS, traveled, skied]) {
+  for (const list of [traveled, skied]) {
     const names = list?.map(({ name }) => name)
     const sorted = names?.toSorted((a, b) => a.localeCompare(b, 'en'))
     expect(names).toEqual(sorted)

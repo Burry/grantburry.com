@@ -63,7 +63,7 @@ describe('a real shell', () => {
     ['echo \'{"a": [1, 2]}\' | jq -c .a', '[1,2]'],
     ['echo hi > /tmp/a && cat /tmp/a', 'hi'],
     ['cat readme.md | head -1', '# Grant Burry'],
-    ['grep -c "^- " music.md', '19'],
+    ['grep -c "^## " music.md', '2'],
     ['grep "^## " places.md | tail -1', '## Skied'],
     ['false || echo no', 'no'],
     ['echo ~', '/home/user']

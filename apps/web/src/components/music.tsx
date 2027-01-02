@@ -1,10 +1,10 @@
-import { ARTISTS, QUIP, SETS } from '@/content/music'
+import { QUIP, SETS } from '@/content/music'
 import { SHOTS } from '@/content/shots'
 
 import { Arrow } from './icon'
 import { Ink } from './lit'
 import { Numbers } from './numbers'
-import { External, Panel } from './panel'
+import { Panel } from './panel'
 import { Section } from './section'
 import { Shot } from './shot'
 
@@ -29,17 +29,8 @@ export const Music = () => (
           </Panel>
         </div>
       ))}
-      <div class="grid gap-x-12 gap-y-8 bg-black p-(--pad) md:col-span-2 xl:grid-cols-[minmax(19rem,1fr)_2.2fr]">
-        <p class="trim max-w-[62ch] leading-relaxed text-pretty xl:text-sm/relaxed 2xl:text-base/relaxed">
-          {QUIP}
-        </p>
-        <ul aria-label="Artists" class="names">
-          {ARTISTS.map(({ name, href }) => (
-            <li>
-              <External href={href}>{name}</External>
-            </li>
-          ))}
-        </ul>
+      <div class="bg-black p-(--pad) md:col-span-2">
+        <p class="trim leading-relaxed text-pretty">{QUIP}</p>
       </div>
     </div>
   </Section>
