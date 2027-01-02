@@ -16,8 +16,9 @@
 }
 
 .slab {
-  --height: 5rem;
+  --height: 4rem;
 
+  display: block;
   position: relative;
   height: var(--height);
   view-timeline: --slab block;
