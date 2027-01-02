@@ -70,13 +70,13 @@ export const JOB: Job = {
   href: 'https://evolve.com',
   when: 'Since 2024',
   detail:
-    'I build the platform behind Eva, Evolve’s internal AI agent, with the evals, tracing, and sandboxes it takes to trust one with real work. I also rebuilt the acquisition funnel and the onboarding flow behind it, which together added about $8.5M in annualized booking revenue.',
+    'I work on an internal AI agent that people across the company use, and on the evals, tracing, and sandboxes that let us trust it with real work. Alongside that, I’m part of the ongoing work on how new homeowners find us and get set up, one experiment at a time.',
   results: [
     {
       title: 'Eva, an agent the whole company teaches',
       href: 'https://lnkd.in/p/gp_aFZWd',
       detail:
-        'Eva works in Slack, on the web, and from the command line, with access that follows each team and role. Skills, tools, and memory live on one shared platform, so what one person teaches Eva, everyone else can use. Our CTO wrote about its first six months on LinkedIn.',
+        'It works in Slack, on the web, and from the command line, with access that follows each team and role. Skills, tools, and memory live in one shared place, so what one person teaches it, everyone else can use.',
       figures: [
         ['100+', 'people use it, without a mandate'],
         ['56', 'skills, mostly from the people who use them'],
@@ -88,7 +88,7 @@ export const JOB: Job = {
       title: 'How a hackathon rebuilt Evolve’s front door',
       href: 'https://burry.blog/how-a-hackathon-rebuilt-evolves-front-door-d4249ba41c63',
       detail:
-        'Evolve’s RFI (request for information) flow is the top of its acquisition funnel, where visitors turn into leads. I wrote about rebuilding it at a hackathon and then spending a year on experimentation, Web Vitals, and reliability to raise the lead conversion rate.',
+        'The RFI (request for information) is where homeowners first tell Evolve about their property. I wrote about how it was rebuilt at a hackathon, and about the year of experiments, Web Vitals, and reliability work that followed.',
       figures: [
         ['+250 bps', 'cumulative lift in leads'],
         ['20%', 'peak conversion rate, a two\u2011year record'],
