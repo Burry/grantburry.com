@@ -3,6 +3,7 @@ import { all, type Island } from '@/lib/island'
 import { erase } from '@/lib/signals'
 import { holdZoom, trackReach } from '@/lib/viewport'
 
+import { away } from './away'
 import { dock } from './dock'
 import { showGone } from './gone'
 import { key } from './key'
@@ -23,6 +24,7 @@ const ISLANDS: readonly (readonly [selector: string, island: Island])[] = [
   ['.corridor', trackReach],
   ['[data-scene]', scene],
   ['[data-slabs], [data-trophies]', perspective],
+  ['[data-slabs], [data-trophies], .pile', away],
   ['.dock', dock],
   ['.dock-bar', sections],
   ['[data-motion-toggle]', motion],

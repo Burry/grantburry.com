@@ -1,6 +1,7 @@
 // The corridor behind the page: four walls of polished black panels that start
 // at the edges of the viewport, with light set into their seams. The mesh does
-// the twisting, so a pixel costs two looks at the pattern and no searching.
+// the twisting, so a pixel costs two looks at the pattern and no searching. Most
+// pixels have no light in them, and skip what only the lit ones need.
 //
 // Every light is at most as bright as the display can show before it is
 // filtered. Anything brighter would clip after filtering and bring the jagged
@@ -16,6 +17,8 @@ const FRAME = 20.0;
 const SEGMENTS = 128u;
 const COLUMNS = 16u;
 const LENGTH = 11000.0;
+// When nothing is left of a pulse, in seconds.
+const SPENT = 12.0;
 
 struct Varyings {
   @builtin(position) clip: vec4f,
@@ -94,23 +97,30 @@ fn light(spot: Spot, size: vec3f) -> vec3f {
   var color = vec3f(fine * 0.012 + seam * 0.075);
 
   // Frames of light the viewer flies through, every other one broken.
-  let index = floor(along / FRAME + 0.5);
-  let cut = mix(1.0, on(random2(across / PANEL + index * 7.0, wall * 91.0).x, 0.6), abs(index % 2.0));
-  color += vec3f(ruled(along / FRAME, 4.0 * hair / FRAME, print.y / FRAME) * hot * cut);
+  let frame = ruled(along / FRAME, 4.0 * hair / FRAME, print.y / FRAME);
+  if (frame > 0.0) {
+    let index = floor(along / FRAME + 0.5);
+    let cut = mix(1.0, on(random2(across / PANEL + index * 7.0, wall * 91.0).x, 0.6), abs(index % 2.0));
+    color += vec3f(frame * hot * cut);
+  }
 
   // Runners: a hot head on a grid line, dragging a fading tail.
-  let lane = floor(across + 0.5);
-  let seed = random2(lane, wall * 977.0 + 13.0);
-  let length = mix(24.0, 70.0, seed.y);
-  let phase = fract((along * select(-1.0, 1.0, seed.y > 0.5) + stage.time * mix(4.0, 13.0, seed.x)) / length + seed.x * 31.0);
-  let tail = pow(1.0 - min(phase / 0.55, 1.0), 2.0) * (1.0 + stage.energy);
-  let track = ruled(across, 2.4 * hair, print.x) * on(seed.y * 1.7 % 1.0, 0.72);
-  color += mix(vec3f(1.0), RED, on(seed.x, 0.5)) * track * min(tail, 1.0) * hot;
+  let track = ruled(across, 2.4 * hair, print.x);
+  if (track > 0.0) {
+    let lane = floor(across + 0.5);
+    let seed = random2(lane, wall * 977.0 + 13.0);
+    let length = mix(24.0, 70.0, seed.y);
+    let phase = fract((along * select(-1.0, 1.0, seed.y > 0.5) + stage.time * mix(4.0, 13.0, seed.x)) / length + seed.x * 31.0);
+    let tail = pow(1.0 - min(phase / 0.55, 1.0), 2.0) * (1.0 + stage.energy);
+    color += mix(vec3f(1.0), RED, on(seed.x, 0.5)) * track * on(seed.y * 1.7 % 1.0, 0.72) * min(tail, 1.0) * hot;
+  }
 
   // Commands send a shell of light down the corridor.
-  let front = (distance(spot.p, stage.pulse) - stage.pulseAge * 3200.0) / 240.0;
-  let shell = exp(-front * front) * exp(-stage.pulseAge * 1.1);
-  color += stage.pulseColor * shell * (fine + seam) * hot;
+  if (stage.pulseAge < SPENT) {
+    let front = (distance(spot.p, stage.pulse) - stage.pulseAge * 3200.0) / 240.0;
+    let shell = exp(-front * front) * exp(-stage.pulseAge * 1.1);
+    color += stage.pulseColor * shell * (fine + seam) * hot;
+  }
   return min(color, vec3f(hot));
 }
 

@@ -89,7 +89,7 @@ test('everything stops, and can start again', async () => {
   stop()
   for (const name of ['terminal', 'covered', 'reach'])
     expect(root.dataset).not.toHaveProperty(name)
-  expect(document.querySelector('number-flow')).toBeNull()
+  expect(document.querySelector('.reels')).toBeNull()
   expect(document.querySelector('.pile-detail[data-open]')).toBeNull()
   expect(document.querySelector('#slide')).toHaveProperty('hidden', true)
   expect(trigger()).toHaveAttribute('aria-expanded', 'false')
@@ -309,11 +309,11 @@ test('numbers keep their text while they roll', async () => {
   const [year, other] = document.querySelectorAll('#work .numeral')
   if (!year || !other) throw new Error('There are no numbers')
   see(year)
-  await waitFor(() => expect(year.querySelector('number-flow')).toBeTruthy())
+  await waitFor(() => expect(year.querySelector('.reels')).toBeTruthy())
   expect(year.querySelector('.sr-only')).toHaveTextContent('2024')
-  expect(other.querySelector('number-flow')).toBeNull()
+  expect(other.querySelector('.reels')).toBeNull()
   setMotion(false)
-  expect(document.querySelector('number-flow')).toBeNull()
+  expect(document.querySelector('.reels')).toBeNull()
   expect(year.innerHTML).toBe('2024')
   restore()
 })
@@ -381,7 +381,7 @@ test('a terminal that fills the screen takes the page out of the way', async () 
   media.mockRestore()
 })
 
-test('recordings play while they can be seen, and motion is on', () => {
+test('recordings play while they can be seen, and motion is on', async () => {
   const { see, restore } = watchers()
   const play = spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(
     new DOMException('Not now', 'NotAllowedError')
@@ -391,8 +391,14 @@ test('recordings play while they can be seen, and motion is on', () => {
   if (!clip) throw new Error('There is no recording')
   expect(clip.hasAttribute('src')).toBe(false)
 
+  // One that only flies past isn't worth a decoder.
   see(clip)
-  expect(clip).toHaveAttribute('src', clip.dataset.clip)
+  see(clip, false)
+  await Bun.sleep(150)
+  expect(clip.hasAttribute('src')).toBe(false)
+
+  see(clip)
+  await waitFor(() => expect(clip).toHaveAttribute('src', clip.dataset.clip))
   expect(clip.muted).toBe(true)
   expect(play).toHaveBeenCalled()
   expect(others.some((other) => other.hasAttribute('src'))).toBe(false)

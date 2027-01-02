@@ -3,6 +3,11 @@
  * through its controls, but cuts off anything fixed. So there, the corridor is
  * sticky, in a page that is wider than the screen. `lib/viewport.ts` measures how
  * far it has to reach.
+ *
+ * It holds on to the edge of the screen that stays where it is. Browsers move the
+ * other one along with their address bar whenever the direction changes, and would
+ * take the whole corridor with it. That is the top, except where `bar-below`
+ * applies.
  */
 .corridor-page,
 .corridor {
@@ -12,7 +17,7 @@
 
 .corridor {
   position: fixed;
-  inset: 0 0 auto;
+  inset: auto 0 0;
   height: 100lvh;
 
   canvas {
@@ -26,10 +31,22 @@
 
 [data-reach] {
   .corridor-page {
+    /* How much of the tallest screen the bar covers at the top of the page. */
+    --bar: calc(100lvh - 100svh);
+
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     position: absolute;
-    inset: 0 calc(-1 * var(--reach-x));
+    inset: calc(-1 * var(--bar)) calc(-1 * var(--reach-x)) 0;
     min-height: 100lvh;
     overflow: clip;
+
+    @variant bar-below {
+      --bar: 0px;
+
+      justify-content: flex-start;
+    }
 
     /* Past either end of the page Safari can only show black. */
     &::before,
@@ -42,7 +59,7 @@
     }
 
     &::before {
-      top: 0;
+      top: var(--bar);
       height: 4rem;
       background: linear-gradient(#000, transparent);
     }
@@ -54,10 +71,16 @@
   }
 
   .corridor {
+    flex: none;
     position: sticky;
-    inset: 0 auto auto;
-    /* It takes no room, so that it stays until the very end of the page. */
-    margin: 0 var(--reach-x) -100lvh;
+    inset: auto auto 0;
+    margin: 0 var(--reach-x);
+
+    @variant bar-below {
+      inset: 0 auto auto;
+      /* It takes no room, so that it stays until the very end of the page. */
+      margin-bottom: -100lvh;
+    }
   }
 }
 

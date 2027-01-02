@@ -10,6 +10,8 @@ interface Size {
 const LARGEST = 200
 /** Less than this on the side is a rounding error. */
 const SMALLEST_RAIL = 24
+/** The inner screen of an iPhone Duo starts at 585, and has the bar at the top. */
+const WIDEST_UPRIGHT = 544
 
 /**
  * How far the screen reaches past the page, across and down. `screen` keeps its
@@ -26,6 +28,14 @@ export function reachOf(page: Size, screen: Size) {
     gap >= smallest && gap <= LARGEST ? Math.round(gap) : 0
   return { x: within(fit?.x, SMALLEST_RAIL), y: within(fit?.y) }
 }
+
+/**
+ * Whether Safari's address bar is at the bottom: on every iPhone that stands
+ * upright, and on the outer screen of an iPhone Duo also on its side. That one
+ * has controls down the side. Everywhere else, the bar is at the top.
+ */
+export const barBelow = (page: Size, rail: boolean) =>
+  rail || (page.width < WIDEST_UPRIGHT && page.width < page.height)
 
 /** Only Safari on iOS and iPadOS knows this one. */
 const onPhone = () => CSS.supports('-webkit-touch-callout: none')
@@ -45,9 +55,11 @@ export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
   const measure = () => {
     const page = { width: root.clientWidth, height: corridor.offsetHeight }
     const { x, y } = reachOf(page, screen)
-    if (!changed([x, y])) return
+    const below = barBelow(page, x > 0)
+    if (!changed([x, y, below])) return
     root.toggleAttribute('data-reach', true)
     root.toggleAttribute('data-rail', x > 0)
+    root.toggleAttribute('data-bar-below', below)
     style.setProperty('--reach-x', `${x}px`)
     style.setProperty('--reach-y', `${y}px`)
   }
@@ -70,6 +82,7 @@ export function trackReach(corridor: HTMLElement, signal: AbortSignal) {
   onEnd(signal, () => {
     delete root.dataset.reach
     delete root.dataset.rail
+    delete root.dataset.barBelow
     for (const name of ['--reach-x', '--reach-y']) style.removeProperty(name)
   })
 }

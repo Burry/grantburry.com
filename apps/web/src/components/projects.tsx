@@ -18,16 +18,16 @@ type Look = 'large' | 'wide' | 'small'
 const BIG: readonly Look[] = ['large', 'wide']
 
 const CARDS: Record<Look, string> = {
-  large: 'grid lg:grid-cols-2',
+  large: 'grid split:grid-cols-2',
   // Two columns from where `NARROW` ends, which keeps it in the shape of its back.
-  wide: 'flex h-full flex-col min-[34rem]:grid min-[34rem]:grid-cols-2 md:grid-cols-[5fr_7fr]',
+  wide: 'flex h-full flex-col min-[34rem]:grid min-[34rem]:grid-cols-2 pair:grid-cols-[5fr_7fr]',
   small: 'flex h-full flex-col'
 }
 
 const CELLS: Record<Look, string> = {
   large: 'col-span-full',
-  wide: 'md:max-xl:col-span-full xl:col-span-4',
-  small: 'xl:col-span-2'
+  wide: 'col-span-full wide:col-span-4',
+  small: 'wide:col-span-2'
 }
 
 interface EntryProps {
@@ -44,7 +44,7 @@ function Entry({ project, look }: EntryProps) {
       <span
         class={[
           'flex grow flex-col gap-5 p-(--pad)',
-          large && 'lg:justify-between'
+          large && 'split:justify-between'
         ]}
       >
         <span class="flex items-start justify-between gap-6">
@@ -110,7 +110,7 @@ const Back = ({ detail, shot }: NonNullable<Project['back']>) => (
 
 export const Projects = () => (
   <Section id="projects" title="Side quests">
-    <ul class="grid gap-px border bg-white/20 md:grid-cols-2 xl:grid-cols-6">
+    <ul class="grid gap-px border bg-white/20 pair:grid-cols-2 wide:grid-cols-6">
       {PROJECTS.map((project, index) => {
         const look = BIG[index] ?? 'small'
         const entry = <Entry project={project} look={look} />

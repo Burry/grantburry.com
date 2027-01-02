@@ -9,6 +9,7 @@ interface DOMStringMap {
   covered?: string
   reach?: string
   rail?: string
+  barBelow?: string
   zoomed?: string
 
   // In the markup.
@@ -21,8 +22,12 @@ interface DOMStringMap {
   turn?: string
 
   // On parts of the page that an island drives.
+  away?: string
+  digit?: string
   drawn?: string
   gone?: string
   moving?: string
+  rolled?: string
+  strip?: string
   waiting?: string
 }

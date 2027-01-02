@@ -173,7 +173,7 @@
       background-clip: text;
       color: transparent;
 
-      /* For the digits in `islands/rolling.ts`. */
+      /* For the digits in `styles/reels.css`. */
       --ink-image: url('../assets/hdr-white.png');
       --ink-color: transparent;
     }

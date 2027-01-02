@@ -2,7 +2,7 @@ import { frame, type Gpu } from 'vgpu'
 
 import { createComparison } from '@/lib/changes'
 import { SOFTWARE, withGpu } from '@/lib/gpu'
-import { observe, onEnd } from '@/lib/island'
+import { observe, onEnd, watch } from '@/lib/island'
 import { createLoop } from '@/lib/loop'
 import { clamp, damp, eyeDistance } from '@/lib/math'
 import { moves } from '@/lib/motion'
@@ -78,6 +78,8 @@ async function start(
   let energy = 0
   /** The canvas of the letters is empty, or out of date. */
   let stale = true
+  /** They are on the screen, or close to it. */
+  let legible = true
 
   /** Spells out the flat wordmark, which stays a gb for as long as it shows. */
   function finishIntro() {
@@ -142,10 +144,29 @@ async function start(
     style?.setProperty('--eye-y', `${y}px`)
   }
 
+  /** The next picture of the letters, if it would be another one. */
+  function spellOut(view: View, dt: number) {
+    const { strip } = display.layout
+    const { top } = canvases.wordmark.getBoundingClientRect()
+    const place = spell(dt, top)
+    const flat = 1 - clamp(introTime / POWER_ON)
+    // The scene starts where the corridor does, which can be above the screen.
+    const lift = display.box.getBoundingClientRect().top
+    if (!spellsAnew([place, flat, top, lift, eye]) && !stale) return
+    stale = false
+    const poses = place ? expand(place.progress, stacked.matches) : []
+    const { x = 0, y = lift, scale = 1 } = place ?? {}
+    return {
+      view,
+      crop: { x: 0, y: top - lift, width: view.width, ...strip },
+      bars: packBars(poses, { x, y: y - lift, scale }, flat)
+    }
+  }
+
   function draw(passed: number) {
     // Nobody can see it behind a terminal that fills the screen.
     if ('covered' in root.dataset) return false
-    const { page, reach, strip } = display.layout
+    const { page, reach } = display.layout
     const { width, height } = page
     // With forced colors, the page has the flat wordmark instead.
     root.toggleAttribute('data-gpu', height > 0)
@@ -176,25 +197,15 @@ async function start(
     // Below the hero, the corridor leaves the bright light to the content.
     const corridor = { ...view, peak: 1 + (peak - 1) * (1 - clamp(scrolled)) }
 
-    const { top } = canvases.wordmark.getBoundingClientRect()
-    const place = spell(dt, top)
-    const flat = 1 - clamp(introTime / POWER_ON)
-    const visible = top + strip.height >= 0
-    const respell = visible && (spellsAnew([place, flat, top, eye]) || stale)
-    if (respell) stale = false
+    // Asking the page where something is costs time, so only ask when it shows.
+    const spelling = legible ? spellOut(view, dt) : undefined
 
     frame(gpu, (encoder) => {
       scene.grid(encoder, display.grid.surface, corridor, {
         ...reach,
         density: display.density
       })
-      if (!respell) return
-      const poses = place ? expand(place.progress, stacked.matches) : []
-      scene.wordmark(encoder, display.wordmark.surface, {
-        view,
-        crop: { x: 0, y: top, width, ...strip },
-        bars: packBars(poses, place ?? { x: 0, y: 0, scale: 1 }, flat)
-      })
+      if (spelling) scene.wordmark(encoder, display.wordmark.surface, spelling)
     })
     if (!moves()) return false
     if (!SOFTWARE) void display.keepUp()
@@ -216,6 +227,11 @@ async function start(
   }
   const quiet = { signal, passive: true }
   observe(new ResizeObserver(resize), [display.box, canvases.grid], signal)
+  const read = (near: boolean) => {
+    legible = near
+    invalidate()
+  }
+  watch(canvases.wordmark, read, signal, '50% 0px')
   window.addEventListener('resize', resize, { signal })
   window.addEventListener('scroll', invalidate, quiet)
   window.addEventListener(

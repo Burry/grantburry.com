@@ -36,7 +36,7 @@ export const Home = () => (
     <SkipLink />
     <DockedLogo />
     <Hero />
-    <main class="beside-logo pb-40">
+    <main class="@container/page beside-logo pb-40">
       <Work />
       <Stack />
       <Projects />
