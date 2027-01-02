@@ -60,7 +60,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - The page is complete without any of them. Put what a control looks like in the markup, and let the island change attributes such as `aria-expanded` and `hidden`, which the styles follow. Never build markup in an island.
 - Find elements with `need`, which says what is missing. One island that fails doesn't take the others with it.
 - Islands don't know each other. They share `settings` (Motion) and the events in `lib/signals.ts`. What costs time to start waits for `whenNear`.
-- What is large loads with `import()`. Show a message when that fails, and try again the next time.
+- What is large loads with `import()`, inside `load` from `lib/load.ts`. It tries again by itself, also when the connection is back. Every deployment drops the files of the last one, so a page that was open at the time asks for files that are gone. `load` notices, gets the new page once, and opens the terminal again if it was open.
 - To add one, write it in `islands/`, add its selector to `index.ts` and test it in `islands.test.ts`.
 
 ## Design rules
@@ -137,7 +137,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - The same drop ends in the same pile in every browser, because `world.ts` only uses arithmetic that is exact. Don't use `Math.sin`, `Math.hypot` or the time of a frame in there. `settle` and the tests rely on it as well.
 - `WIDE` and `NARROW` have the seeds that gave the best triangle out of a few hundred. They only hold for the constants in `world.ts` and for the number of tools. `pile.test.ts` fails when the result is no longer a triangle, and then it is time to try other seeds.
 - A slow pointer changes nothing, so that people can click. A fast one takes blocks along.
-- Picking a tool opens the floor, and the block flies to the `data-seat` in its description. The harnesses always come as a set, in a diagram. Going back throws them up again and replays the drop.
+- The pile falls once. Picking a tool fades the rest, which stays exactly where it is, and the block flies to the `data-seat` in its description. The harnesses always come as a set, in a diagram.
 - Motion off goes straight to the end of everything. Without scripts, the pile is a list of descriptions.
 
 ## The globe
@@ -152,7 +152,7 @@ Run `bun run verify` and `bun run build` before pushing.
 - `hands.ts` turns fingers, mice and trackpads into turning, zooming and picking. The page doesn't scroll from the globe, so leave room around it for a thumb.
 - `lookFrom` says how the earth looks from any distance, so zooming passes through the same views as the tabs.
 - It only draws while something moves, and the ski map always does, because it snows.
-- Every map has its names in a sentence for screen readers. Without a GPU the stage goes away, and that sentence shows instead. Without scripts, all three are open.
+- Every map has its names in a sentence for screen readers, which nobody else sees, because the globe has them. Without a GPU the stage goes away. Without scripts, all three are open and show the sentence.
 
 ## The terminal
 

@@ -17,7 +17,7 @@ export interface Body {
   vx: number
   vy: number
   spin: number
-  /** Takes no part, while something else moves it or it is out of sight. */
+  /** Takes no part, until it is its turn to fall. */
   away: boolean
 }
 
@@ -74,8 +74,6 @@ export const cornersOf = (body: Body) =>
   [0, 1, 2, 3].map((index) => corner(body, index))
 
 export class World {
-  /** Blocks can leave through the floor while it is open. */
-  open = false
   private contacts = new Map<number, Contact>()
   private still = 0
 
@@ -193,8 +191,7 @@ export class World {
     if (body.y + reach < 0 && Math.abs(body.x) + reach < wall) return
     for (const [at, [x, y]] of cornersOf(body).entries()) {
       const key = -(index * 16 + at * 4)
-      if (y > 0 && !this.open)
-        this.add(key - 1, body, undefined, [0, 1], [x, y], y)
+      if (y > 0) this.add(key - 1, body, undefined, [0, 1], [x, y], y)
       if (x < -wall)
         this.add(key - 2, body, undefined, [-1, 0], [x, y], -wall - x)
       if (x > wall) this.add(key - 3, body, undefined, [1, 0], [x, y], x - wall)

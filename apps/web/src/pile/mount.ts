@@ -10,15 +10,13 @@ import { type Body, STEP, World } from './world'
 /** How much light the sides of a block get, picked up or not. */
 const LIT = 0.75
 const UNLIT = 0.42
-/** How much faster everything falls when it comes back. */
-const AGAIN = 1.7
 /** A pointer slower than this, in blocks a second, only wants to click. */
 const CAREFUL = 8
 const GRIP = 0.45
 const FASTEST = 13
-/** How fast a block is thrown back up, in blocks a second. */
-const THROW = 26
+/** How fast blocks fly to their seat and back, and how fast the rest fades. */
 const EAGER = 9
+const FADE = 12
 
 interface Seat {
   x: number
@@ -31,12 +29,14 @@ interface Block {
   name: string
   body: Body
   size: number
+  /** From 0 for out of sight to 1. */
+  shown: number
   /** When it lets go, in steps. */
   start: number
   /** Where it goes while it is picked up. */
   seat?: Seat
-  /** On its way out of the top, to fall along with the others again. */
-  thrown: boolean
+  /** How it lay in the pile, until it is back there. */
+  home?: Body
 }
 
 const nobody = (): Body => ({
@@ -68,8 +68,8 @@ export function mountPile(
       name: element.dataset.block ?? '',
       body: nobody(),
       size: 1,
-      start: 0,
-      thrown: false
+      shown: 1,
+      start: 0
     }))
   const world = new World(
     blocks.map(({ body }) => body),
@@ -79,7 +79,6 @@ export function mountPile(
   let unit = 1
   let step = 0
   let late = 0
-  let pace = 1
   let last = 0
   let request = 0
   let begun = false
@@ -89,6 +88,9 @@ export function mountPile(
 
   const motion = () => getSettings().motion
   const picked = () => blocks.some(({ seat }) => seat)
+  /** The pile stands still until everything is back. */
+  const frozen = () => blocks.some(({ home }) => home)
+  const falling = () => !world.resting || blocks.some(({ body }) => body.away)
 
   function measure() {
     const before = world.width
@@ -121,7 +123,6 @@ export function mountPile(
       block.size = 1
       block.start = step + (plan.starts[index] ?? 0)
     }
-    world.open = false
     world.wake()
   }
 
@@ -132,89 +133,85 @@ export function mountPile(
         ...body
       }))
     for (const [index, block] of blocks.entries()) {
-      if (block.seat) {
-        const { x, y, size } = block.seat
-        Object.assign(block.body, nobody(), { x, y })
-        block.size = size
-      } else {
-        Object.assign(block.body, rested[index], { away: picked() })
-        block.size = 1
-      }
+      const { body, seat } = block
+      Object.assign(body, rested[index])
+      block.home = seat && { ...body }
+      if (seat) Object.assign(body, nobody(), { x: seat.x, y: seat.y })
+      block.size = seat?.size ?? 1
+      block.shown = seat || !picked() ? 1 : 0
       block.start = 0
-      block.thrown = false
     }
-    world.open = picked()
   }
 
-  const hidden = ({ seat, thrown, body, start }: Block) =>
-    !seat && !thrown && body.away && (world.open || step >= start)
-
   function paint() {
-    for (const block of blocks) {
-      const { element, body, size } = block
+    for (const { element, body, size, shown, seat } of blocks) {
       const [x, y, cos, sin] = [body.x, body.y, body.cos, body.sin].map(
         (value) => value.toFixed(4)
       )
       element.style.transform = `translate(${x}em, ${y}em) matrix(${cos}, ${sin}, ${(-body.sin).toFixed(4)}, ${cos}, 0, 0)`
       element.style.setProperty('--size', size.toFixed(4))
-      element.toggleAttribute('data-gone', hidden(block))
+      element.style.opacity = shown.toFixed(3)
+      element.toggleAttribute('data-gone', picked() && !seat)
     }
   }
 
   function paintSides() {
     if (!context) return
-    const shown = blocks.filter(
-      (block) => !hidden(block) && !block.element.hasAttribute('data-gone')
-    )
     drawSides(
       context,
-      shown.map(({ body, size, element }) => ({
-        body,
-        size,
-        light: element.ariaPressed === 'true' ? LIT : UNLIT
-      })),
+      blocks
+        .filter(({ shown }) => shown > 0)
+        .map(({ body, size, shown, element }) => ({
+          body,
+          size,
+          shown,
+          light: element.ariaPressed === 'true' ? LIT : UNLIT
+        })),
       { unit, still: !motion() }
     )
   }
 
   function advance() {
-    for (const { body, seat, start } of blocks)
-      if (!seat && !world.open && body.away && step >= start) {
+    for (const { body, start } of blocks)
+      if (body.away && step >= start) {
         body.away = false
         world.wake()
       }
     world.step()
     step += 1
-    if (!world.open) return
-    for (const { body } of blocks) if (body.y > 2) body.away = true
-    // Once everything has left, it can all come back, in the same order.
-    if (!picked() && blocks.every(({ body, thrown }) => body.away && !thrown)) {
-      pace = AGAIN
-      drop()
-    }
   }
 
+  /** Takes blocks to their seat or back home, and shows or hides the rest. */
   function lift(dt: number) {
     let moving = false
     for (const block of blocks) {
-      const { body, seat, thrown } = block
-      if (thrown) {
-        body.y -= THROW * dt
-        block.thrown = body.y > -root.clientHeight / unit - block.size
-      }
-      const to = seat ?? { x: body.x, y: body.y, size: 1 }
-      if (!seat && block.size === 1) continue
-      const turn = Math.atan2(body.sin, body.cos)
+      const { body, seat, home } = block
+      const light = seat || !picked() ? 1 : 0
+      const faded = Math.abs(light - block.shown) < 0.01
+      block.shown = faded ? light : damp(block.shown, light, FADE, dt)
+      moving ||= !faded
+      const to = seat ?? home
+      if (!to) continue
+      const size = seat?.size ?? 1
+      const turned = Math.atan2(body.sin, body.cos)
+      const turn = seat || !home ? 0 : Math.atan2(home.sin, home.cos)
       const left =
-        Math.hypot(to.x - body.x, to.y - body.y, to.size - block.size) +
-        (seat ? Math.abs(turn) : 0)
-      const near = left < 0.002
-      moving ||= !near
-      block.size = near ? to.size : damp(block.size, to.size, EAGER, dt)
-      if (!seat) continue
-      const angle = near ? 0 : damp(turn, 0, EAGER, dt)
-      body.x = near ? to.x : damp(body.x, to.x, EAGER, dt)
-      body.y = near ? to.y : damp(body.y, to.y, EAGER, dt)
+        Math.hypot(to.x - body.x, to.y - body.y, size - block.size) +
+        Math.abs(turn - turned)
+      if (left < 0.002) {
+        block.size = size
+        if (seat) Object.assign(body, nobody(), { x: to.x, y: to.y })
+        else {
+          Object.assign(body, home)
+          block.home = undefined
+        }
+        continue
+      }
+      moving = true
+      const angle = damp(turned, turn, EAGER, dt)
+      block.size = damp(block.size, size, EAGER, dt)
+      body.x = damp(body.x, to.x, EAGER, dt)
+      body.y = damp(body.y, to.y, EAGER, dt)
       body.cos = Math.cos(angle)
       body.sin = Math.sin(angle)
     }
@@ -227,11 +224,11 @@ export function mountPile(
     last = now
     let moving = false
     if (begun && motion()) {
-      for (late += dt * pace; late >= STEP; late -= STEP) advance()
-      const lifting = lift(dt)
-      const waiting =
-        !picked() && (world.open || blocks.some(({ body }) => body.away))
-      moving = lifting || waiting || !world.resting
+      moving = lift(dt)
+      if (!frozen() && falling()) {
+        for (late += dt; late >= STEP; late -= STEP) advance()
+        moving ||= falling()
+      }
     }
     if (begun) paint()
     paintSides()
@@ -249,6 +246,7 @@ export function mountPile(
     if (begun) return
     begun = true
     root.removeAttribute('data-waiting')
+    measure()
     if (motion()) drop()
     else settle()
   }
@@ -309,43 +307,19 @@ export function mountPile(
   if (motion()) root.setAttribute('data-waiting', '')
 
   return {
-    /** Picks these up and lets the rest fall out of sight, or puts them back. */
+    /** Picks these up while the rest steps aside, or puts them back. */
     hold(names: readonly string[]) {
-      const before = picked()
-      if (!before && names.length === 0) return
+      if (!picked() && names.length === 0) return
       measure()
-      const lead = blocks.find(({ name }) => name === names[0])?.body
-      const from = { x: lead?.x ?? 0, y: lead?.y ?? 0 }
-      const top = -root.clientHeight / unit
-      for (const block of blocks) {
-        const { body, seat, thrown, name } = block
-        block.seat = names.includes(name) ? seatOf(name) : undefined
-        if (block.seat) {
-          // What is out of sight comes in from above.
-          if (!seat && !thrown && (body.away || before)) {
-            const { x, size } = block.seat
-            Object.assign(body, nobody(), { x, y: top - size })
-            block.size = size
-          }
-          block.thrown = false
-          body.away = true
-        } else if (seat && names.length === 0) block.thrown = true
-        else if (seat)
-          Object.assign(body, { vx: 0, vy: 0, spin: 1.5, away: false })
-        else if (!before && !body.away) {
-          // The others jump aside before the floor gives way.
-          const [dx, dy] = [body.x - from.x, body.y - from.y]
-          const far = Math.hypot(dx, dy) + 1
-          body.vx += (dx / far) * 7
-          body.vy += (dy / far) * 4 - 5
-          body.spin += dx / far
-        }
+      if (!begun) {
+        begun = true
+        root.removeAttribute('data-waiting')
+        settle()
       }
-      world.open = true
-      world.wake()
-      pace = 1
-      begun = true
-      root.removeAttribute('data-waiting')
+      for (const block of blocks) {
+        block.seat = names.includes(block.name) ? seatOf(block.name) : undefined
+        if (block.seat) block.home ??= { ...block.body }
+      }
       if (!motion()) settle()
       invalidate()
     }

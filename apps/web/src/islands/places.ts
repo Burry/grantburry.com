@@ -1,6 +1,7 @@
 import type { Atlas } from '@/content/places'
 import type { Globe } from '@/globe/mount'
 import { all, type Island, need, whenNear } from '@/lib/island'
+import { load } from '@/lib/load'
 
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
 
@@ -34,13 +35,12 @@ export const places: Island = (atlas, signal) => {
   async function start() {
     const force = new URLSearchParams(location.search).has('software')
     try {
-      const { mountGlobe } = await import('@/globe/mount')
+      const { mountGlobe } = await load(() => import('@/globe/mount'), signal)
       globe = await mountGlobe(stage, { force, signal, onPick: pick })
       if (globe) show(open, picked)
     } catch (error) {
       console.warn('The globe failed to start:', error)
     }
-    // The names take its place.
     stage.hidden = !globe
   }
 

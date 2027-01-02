@@ -1,4 +1,5 @@
 import { type Island, need, onEnd } from '@/lib/island'
+import { load } from '@/lib/load'
 import { getSettings } from '@/lib/settings'
 import { on } from '@/lib/signals'
 import { playFallback } from '@/wordmark/fallback'
@@ -42,7 +43,7 @@ export const scene: Island = (element, signal) => {
   async function start() {
     const force = new URLSearchParams(location.search).has('software')
     try {
-      const { mountScene } = await import('@/scene/mount')
+      const { mountScene } = await load(() => import('@/scene/mount'), signal)
       const started = await mountScene(canvases, {
         settled: !waiting,
         force,

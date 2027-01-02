@@ -7,6 +7,8 @@ interface Solid {
   body: Body
   size: number
   light: number
+  /** From 0 for out of sight to 1. */
+  shown: number
 }
 
 interface Look {
@@ -74,7 +76,8 @@ export function drawSides(
     })
     // Only a block that is closer to that point can cover a side.
     .toSorted((a, b) => b.far - a.far)
-  for (const { body, size, light, x, y } of placed) {
+  for (const { body, size, light, shown, x, y } of placed) {
+    context.globalAlpha = shown
     // Larger ones go less far for their size, or would be more side than front.
     const back = eye.z / (eye.z + Math.sqrt(size) * unit * DEPTH)
     const corners = cornersOf(body).map(([cx, cy]): Point => [

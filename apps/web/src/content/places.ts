@@ -244,7 +244,7 @@ const LIVED: readonly Place[] = [
   { name: 'Boulder', at: [40.01, -105.27] },
   { name: 'Denver', at: [39.74, -104.99] },
   { name: 'Sunnyvale', at: [37.37, -122.04] },
-  { name: 'New York', at: [40.74, -73.99] }
+  { name: 'NYC', at: [40.74, -73.99] }
 ]
 
 /** Places I stayed in. Airports where I only changed planes are left out. */
@@ -283,7 +283,7 @@ const TRAVELED: readonly Place[] = [
   { name: 'Nassau', at: [25.06, -77.34] },
   { name: 'New Orleans', at: [29.95, -90.07], airports: ['MSY'] },
   {
-    name: 'New York',
+    name: 'NYC',
     at: [40.74, -73.99],
     airports: ['JFK', 'LGA', 'EWR']
   },
@@ -374,7 +374,7 @@ export const ATLASES: readonly Atlas[] = [
     stats: [
       [whole(SKIED.length), 'resorts'],
       ['4', 'countries'],
-      ['49.9', 'mph top speed']
+      ['50', 'mph top speed']
     ],
     detail:
       'The fastest run was at Steamboat, on a day with 18,341 feet of descent.'

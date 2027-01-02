@@ -34,7 +34,12 @@ function watchers() {
     function (callback: IntersectionObserverCallback) {
       const observe = (target: Element) =>
         observers.set(target, (isIntersecting) =>
-          callback([{ isIntersecting }] as never, {} as never)
+          callback(
+            [
+              { isIntersecting, intersectionRatio: Number(isIntersecting) }
+            ] as never,
+            {} as never
+          )
         )
       return { observe, disconnect() {} } as never
     } as never
@@ -152,6 +157,57 @@ test('a tool from the pile shows what it is for', async () => {
   expect(screen.queryByRole('button', { name: 'Back to the stack' })).toBeNull()
 })
 
+test('the pile falls once, and a tool goes back to where it lay', async () => {
+  const { see, restore } = watchers()
+  let now = performance.now()
+  const due: FrameRequestCallback[] = []
+  const frames = spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
+    (callback) => due.push(callback)
+  )
+  const clock = spyOn(performance, 'now').mockImplementation(() => now)
+  /** Until the pile stands still, and says how many seconds that took. */
+  function run() {
+    const from = now
+    do {
+      now += 1000 / 60
+      for (const frame of due.splice(0)) frame(now)
+    } while (pile?.hasAttribute('data-moving') && now - from < 10_000)
+    return (now - from) / 1000
+  }
+  const user = open(() =>
+    Object.defineProperty(document.querySelector('.pile'), 'clientWidth', {
+      value: 16 * 16
+    })
+  )
+  const pile = document.querySelector('.pile')
+  const blocks = Array.from(
+    document.querySelectorAll<HTMLElement>('.pile [data-block]')
+  )
+  const places = () => blocks.map(({ style }) => style.transform)
+  if (pile) see(pile)
+  const fall = run()
+  expect(fall).toBeGreaterThan(1.5)
+  expect(fall).toBeLessThan(8)
+  const landed = places()
+  expect(new Set(landed).size).toBe(blocks.length)
+
+  for (const name of ['Neon', 'Codex']) {
+    await user.click(control(name))
+    expect(run()).toBeLessThan(1.5)
+    const gone = blocks.filter((block) => block.hasAttribute('data-gone'))
+    expect(gone.every(({ style }) => Number(style.opacity) === 0)).toBe(true)
+    expect(gone).not.toContain(control(name))
+    expect(places()).not.toEqual(landed)
+    await user.click(control('Back to the stack'))
+    expect(run()).toBeLessThan(1.5)
+    expect(places()).toEqual(landed)
+    expect(blocks.every(({ style }) => Number(style.opacity) === 1)).toBe(true)
+  }
+  clock.mockRestore()
+  frames.mockRestore()
+  restore()
+})
+
 test('the arrow keys move through the pile, which is one stop for Tab', async () => {
   const user = open()
   const stops = () =>
@@ -221,22 +277,24 @@ test('the shortcut opens the terminal, and the button closes it', async () => {
   expect(trigger()).toHaveAttribute('aria-expanded', 'true')
 })
 
-test('a terminal that didn’t download says so, and gets another chance', async () => {
-  const start = spyOn(terminal, 'startTerminal').mockRejectedValueOnce(
-    new TypeError('Failed to fetch')
-  )
+test('a terminal that didn’t download says so, and keeps trying', async () => {
+  const start = spyOn(terminal, 'startTerminal')
+  for (let i = 0; i < 3; i++)
+    start.mockRejectedValueOnce(new TypeError('Failed to fetch'))
   const warn = spyOn(console, 'warn').mockReturnValue()
+  const get = spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError())
   const user = open()
   await user.click(trigger())
-  expect(await screen.findByText(/^The terminal didn’t download/)).toBeVisible()
-  await user.click(trigger())
-  await user.click(trigger())
-  expect(start).toHaveBeenCalledTimes(2)
+  expect(
+    await screen.findByText(/^The shell is still on its way/)
+  ).toBeVisible()
+  dispatchEvent(new Event('online'))
+  await waitFor(() => expect(start).toHaveBeenCalledTimes(3))
+  dispatchEvent(new Event('online'))
   expect(
     await screen.findByRole('textbox', { name: 'Terminal' })
   ).toBeInTheDocument()
-  start.mockRestore()
-  warn.mockRestore()
+  for (const spy of [start, warn, get]) spy.mockRestore()
 })
 
 test('a terminal that fills the screen takes the page out of the way', async () => {

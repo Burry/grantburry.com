@@ -23,4 +23,4 @@ export const SETS: readonly Set[] = [
 ]
 
 export const QUIP =
-  'I only DJ to test YouTube’s Content ID, which has yet to miss a track.'
+  'I only DJ to feel the judgement of YouTube’s Content ID, which has yet to miss a track.'

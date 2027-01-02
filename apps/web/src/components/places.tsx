@@ -40,7 +40,7 @@ const Stage = () => (
 
 const LIST = new Intl.ListFormat('en')
 
-/** The names are for screen readers, and for everyone when there is no globe. */
+/** The names are for screen readers, and for everyone without scripts. */
 const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
   <div
     role="tabpanel"
@@ -71,7 +71,7 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
           <Numbers>{atlas.detail}</Numbers>
         </p>
       </div>
-      <p class="quiet trim sr-only max-w-[80ch] text-sm leading-relaxed text-pretty group-has-[[data-globe][hidden]]/atlas:not-sr-only noscript:not-sr-only">
+      <p class="quiet trim sr-only max-w-[80ch] text-sm leading-relaxed text-pretty noscript:not-sr-only">
         The places are {LIST.format(atlas.places.map(({ name }) => name))}.
       </p>
     </div>
@@ -80,7 +80,7 @@ const Panel = ({ atlas, open }: { atlas: Atlas; open: boolean }) => (
 
 export const Places = () => (
   <Section id="places" title="Places">
-    <div data-atlas class="group/atlas @container border">
+    <div data-atlas class="@container border">
       <Tabs />
       <Stage />
       {ATLASES.map((atlas, index) => (

@@ -1,4 +1,5 @@
 import { type Island, need, onEnd } from '@/lib/island'
+import { wasOpen } from '@/lib/load'
 import { FULL } from '@/lib/media'
 import { getSettings } from '@/lib/settings'
 import { emit } from '@/lib/signals'
@@ -110,6 +111,7 @@ export const dock: Island = (box, signal) => {
     },
     { capture: true, signal }
   )
+  if (wasOpen()) toggle()
   onEnd(signal, () => {
     open = false
     update()

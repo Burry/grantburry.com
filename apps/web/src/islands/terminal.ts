@@ -1,3 +1,4 @@
+import { load } from '@/lib/load'
 import type { Exits, Terminal } from '@/shell/terminal'
 
 // A shell is several times the size of the rest of the page.
@@ -20,10 +21,17 @@ export function lazyTerminal(
     line.textContent = text
     panel.replaceChildren(line)
   }
-  async function start() {
+  function start() {
     note('Starting the shell…')
-    const { startTerminal } = await download()
-    return startTerminal(panel, exits, signal)
+    return load(
+      async () => {
+        const { startTerminal } = await download()
+        return startTerminal(panel, exits, signal)
+      },
+      signal,
+      () =>
+        note('The shell is still on its way. It’ll start when it gets here.')
+    )
   }
 
   return async function show() {
@@ -35,7 +43,7 @@ export function lazyTerminal(
       running = undefined
       if (signal.aborted) return
       console.warn('The terminal failed to start:', error)
-      note('The terminal didn’t download. Reload the page to try again.')
+      note('The shell never got here. Close this and open it to try again.')
     }
   }
 }

@@ -91,11 +91,11 @@ export function files(columns: number): Record<string, string> {
     ),
     'music.md': page(
       'Music',
+      QUIP,
       ...SETS.flatMap(({ name, detail, href }) => [
         `## ${name}`,
         `${detail}\n${href}`
-      ]),
-      QUIP
+      ])
     ),
     'places.md': page(
       'Places',

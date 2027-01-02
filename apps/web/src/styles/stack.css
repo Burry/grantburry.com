@@ -98,8 +98,11 @@
 
   [data-waiting] &,
   &[data-gone] {
-    opacity: 0;
     pointer-events: none;
+  }
+
+  [data-waiting] & {
+    opacity: 0;
   }
 }
 

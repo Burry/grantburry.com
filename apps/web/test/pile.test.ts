@@ -84,12 +84,4 @@ describe('a pile that has come to rest', () => {
     )
     expect(moved.length).toBeGreaterThan(10)
   })
-
-  test('leaves through the floor once it opens', () => {
-    const world = restOf(COUNT, 16)
-    world.open = true
-    world.wake()
-    run(world, 2)
-    for (const { y } of world.bodies) expect(y).toBeGreaterThan(2)
-  })
 })
